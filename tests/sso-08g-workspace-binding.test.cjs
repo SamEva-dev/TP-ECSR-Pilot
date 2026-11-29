@@ -1,0 +1,15 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const {isCurrentWorkspaceBinding: check}=require('../.sso-08g-tests/shared-workspace-binding.js');
+const a=Object.freeze({status:'ready',workspaceId:'a'});
+const b=Object.freeze({status:'ready',workspaceId:'b'});
+const t='token-a';
+test('current session and workspace allowed',()=>assert.equal(check(a,a,t,t,'Bearer token-a','a'),true));
+test('workspace changed',()=>assert.equal(check(a,b,t,t,'Bearer token-a','a'),false));
+test('same workspace but new generation',()=>assert.equal(check(a,{...a},t,t,'Bearer token-a','a'),false));
+test('session changed',()=>assert.equal(check(a,a,t,'token-b','Bearer token-b','a'),false));
+test('logged out before transmission',()=>assert.equal(check(a,a,t,null,null,'a'),false));
+test('outgoing header differs',()=>assert.equal(check(a,a,t,t,'Bearer token-a','b'),false));
+test('outgoing token differs',()=>assert.equal(check(a,a,t,t,'Bearer token-b','a'),false));
+test('no token cannot create a scoped request',()=>assert.equal(check(a,a,null,null,null,'a'),false));
+test('loading context denied',()=>{const x={status:'loading',workspaceId:'a'};assert.equal(check(x,x,t,t,'Bearer token-a','a'),false);});

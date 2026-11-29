@@ -6,7 +6,7 @@ import { roleGuard, tutorWorkspaceGuard } from "./core/session/role.guard";
 export const routes: Routes = [
   { path: 'auth/logout', loadComponent: () => import('./core/oidc/oidc-signout.component').then(m => m.OidcSignoutComponent) },
   { path: 'auth/logout-callback', loadComponent: () => import('./core/oidc/oidc-signout.component').then(m => m.OidcSignoutComponent), data: { callback: true } },
-  { path: 'auth/oidc-test', loadComponent: () => import('./core/oidc/oidc-smoke.component').then(m => m.OidcSmokeComponent) },
+  { path: 'auth/oidc-test', canMatch: [() => !(environment.authMode === 'oidc' && environment.useSharedAuthGate)], loadComponent: () => import('./core/oidc/oidc-smoke.component').then(m => m.OidcSmokeComponent) },
   { path: 'auth/callback', loadComponent: () => (environment.authMode === 'oidc'
     ? import('./core/oidc/oidc-application-gate.component').then(m => m.OidcApplicationGateComponent)
     : import('./core/oidc/oidc-smoke.component').then(m => m.OidcSmokeComponent)) },

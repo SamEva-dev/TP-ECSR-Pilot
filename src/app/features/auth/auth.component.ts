@@ -1,3 +1,4 @@
+import { safeAuthGateLandingUrl } from '@itech-core/authgate';
 import { safeReturnUrl } from "../../core/auth-contract/auth-return-url";
 import {
   ChangeDetectionStrategy,
@@ -358,7 +359,7 @@ export class AuthComponent {
           // Le prélogin est l’unique décision d’entrée : login OIDC pour un compte existant.
           // Les étapes Register/RegisterApplication restent traitées plus bas par la page UI.
           if (environment.authMode === "oidc") {
-            await this.oidc.begin(this.route.snapshot.queryParamMap.get("returnUrl") || "/accueil", email);
+            await this.oidc.begin(safeAuthGateLandingUrl(this.route.snapshot.queryParamMap.get("returnUrl"), "/accueil"), email);
             return;
           }
           this.loginStep.set("password");

@@ -5,6 +5,7 @@ export const environment = {
   authGateClientId: "pedagora-pilot-web",
   //authMode: "oidc" as "legacy" | "oidc",
   authMode: "legacy" as "legacy" | "oidc",
+  useSharedAuthGate: false, // Activate only after local OIDC recipe.
   oidc: {
     authority: "https://auth.staging.locaguest.com/",
     clientId: "pedagora-pilot-web",

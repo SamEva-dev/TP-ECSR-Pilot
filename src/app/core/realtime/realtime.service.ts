@@ -23,6 +23,7 @@ export class RealtimeService {
   private connection?: HubConnection;
   private queued: Promise<void> = Promise.resolve();
   private token: string | null = this.identityKey();
+  private generation: unknown = this.oidcGeneration();
   private wanted = false;
   private retryTimer?: ReturnType<typeof setTimeout>;
   private retryAttempt = 0;
@@ -32,8 +33,9 @@ export class RealtimeService {
   constructor() {
     effect(() => {
       const token = this.identityKey();
-      if (token === this.token) return;
-      this.token = token;
+      const generation = this.oidcGeneration();
+      if (token === this.token && generation === this.generation) return;
+      this.token = token; this.generation = generation;
       this.clearRetry();
       // Drop data belonging to the previous identity immediately, before async teardown.
       this.lastEvent.set(null);
@@ -41,6 +43,10 @@ export class RealtimeService {
       if (this.wanted)
         void this.enqueue(() => this.openFor(token)).catch(() => undefined);
     });
+  }
+
+  private oidcGeneration(): unknown {
+    return environment.authMode === 'oidc' && environment.useSharedAuthGate ? this.oidc.sessionGeneration() : null;
   }
 
   private identityKey(): string | null {
@@ -116,11 +122,15 @@ export class RealtimeService {
     const hubUrl = environment.authMode === 'oidc'
       ? this.oidc.authorizedHubEndpoint(hubBase) : hubBase;
     if (!hubUrl) return;
+    const generation = this.oidcGeneration();
+    const valid = () => this.identityKey() === token && this.oidcGeneration() === generation;
     const connection = new HubConnectionBuilder()
       .withUrl(hubUrl, {
-        accessTokenFactory: () => environment.authMode === 'oidc'
-          ? this.oidc.accessTokenForHub(hubBase)
-          : (this.legacyTokenExpired() ? "" : this.tokens.accessToken() ?? ""),
+        accessTokenFactory: () => {
+          if (!valid()) throw new Error('OIDC_HUB_CONTEXT_UNAVAILABLE');
+          return environment.authMode === 'oidc' ? this.oidc.accessTokenForHub(hubBase, hubUrl)
+            : (this.legacyTokenExpired() ? "" : this.tokens.accessToken() ?? "");
+        },
         transport: HttpTransportType.WebSockets | HttpTransportType.LongPolling,
       })
       .withAutomaticReconnect([0, 2000, 5000, 10000, 30000])
@@ -132,11 +142,11 @@ export class RealtimeService {
       .build();
     this.connection = connection;
     connection.on("domainEvent", (event: PedagoraRealtimeEvent) => {
-      if (this.connection === connection && this.identityKey() === token)
+      if (this.connection === connection && valid())
         this.lastEvent.set(event);
     });
     connection.onreconnected(() => {
-      if (this.connection === connection && this.identityKey() === token)
+      if (this.connection === connection && valid())
         this.connected.set(true);
     });
     connection.onreconnecting(() => {
@@ -145,21 +155,21 @@ export class RealtimeService {
     connection.onclose(() => {
       if (this.connection === connection) {
         this.connected.set(false);
-        this.scheduleRetry(token);
+        if (valid()) this.scheduleRetry(token);
       }
     });
     try {
       await connection.start();
       if (
         this.connection === connection &&
-        this.identityKey() === token
+        valid()
       ) {
         this.connected.set(true);
         this.clearRetry();
       } else await this.closeConnection();
     } catch (error) {
       if (this.connection === connection) await this.closeConnection();
-      this.scheduleRetry(token);
+      if (valid()) this.scheduleRetry(token);
       throw error;
     }
   }

@@ -1,3 +1,4 @@
+import { TranslatePipe } from '../i18n/translate.pipe';
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -7,7 +8,7 @@ import { OidcApplicationSessionService } from './oidc-application-session.servic
 @Component({
   standalone: true,
   selector: 'itech-oidc-signout',
-  imports: [CommonModule],
+  imports: [CommonModule, TranslatePipe],
   template: `
     <main class="min-h-screen flex items-center justify-center p-6">
       <section class="max-w-md w-full space-y-4">
@@ -15,7 +16,7 @@ import { OidcApplicationSessionService } from './oidc-application-session.servic
         <p role="status">{{ status() }}</p>
         <div *ngIf="!callback && !busy()" class="flex flex-wrap gap-3">
           <button type="button" (click)="local()">Quitter cette application</button>
-          <button type="button" (click)="global()">Déconnecter AuthGate (toutes les applications)</button>
+          <button type="button" (click)="global()">{{ 'oidcShared.closeCentralSession' | t }}</button>
         </div>
       </section>
     </main>

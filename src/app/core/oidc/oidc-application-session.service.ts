@@ -1,5 +1,7 @@
-import { Injectable, computed, signal } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
 import { UserManager, WebStorageStateStore, type User } from 'oidc-client-ts';
+import { AuthGateSession, AuthGateAccess, AuthGateLogout, AuthGateAccessState } from '@itech-core/authgate';
+import { AuthTokenStore } from '../session/auth-token.store';
 import { environment } from '../../environments/environment';
 
 /** Session OIDC de l'application, distincte des autorisations métier legacy.
@@ -26,7 +28,12 @@ export interface OidcBusinessBootstrap {
 
 @Injectable({ providedIn: 'root' })
 export class OidcApplicationSessionService {
-  private readonly manager = new UserManager({
+  private readonly shared = environment.authMode === 'oidc' && environment.useSharedAuthGate;
+  private readonly sharedSession = this.shared ? inject(AuthGateSession) : null;
+  private readonly sharedAccess = this.shared ? inject(AuthGateAccess) : null;
+  private readonly sharedLogout = this.shared ? inject(AuthGateLogout) : null;
+  // The legacy SDK is never initialized in shared mode.
+  private readonly manager = this.shared ? null! : new UserManager({
     authority: environment.oidc.authority,
     client_id: environment.oidc.clientId,
     redirect_uri: environment.oidc.redirectUri,
@@ -40,9 +47,47 @@ export class OidcApplicationSessionService {
     post_logout_redirect_uri: `${location.origin}/auth/logout-callback`,
   });
   private readonly context = signal<OidcBusinessBootstrap | null>(null);
-  readonly bootstrapResult = this.context.asReadonly();
-  readonly ready = computed(() => this.context()?.businessSessionEstablished === true &&
-    this.context()?.permissionsResolved === true && this.context()?.state === 'ready');
+  readonly bootstrapResult = computed<OidcBusinessBootstrap | null>(() => this.shared
+    ? this.sharedProjection(this.sharedAccess!.state()) : this.context());
+  readonly ready = computed(() => this.bootstrapResult()?.businessSessionEstablished === true &&
+    this.bootstrapResult()?.permissionsResolved === true && this.bootstrapResult()?.state === 'ready');
+  private sharedReturnUrl = '/';
+
+  private sharedProjection(state: AuthGateAccessState): OidcBusinessBootstrap | null {
+    const identity = this.sharedSession!.state();
+    if (identity.status !== 'authenticated' || !['ready','select_workspace','no_access','not_ready'].includes(state.status)) return null;
+    const ready = state.status === 'ready';
+    return { subject: identity.identity.subject, state: state.status === 'not_ready' ? state.reason! : state.status,
+      workspaces: state.workspaces.map(w => ({...w, active: true})), selectedWorkspaceId: state.workspaceId,
+      permissions: ready ? [...state.permissions] : [], roles: ready ? [...state.roles] : [],
+      permissionsResolved: ready, businessSessionEstablished: ready, version: 1 };
+  }
+
+  private sharedCredential(): Pick<User, 'access_token' | 'profile' | 'expired'> | null {
+    const token = this.sharedSession!.getAccessToken();
+    const state = this.sharedSession!.state();
+    return token && state.status === 'authenticated'
+      ? {access_token: token, profile: {sub: state.identity.subject} as User['profile'], expired: false} : null;
+  }
+
+  private sharedResult(result: AuthGateAccessState): OidcBusinessBootstrap {
+    // Reject superseded operations, even when they return a structurally valid result.
+    if (result !== this.sharedAccess!.state() || !this.sharedSession!.getAccessToken()) throw new Error('OIDC_CONTEXT_UNAVAILABLE');
+    const projection = this.sharedProjection(result);
+    if (!projection) throw new Error('OIDC_CONTEXT_UNAVAILABLE');
+    return projection;
+  }
+
+  private async sharedDiscover(): Promise<OidcBusinessBootstrap> {
+    const result = this.sharedResult(await this.sharedAccess!.discover());
+    if (result.state === 'select_workspace') {
+      const available = result.workspaces;
+      const selected = available.length === 1 ? available[0].id : this.recalledWorkspace(result.subject, result);
+      if (selected) return this.selectWorkspace(selected);
+    }
+    if (result.state === 'no_access') this.forgetWorkspace();
+    return result;
+  }
   private pendingCallback?: Promise<{ response: OidcBusinessBootstrap; returnUrl: string }>;
   private pendingRestore?: Promise<OidcBusinessBootstrap | null>;
   private readonly ownApi = new URL(environment.apiBaseUrl);
@@ -51,10 +96,16 @@ export class OidcApplicationSessionService {
 
   /** One channel per OIDC client, never shared across applications. No credentials in messages. */
   private readonly logoutChannel: BroadcastChannel | null =
-    typeof BroadcastChannel === 'undefined' ? null :
+    this.shared || typeof BroadcastChannel === 'undefined' ? null :
     new BroadcastChannel(`itech.oidc.logout.${environment.oidc.clientId}`);
 
   constructor() {
+    if (this.shared) {
+      // Remove only this product's obsolete stored credentials. Never import them into the shared session.
+      inject(AuthTokenStore).clear();
+      sessionStorage.removeItem(`oidc.user:${environment.oidc.authority}:${environment.oidc.clientId}`);
+      return;
+    }
     this.logoutChannel?.addEventListener('message', (event: MessageEvent<unknown>) => {
       if (!event.data || typeof event.data !== 'object' ||
           (event.data as { action?: unknown }).action !== 'signout') return;
@@ -72,6 +123,11 @@ export class OidcApplicationSessionService {
   }
 
   async begin(returnUrl = '/', emailHint?: string): Promise<void> {
+    if (this.shared) {
+      this.sharedAccess!.clear();
+      const hint = emailHint?.trim().toLowerCase();
+      return this.sharedSession!.start(this.localReturn(returnUrl), hint && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(hint) ? {loginHint: hint} : undefined);
+    }
     // Ne jamais réutiliser les claims d'un JWT historique pour une connexion OIDC.
     this.context.set(null);
     await this.manager.signinRedirect({
@@ -81,9 +137,40 @@ export class OidcApplicationSessionService {
     });
   }
 
+  async reauthenticateForEnrollment(returnUrl: string): Promise<void> {
+    if (this.shared) {
+      this.sharedAccess!.clear();
+      return this.sharedSession!.renew(this.localReturn(returnUrl), {maxAgeSeconds: 1});
+    }
+    this.invalidateBusinessContext();
+    await this.manager.signinRedirect({ state: { returnUrl: this.localReturn(returnUrl) }, max_age: 1 });
+  }
+
   /** Appel unique au callback. Idempotent contre le double rendu Angular. */
   complete(): Promise<{ response: OidcBusinessBootstrap; returnUrl: string }> {
+    if (this.shared) {
+      if (this.pendingCallback) return this.pendingCallback;
+      const task = this.completeShared();
+      this.pendingCallback = task;
+      void task.then(() => { if (this.pendingCallback === task) this.pendingCallback = undefined; },
+        () => { if (this.pendingCallback === task) this.pendingCallback = undefined; });
+      return task;
+    }
     return this.pendingCallback ??= this.completeOnce();
+  }
+
+  private async completeShared(): Promise<{ response: OidcBusinessBootstrap; returnUrl: string }> {
+    const query = new URL(location.href).searchParams;
+    if (this.sharedSession!.getAccessToken() && ['code','state','error'].some(k => query.has(k))) {
+      history.replaceState(history.state, '', location.pathname);
+      this.sharedAccess!.clear(); this.sharedSession!.clearLocal();
+      throw new Error('AUTHGATE_OIDC_TRANSACTION_INVALID');
+    }
+    if (query.has('code') || query.has('state') || query.has('error')) {
+      this.sharedReturnUrl = await this.sharedSession!.complete();
+    }
+    if (!this.sharedSession!.getAccessToken()) throw new Error('OIDC_CALLBACK_SESSION_MISSING');
+    return {response: await this.sharedDiscover(), returnUrl: this.sharedReturnUrl};
   }
 
   private async completeOnce(): Promise<{ response: OidcBusinessBootstrap; returnUrl: string }> {
@@ -115,11 +202,13 @@ export class OidcApplicationSessionService {
 
   /** A validated OIDC identity may retry business bootstrap without replaying the code. */
   async canResumeCallback(): Promise<boolean> {
+    if (this.shared) return this.sharedSession!.getAccessToken() !== null;
     const user = await this.manager.getUser();
     return !!user && user.expired === false && !!user.access_token && !!user.profile.sub;
   }
 
   async restore(): Promise<OidcBusinessBootstrap | null> {
+    if (this.shared) return this.sharedSession!.getAccessToken() ? this.sharedDiscover() : null;
     const user = await this.manager.getUser();
     if (!user || user.expired !== false) {
       this.invalidateBusinessContext();
@@ -129,6 +218,12 @@ export class OidcApplicationSessionService {
   }
 
   async selectWorkspace(workspaceId: string): Promise<OidcBusinessBootstrap> {
+    if (this.shared) {
+      this.forgetWorkspace();
+      const result = this.sharedResult(await this.sharedAccess!.selectWorkspace(workspaceId));
+      if (result.state === 'ready' && result.selectedWorkspaceId === workspaceId) this.rememberWorkspace(result.subject, workspaceId);
+      return result;
+    }
     const current = this.context();
     if (!current || !current.workspaces.some(w => w.id.toLowerCase() === workspaceId.toLowerCase() && w.active !== false)) {
       throw new Error('OIDC_WORKSPACE_NOT_AVAILABLE');
@@ -162,6 +257,53 @@ export class OidcApplicationSessionService {
     }
   }
 
+  async organizationRegistrationState(): Promise<{state: 'available' | 'pending' | 'recovery' | 'processing' | 'review' | 'blocked'; organizationName?: string; operationId?: string}> {
+    const user = await this.verifiedUser();
+    const response = await this.organizationRegistrationRequest(user);
+    this.assertCurrentShared(user);
+    this.invalidateSharedOnUnauthorized(user, response);
+    if (response.status === 404 || response.status === 403) return { state: 'blocked' };
+    if (!response.ok) throw new Error(`OIDC_REGISTRATION_HTTP_${response.status}`);
+    const value = await response.json();
+    this.assertCurrentShared(user);
+    if (!['available', 'pending', 'recovery', 'processing', 'review', 'blocked'].includes(value?.state) ||
+        (['pending', 'recovery'].includes(value.state) && typeof value.organizationName !== 'string')) throw new Error('OIDC_REGISTRATION_INVALID');
+    return value;
+  }
+
+  async registerOrganization(organizationName: string): Promise<OidcBusinessBootstrap> {
+    const name = organizationName.trim();
+    if (!name || name.length > 200) throw new Error('ORGANIZATION_NAME_INVALID');
+    const user = await this.verifiedUser();
+    const response = await this.organizationRegistrationRequest(user, name);
+    this.assertCurrentShared(user);
+    this.invalidateSharedOnUnauthorized(user, response);
+    if (!response.ok) {
+      if (response.status === 409) {
+        const body = await response.json().catch(() => null);
+        if (['APPLICATION_ENROLLMENT_RECENT_AUTH_REQUIRED', 'APPLICATION_ENROLLMENT_MFA_PROOF_REQUIRED'].includes(body?.code))
+          throw new Error(body.code);
+      }
+      throw new Error(`OIDC_REGISTRATION_HTTP_${response.status}`);
+    }
+    this.assertCurrentShared(user);
+    if (this.shared) this.sharedAccess!.clear();
+    this.context.set(null);
+    this.forgetWorkspace();
+    return this.bootstrap(user);
+  }
+
+  private organizationRegistrationRequest(user: Pick<User, 'access_token'>, name?: string): Promise<Response> {
+    const target = new URL('/api/v1/oidc/registration/organization', this.ownApi.origin);
+    return fetch(target.href, {
+      method: name === undefined ? 'GET' : 'POST',
+      headers: { Authorization: `Bearer ${user.access_token}`, 'Content-Type': 'application/json',
+        ...(name === undefined ? {} : { 'Idempotency-Key': crypto.randomUUID() }) },
+      body: name === undefined ? undefined : JSON.stringify({ organizationName: name }),
+      credentials: 'omit', cache: 'no-store', redirect: 'error',
+    });
+  }
+
   /** Accepts a server-verified invitation, never a client-provided user id or role. */
   async acceptInvitation(invitationToken: string): Promise<OidcBusinessBootstrap> {
     const token = invitationToken.trim();
@@ -174,11 +316,16 @@ export class OidcApplicationSessionService {
       headers: {
         'Authorization': `Bearer ${user.access_token}`,
         'Content-Type': 'application/json',
+        'Idempotency-Key': crypto.randomUUID(),
       },
       body: JSON.stringify({ invitationToken: token }),
       credentials: 'omit', cache: 'no-store', redirect: 'error',
     });
+    this.assertCurrentShared(user);
+    this.invalidateSharedOnUnauthorized(user, response);
     if (!response.ok) throw new Error(`PEDAGORA_INVITATION_HTTP_${response.status}`);
+    this.assertCurrentShared(user);
+    if (this.shared) this.sharedAccess!.clear();
     // Invitation acceptance is not authorization. Re-resolve actual server permissions.
     this.context.set(null);
     this.forgetWorkspace();
@@ -187,6 +334,10 @@ export class OidcApplicationSessionService {
 
   /** No legacy JWT, role, or front-end defaults are trusted in OIDC mode. */
   async ensureReady(): Promise<boolean> {
+    if (this.shared) {
+      if (!this.sharedSession!.getAccessToken()) return false;
+      return this.sharedAccess!.allows();
+    }
     if (this.ready()) {
       const user = await this.manager.getUser();
       if (user && user.expired === false && user.profile.sub?.toLowerCase() ===
@@ -226,12 +377,12 @@ export class OidcApplicationSessionService {
   }
 
   hasPermission(permission: string): boolean {
-    return this.ready() && (this.context()?.permissions ?? []).includes(permission);
+    return this.ready() && (this.bootstrapResult()?.permissions ?? []).includes(permission);
   }
 
   hasRole(role: string): boolean {
     if (!this.ready()) return false;
-    const result = this.context();
+    const result = this.bootstrapResult();
     // Roles must come from the *selected context response*, not a previous listing.
     const scopedRoles = result?.roles ?? [];
     return scopedRoles.some(value => value.toLowerCase() === role.toLowerCase());
@@ -239,6 +390,14 @@ export class OidcApplicationSessionService {
 
   /** Access token is only available to this application's own API after server authorization. */
   async accessTokenForApi(requestUrl: string): Promise<string | null> {
+    if (this.shared) {
+      if (!this.sharedAccess!.allows()) return null;
+      try {
+        const target = new URL(requestUrl);
+        return target.origin === this.ownApi.origin && !target.username && !target.password && target.pathname.startsWith('/api/')
+          ? this.sharedSession!.getAccessToken() : null;
+      } catch { return null; }
+    }
     if (!this.ready()) return null;
     let target: URL;
     if (!/^https?:\/\//i.test(requestUrl)) return null;
@@ -268,8 +427,8 @@ export class OidcApplicationSessionService {
         !OIDC_ALLOWED_HUB_PATHS.includes(target.pathname.toLowerCase()) ||
         target.searchParams.has('access_token') || target.searchParams.has('workspaceId')) return null;
     if (OIDC_REQUIRES_WORKSPACE) {
-      const workspaceId = this.context()?.selectedWorkspaceId;
-      if (!workspaceId || !this.context()?.workspaces.some(w =>
+      const workspaceId = this.bootstrapResult()?.selectedWorkspaceId;
+      if (!workspaceId || !this.bootstrapResult()?.workspaces.some(w =>
           w.active !== false && w.id.toLowerCase() === workspaceId.toLowerCase())) return null;
       target.searchParams.set('workspaceId', workspaceId);
     }
@@ -277,10 +436,16 @@ export class OidcApplicationSessionService {
   }
 
   /** Only return a token after validating the exact hub URL and current subject. */
-  async accessTokenForHub(inputUrl: string): Promise<string> {
-    if (!this.authorizedHubEndpoint(inputUrl)) throw new Error('OIDC_HUB_CONTEXT_UNAVAILABLE');
+  /** Non-secret identity of the current shared session, used to reject old realtime events. */
+  sessionGeneration(): unknown { return this.sharedSession?.state() ?? null; }
+
+  async accessTokenForHub(inputUrl: string, expectedEndpoint?: string): Promise<string> {
+    const endpoint = this.authorizedHubEndpoint(inputUrl);
+    if (!endpoint || (expectedEndpoint !== undefined && endpoint !== expectedEndpoint)) throw new Error('OIDC_HUB_CONTEXT_UNAVAILABLE');
     const user = await this.verifiedUser();
-    if (user.profile.sub?.toLowerCase() !== this.context()?.subject.toLowerCase()) {
+    if (this.authorizedHubEndpoint(inputUrl) !== endpoint) throw new Error('OIDC_HUB_CONTEXT_UNAVAILABLE');
+    this.assertCurrentShared(user);
+    if (user.profile.sub?.toLowerCase() !== this.bootstrapResult()?.subject.toLowerCase()) {
       this.context.set(null);
       throw new Error('OIDC_SUBJECT_CHANGED');
     }
@@ -289,6 +454,12 @@ export class OidcApplicationSessionService {
 
   /** Local sign-out leaves the central AuthGate cookie intact (other apps remain signed in). */
   async clearLocal(): Promise<void> {
+    if (this.shared) {
+      this.sharedAccess!.clear(); this.forgetWorkspace(); this.sharedReturnUrl = '/';
+      const result = await this.sharedLogout!.logout({otherTabs: true, revokeCurrent: true});
+      if (result.otherTabs === 'unavailable' || result.pendingTransaction === 'unavailable' || result.remote === 'unconfirmed') throw new Error('OIDC_LOCAL_LOGOUT_FAILED');
+      return;
+    }
     this.context.set(null);
     this.forgetWorkspace();
     try {
@@ -300,6 +471,12 @@ export class OidcApplicationSessionService {
 
   /** Browser redirect to AuthGate end-session; requires explicit confirmation at AuthGate. */
   async signOutGlobally(): Promise<void> {
+    if (this.shared) {
+      this.sharedAccess!.clear(); this.forgetWorkspace(); this.sharedReturnUrl = '/';
+      const result = await this.sharedLogout!.logout({otherTabs: true, revokeCurrent: true});
+      if (result.otherTabs === 'unavailable' || result.pendingTransaction === 'unavailable' || result.remote === 'unconfirmed') throw new Error('OIDC_GLOBAL_LOGOUT_FAILED');
+      this.sharedLogout!.closeCentralSession(); return;
+    }
     this.context.set(null);
     this.forgetWorkspace();
     // Clear this application's other tabs before leaving for AuthGate.
@@ -315,6 +492,10 @@ export class OidcApplicationSessionService {
 
   /** Process the OpenID Provider's state-checked post-logout redirect. */
   async completeGlobalSignOut(): Promise<void> {
+    if (this.shared) {
+      // The central logout callback is not an authentication callback or proof of revocation.
+      this.sharedAccess!.clear(); this.sharedSession!.clearLocal(); this.forgetWorkspace(); return;
+    }
     try {
       await this.manager.signoutRedirectCallback();
     } finally {
@@ -322,7 +503,8 @@ export class OidcApplicationSessionService {
     }
   }
 
-  private async bootstrap(user: User): Promise<OidcBusinessBootstrap> {
+  private async bootstrap(user: Pick<User, 'access_token' | 'profile' | 'expired'>): Promise<OidcBusinessBootstrap> {
+    if (this.shared) { this.assertCurrentShared(user); return this.sharedDiscover(); }
     try {
       const response = await this.request('/api/v1/session/bootstrap', user);
       this.context.set(response);
@@ -389,7 +571,20 @@ export class OidcApplicationSessionService {
     this.forgetWorkspace();
   }
 
-  private async verifiedUser(): Promise<User> {
+  private invalidateSharedOnUnauthorized(user: Pick<User, 'access_token'>, response: Response): void {
+    if (this.shared && response.status === 401) this.sharedSession!.invalidateIfCurrent(user.access_token);
+  }
+
+  private assertCurrentShared(user: Pick<User, 'access_token'>): void {
+    if (this.shared && this.sharedSession!.getAccessToken() !== user.access_token) throw new Error('OIDC_SESSION_EXPIRED');
+  }
+
+  private async verifiedUser(): Promise<Pick<User, 'access_token' | 'profile' | 'expired'>> {
+    if (this.shared) {
+      const user = this.sharedCredential();
+      if (!user) throw new Error('OIDC_SESSION_EXPIRED');
+      return user;
+    }
     const user = await this.manager.getUser();
     if (!user || user.expired !== false || !user.access_token || !user.profile.sub) {
       this.invalidateBusinessContext();
@@ -399,7 +594,7 @@ export class OidcApplicationSessionService {
   }
 
   private async request(
-    path: string, user: User, init: RequestInit = {}, requireWorkspaceList = true,
+    path: string, user: Pick<User, 'access_token' | 'profile' | 'expired'>, init: RequestInit = {}, requireWorkspaceList = true,
   ): Promise<OidcBusinessBootstrap> {
     if (user.expired !== false || !user.access_token || !user.profile.sub) throw new Error('OIDC_SESSION_EXPIRED');
     if (!path.startsWith('/api/v1/session/') || path.includes('\\')) throw new Error('OIDC_API_PATH_INVALID');
@@ -407,6 +602,9 @@ export class OidcApplicationSessionService {
     if (target.origin !== this.ownApi.origin) throw new Error('OIDC_CROSS_ORIGIN_BLOCKED');
     const headers = new Headers(init.headers);
     headers.set('Authorization', `Bearer ${user.access_token}`);
+    if (['POST', 'PUT', 'PATCH', 'DELETE'].includes((init.method ?? 'GET').toUpperCase()) && !headers.has('Idempotency-Key')) {
+      headers.set('Idempotency-Key', crypto.randomUUID());
+    }
     const http = await fetch(target.href, { ...init, headers, credentials: 'omit', cache: 'no-store', redirect: 'error' });
     if (!http.ok) {
       // A revoked or suspended identity must not retain a previously selected workspace.

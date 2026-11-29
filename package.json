@@ -16,11 +16,12 @@
     "@angular/forms": "22.1.7",
     "@angular/platform-browser": "22.1.7",
     "@angular/router": "22.1.7",
+    "@itech-core/authgate": "1.0.1",
     "@microsoft/signalr": "^10.0.11",
     "@phosphor-icons/web": "^2.1.2",
+    "oidc-client-ts": "3.5.0",
     "rxjs": "^7.8.2",
-    "tslib": "^2.8.1",
-    "oidc-client-ts": "3.5.0"
+    "tslib": "^2.8.1"
   },
   "devDependencies": {
     "@angular/build": "22.1.7",
