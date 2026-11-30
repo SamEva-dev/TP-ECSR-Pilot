@@ -3,9 +3,8 @@ export const environment = {
   apiBaseUrl: "https://pedagora.api.staging.locaguest.com",
   authGateBaseUrl: "https://auth.staging.locaguest.com",
   authGateClientId: "pedagora-pilot-web",
-  //authMode: "oidc" as "legacy" | "oidc",
-  authMode: "legacy" as "legacy" | "oidc",
-  useSharedAuthGate: false, // Activate only after local OIDC recipe.
+  authMode: "oidc" as "legacy" | "oidc",
+  useSharedAuthGate: true,
   oidc: {
     authority: "https://auth.staging.locaguest.com/",
     clientId: "pedagora-pilot-web",
