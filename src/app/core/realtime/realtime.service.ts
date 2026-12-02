@@ -46,11 +46,11 @@ export class RealtimeService {
   }
 
   private oidcGeneration(): unknown {
-    return environment.authMode === 'oidc' && environment.useSharedAuthGate ? this.oidc.sessionGeneration() : null;
+    return this.tokens.isOidc() && environment.useSharedAuthGate ? this.oidc.sessionGeneration() : null;
   }
 
   private identityKey(): string | null {
-    if (environment.authMode !== 'oidc') return this.tokens.accessToken();
+    if (!this.tokens.isOidc()) return this.tokens.accessToken();
     const context = this.oidc.bootstrapResult();
     return this.oidc.ready() && context?.selectedWorkspaceId
       ? `${context.subject}:${context.selectedWorkspaceId}` : null;
@@ -93,7 +93,7 @@ export class RealtimeService {
   }
 
   private legacyTokenExpired(): boolean {
-    if (environment.authMode === 'oidc') return false;
+    if (this.tokens.isOidc()) return false;
     const token = this.tokens.accessToken();
     if (!token) return true;
     try {
@@ -119,7 +119,7 @@ export class RealtimeService {
     await this.closeConnection();
     if (!token || this.legacyTokenExpired() || !this.wanted || this.identityKey() !== token) return;
     const hubBase = `${environment.apiBaseUrl}/hubs/notifications`;
-    const hubUrl = environment.authMode === 'oidc'
+    const hubUrl = this.tokens.isOidc()
       ? this.oidc.authorizedHubEndpoint(hubBase) : hubBase;
     if (!hubUrl) return;
     const generation = this.oidcGeneration();
@@ -128,7 +128,7 @@ export class RealtimeService {
       .withUrl(hubUrl, {
         accessTokenFactory: () => {
           if (!valid()) throw new Error('OIDC_HUB_CONTEXT_UNAVAILABLE');
-          return environment.authMode === 'oidc' ? this.oidc.accessTokenForHub(hubBase, hubUrl)
+          return this.tokens.isOidc() ? this.oidc.accessTokenForHub(hubBase, hubUrl)
             : (this.legacyTokenExpired() ? "" : this.tokens.accessToken() ?? "");
         },
         transport: HttpTransportType.WebSockets | HttpTransportType.LongPolling,

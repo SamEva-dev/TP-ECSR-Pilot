@@ -1,5 +1,18 @@
 {
-  "oidcShared": { "closeCentralSession": "Close the central AuthGate session" },
+  "oidcShared": {
+    "LOGOUT_TITLE": "Sign out",
+    "LOGOUT_CHOICE": "Choose how to sign out.",
+    "LOGOUT_LOCAL": "Sign out of this application",
+    "LOGOUT_LOCAL_HINT": "Your central SSO session stays open.",
+    "LOGOUT_GLOBAL_HINT": "Request closure of the central AuthGate session.",
+    "LOGOUT_WORKING": "Signing out…",
+    "LOGOUT_REMOTE_UNCONFIRMED": "Local session cleared. Remote token revocation was not confirmed. An old token may remain valid until expiry.",
+    "LOGOUT_BACK": "Back to sign-in",
+    "LOCAL_LOGOUT_FAILED": "Local sign-out could not be confirmed. Try again.",
+    "GLOBAL_LOGOUT_FAILED": "Central session closure could not be confirmed. Try again.",
+    "LOGOUT_CALLBACK_ERROR": "The sign-out callback could not be verified.",
+    "legacyContextUnavailable": "The classic session could not be verified by the server. Try again or use SSO.",
+ "closeCentralSession": "Close the central AuthGate session" },
   "oidcRegistration": {
     "recoveryTitle": "Recover my access",
     "recoveryDescription": "Your organization already exists. Synchronize verified access without creating another workspace.",
@@ -54,6 +67,7 @@
     "confirmPassword": "Confirm password",
     "alreadyAccount": "Already have an account?",
     "signIn": "Sign in",
+    "signInSso": "Sign in with SSO",
     "errors": {
     "AUTHGATE_CONFIGURATION_INVALID": "Invalid sign-in configuration.",
     "AUTHGATE_AUTHORITY_INVALID": "Invalid AuthGate authority.",

@@ -328,17 +328,18 @@
             </button>
           </form>
 
-          <!-- T07: explicit OIDC entry while legacy login remains the default. -->
-          <button
-            type="button"
-            (click)="openOidcTest()"
-            class="mt-5 flex min-h-12 w-full items-center justify-center rounded-lg border border-[#245d9b] bg-white px-4 font-semibold text-[#245d9b] hover:bg-blue-50"
-          >
-            Tester la connexion SSO AuthGate (OIDC)
-          </button>
-          <p class="mt-2 text-center text-xs text-[#6a788b]">
-            Parcours de validation OIDC uniquement : aucun accès métier ouvert à cette étape.
-          </p>
+          @if (ssoEnabled && (loginStep() === "email" || loginStep() === "password")) {
+            <div class="mt-4 flex items-center gap-4 text-sm text-[#929aab]">
+              <span class="h-px flex-1 bg-[#d8dce4]"></span>
+              <span>{{ "auth.or" | t }}</span>
+              <span class="h-px flex-1 bg-[#d8dce4]"></span>
+            </div>
+            <button type="button" (click)="signInSso()" [disabled]="loading()"
+              class="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-lg border border-[#245d9b] bg-white px-4 font-semibold text-[#245d9b] hover:bg-blue-50 disabled:opacity-60">
+              <i class="ph ph-shield-check" aria-hidden="true"></i>
+              {{ "auth.signInSso" | t }}
+            </button>
+          }
 
           <div class="my-8 flex items-center gap-4 text-sm text-[#929aab]">
             <span class="h-px flex-1 bg-[#d8dce4]"></span>

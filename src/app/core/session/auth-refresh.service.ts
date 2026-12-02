@@ -25,11 +25,9 @@ export class AuthRefreshService {
   private readonly tokens = inject(AuthTokenStore);
   private readonly session = inject(SessionService);
   private readonly http = new HttpClient(inject(HttpBackend));
-  private inFlight: Observable<string> | null = null;
+  private inFlight: { refreshToken: string; accessToken: string | null; result: Observable<string> } | null = null;
 
   refreshAccessToken(): Observable<string> {
-    if (this.inFlight) return this.inFlight;
-
     const refreshToken = this.tokens.getRefreshToken();
     if (!refreshToken) {
       return throwError(() => new Error("REFRESH_TOKEN_MISSING"));
@@ -37,15 +35,19 @@ export class AuthRefreshService {
 
     const rememberMe = this.tokens.rememberMe();
     const accessToken = this.tokens.accessToken();
+    if (this.inFlight?.refreshToken === refreshToken && this.inFlight.accessToken === accessToken)
+      return this.inFlight.result;
     const url = `${environment.authGateBaseUrl}/api/Auth/refresh`;
 
-    this.inFlight = this.http
+    const result: Observable<string> = this.http
       .post<RefreshTokenResponse>(url, {
         refreshToken,
         accessToken: accessToken ?? null,
       })
       .pipe(
         map((response) => {
+          if (this.tokens.isOidc() || this.tokens.getRefreshToken() !== refreshToken || this.tokens.accessToken() !== accessToken)
+            throw new Error("AUTH_SESSION_CHANGED");
           const nextAccessToken = response?.accessToken ?? "";
           const nextRefreshToken = response?.refreshToken ?? "";
           if (!nextAccessToken || !nextRefreshToken) {
@@ -59,16 +61,19 @@ export class AuthRefreshService {
           return nextAccessToken;
         }),
         catchError((error) => {
-          this.tokens.clear();
-          this.session.disconnect();
+          if (!this.tokens.isOidc() && this.tokens.getRefreshToken() === refreshToken && this.tokens.accessToken() === accessToken) {
+            this.tokens.clear();
+            this.session.disconnect();
+          }
           return throwError(() => error);
         }),
         finalize(() => {
-          this.inFlight = null;
+          if (this.inFlight?.result === result) this.inFlight = null;
         }),
         shareReplay({ bufferSize: 1, refCount: false }),
       );
 
-    return this.inFlight;
+    this.inFlight = { refreshToken, accessToken, result };
+    return result;
   }
 }

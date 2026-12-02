@@ -1,3 +1,5 @@
+import { AuthTokenStore } from "../../core/session/auth-token.store";
+import { OidcApplicationSessionService } from "../../core/oidc/oidc-application-session.service";
 import {
   ChangeDetectionStrategy,
   Component,
@@ -177,7 +179,15 @@ export class AppShellComponent {
     this.notificationsOpen.set(false);
   }
 
+  private readonly hybridTokens = inject(AuthTokenStore);
+  private readonly oidcSession = inject(OidcApplicationSessionService);
   async logout(): Promise<void> {
+    if (this.hybridTokens.isOidc()) {
+      try { await this.oidcSession.clearLocal(); }
+      catch { this.notifications.error("auth.errors.logoutFailed", "/connexion"); }
+      finally { this.sessionService.disconnect(); await this.router.navigateByUrl("/connexion"); }
+      return;
+    }
     try {
       await firstValueFrom(this.authGate.revokeSession());
     } catch {

@@ -28,6 +28,7 @@ export interface OidcBusinessBootstrap {
 
 @Injectable({ providedIn: 'root' })
 export class OidcApplicationSessionService {
+  private readonly tokens = inject(AuthTokenStore);
   private readonly shared = environment.authMode === 'oidc' && environment.useSharedAuthGate;
   private readonly sharedSession = this.shared ? inject(AuthGateSession) : null;
   private readonly sharedAccess = this.shared ? inject(AuthGateAccess) : null;
@@ -101,8 +102,7 @@ export class OidcApplicationSessionService {
 
   constructor() {
     if (this.shared) {
-      // Remove only this product's obsolete stored credentials. Never import them into the shared session.
-      inject(AuthTokenStore).clear();
+      // Legacy credentials remain isolated in their selected mode; OIDC never reads them.
       sessionStorage.removeItem(`oidc.user:${environment.oidc.authority}:${environment.oidc.clientId}`);
       return;
     }
@@ -122,7 +122,20 @@ export class OidcApplicationSessionService {
     }
   }
 
+  /** Leave OIDC locally; the central AuthGate SSO cookie is not closed. */
+  async prepareLegacyLogin(): Promise<void> {
+    if (this.shared) {
+      if (this.sharedSession!.getAccessToken()) await this.clearLocal();
+      else { this.sharedAccess!.clear(); this.sharedSession!.clearLocal(); this.forgetWorkspace(); }
+    } else if (environment.authMode === 'oidc') {
+      await this.clearLocal();
+    }
+    this.tokens.clear();
+    this.tokens.selectLegacy();
+  }
+
   async begin(returnUrl = '/', emailHint?: string): Promise<void> {
+    this.tokens.selectOidc();
     if (this.shared) {
       this.sharedAccess!.clear();
       const hint = emailHint?.trim().toLowerCase();
@@ -148,6 +161,7 @@ export class OidcApplicationSessionService {
 
   /** Appel unique au callback. Idempotent contre le double rendu Angular. */
   complete(): Promise<{ response: OidcBusinessBootstrap; returnUrl: string }> {
+    if (!this.tokens.isOidc()) return Promise.reject(new Error('OIDC_MODE_NOT_SELECTED'));
     if (this.shared) {
       if (this.pendingCallback) return this.pendingCallback;
       const task = this.completeShared();
@@ -457,7 +471,8 @@ export class OidcApplicationSessionService {
     if (this.shared) {
       this.sharedAccess!.clear(); this.forgetWorkspace(); this.sharedReturnUrl = '/';
       const result = await this.sharedLogout!.logout({otherTabs: true, revokeCurrent: true});
-      if (result.otherTabs === 'unavailable' || result.pendingTransaction === 'unavailable' || result.remote === 'unconfirmed') throw new Error('OIDC_LOCAL_LOGOUT_FAILED');
+      if (result.otherTabs === 'unavailable' || result.pendingTransaction === 'unavailable') throw new Error('OIDC_LOCAL_LOGOUT_FAILED');
+      if (result.remote === 'unconfirmed') throw new Error('OIDC_REMOTE_REVOCATION_UNCONFIRMED');
       return;
     }
     this.context.set(null);
@@ -474,7 +489,8 @@ export class OidcApplicationSessionService {
     if (this.shared) {
       this.sharedAccess!.clear(); this.forgetWorkspace(); this.sharedReturnUrl = '/';
       const result = await this.sharedLogout!.logout({otherTabs: true, revokeCurrent: true});
-      if (result.otherTabs === 'unavailable' || result.pendingTransaction === 'unavailable' || result.remote === 'unconfirmed') throw new Error('OIDC_GLOBAL_LOGOUT_FAILED');
+      if (result.otherTabs === 'unavailable' || result.pendingTransaction === 'unavailable') throw new Error('OIDC_GLOBAL_LOGOUT_FAILED');
+      if (result.remote === 'unconfirmed') throw new Error('OIDC_REMOTE_REVOCATION_UNCONFIRMED');
       this.sharedLogout!.closeCentralSession(); return;
     }
     this.context.set(null);

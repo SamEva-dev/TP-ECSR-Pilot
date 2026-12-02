@@ -16,7 +16,7 @@
     "@angular/forms": "22.1.7",
     "@angular/platform-browser": "22.1.7",
     "@angular/router": "22.1.7",
-    "@itech-core/authgate": "1.0.1",
+    "@itech-core/authgate": "1.0.5",
     "@microsoft/signalr": "^10.0.11",
     "@phosphor-icons/web": "^2.1.2",
     "oidc-client-ts": "3.5.0",

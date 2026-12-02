@@ -33,7 +33,7 @@ function isProtectedAuthGatePath(path: string): boolean {
 }
 
 export const authInterceptor: HttpInterceptorFn = (request, next) => {
-  if (environment.authMode === 'oidc') return oidcApiInterceptor(request, next);
+  if (inject(AuthTokenStore).isOidc()) return oidcApiInterceptor(request, next);
   const tokens = inject(AuthTokenStore);
   const refresh = inject(AuthRefreshService);
   const router = inject(Router);
@@ -64,7 +64,7 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
 
   return next(authorizedRequest).pipe(
     catchError((error: { status?: number }) => {
-      if (error?.status !== 401) {
+      if (tokens.isOidc() || tokens.accessToken() !== token || error?.status !== 401) {
         return throwError(() => error);
       }
       if (!tokens.getRefreshToken()) {
@@ -74,17 +74,18 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
         return throwError(() => error);
       }
 
+      let retriedToken: string | null = null;
       return refresh.refreshAccessToken().pipe(
-        switchMap((newToken) =>
-          next(
-            request.clone({
-              setHeaders: { Authorization: `Bearer ${newToken}` },
-            }),
-          ),
-        ),
+        switchMap((newToken) => {
+          if (tokens.isOidc() || tokens.accessToken() !== newToken) return throwError(() => error);
+          retriedToken = newToken;
+          return next(request.clone({ setHeaders: { Authorization: `Bearer ${newToken}` } }));
+        }),
         catchError((retryError: { status?: number }) => {
           // A rejected refreshed token is invalid; other failures (403/5xx/network)
           // must retain their actual status and must not forcibly sign out the user.
+          if (tokens.isOidc() || (tokens.accessToken() !== null && tokens.accessToken() !== (retriedToken ?? token)))
+            return throwError(() => retryError);
           if (retryError?.status === 401) {
             tokens.clear();
             session.disconnect();

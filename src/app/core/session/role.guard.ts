@@ -1,5 +1,5 @@
+import { AuthTokenStore } from "./auth-token.store";
 import { inject } from "@angular/core";
-import { environment } from "../../environments/environment";
 import { OidcApplicationSessionService } from "../oidc/oidc-application-session.service";
 import { CanActivateFn, Router } from "@angular/router";
 import { AccessPolicyService } from "../access/access-policy.service";
@@ -10,7 +10,7 @@ import { SessionService } from "./session.service";
 
 export const roleGuard: CanActivateFn = (route) => {
   const oidc = inject(OidcApplicationSessionService);
-  if (environment.authMode === 'oidc') {
+  if (inject(AuthTokenStore).isOidc()) {
     if (!oidc.ready()) return false;
     const permission = route.data?.['permission'] as string | undefined;
     const membershipRoles = (route.data?.['membershipRoles'] ?? []) as string[];

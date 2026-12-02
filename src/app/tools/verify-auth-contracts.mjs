@@ -18,7 +18,7 @@ catch {
 }
 const src = path.resolve("src/app");
 const location = (relative) => path.join(src, relative);
-const env = { apiBaseUrl: "https://localhost:6001", authGateBaseUrl: "https://localhost:8081" };
+const env = { authMode: "legacy", apiBaseUrl: "https://localhost:6001", authGateBaseUrl: "https://localhost:8081" };
 const storage = () => {
   const data = new Map();
   return {
@@ -79,11 +79,15 @@ function compile(relative, deps = {}) {
   vm.runInNewContext(output.outputText, context, { filename: relative });
   return exports;
 }
-const auth = compile("core/session/auth-token.store.ts");
+const mode = compile("core/session/hybrid-mode.ts");
+const auth = compile("core/session/auth-token.store.ts", { "./hybrid-mode": mode });
 const AuthTokenStore = auth.AuthTokenStore;
 const tokens = new AuthTokenStore();
 instances.set(AuthTokenStore, tokens);
-const sessions = compile("core/session/session.service.ts", { "./auth-token.store": auth });
+const OidcApplicationSessionService = class OidcApplicationSessionService {};
+instances.set(OidcApplicationSessionService, { ready: () => false, bootstrapResult: () => null });
+const sessions = compile("core/session/session.service.ts", { "./auth-token.store": auth,
+  "../oidc/oidc-application-session.service": { OidcApplicationSessionService } });
 const SessionService = sessions.SessionService;
 instances.set(SessionService, null);
 const jwt = (org = "org-1") => {
@@ -156,6 +160,7 @@ test("S01 idempotency only on Pedagora mutating calls", () => {
 });
 const authInterceptor = compile("core/session/auth.interceptor.ts", {
   "./auth-token.store": auth,
+  "../oidc/oidc-api.interceptor": { oidcApiInterceptor: (request, next) => next(request) },
   "./auth-refresh.service": { AuthRefreshService },
   "./session.service": sessions,
 }).authInterceptor;
@@ -238,8 +243,77 @@ test("S01 401 without refresh token performs safe logout", () => {
   assert.deepEqual(redirects, ["/connexion"]);
 });
 const config = fs.readFileSync(location("app.config.ts"), "utf8");
-test("S00 correct interceptor wired and obsolete interceptor absent", () => {
+test("S00 correct interceptor wired and obsolete interceptor not registered", () => {
   assert.match(config, /withInterceptors\(\s*\[([\s\S]*?)authInterceptor/);
-  assert.ok(!fs.existsSync(location("core/http/auth-token.interceptor.ts")));
+  assert.doesNotMatch(config, /authTokenInterceptor/);
 });
-console.log(`S00/S01: ${count} tests completed${process.exitCode ? " with failure(s)" : " successfully"}.`);
+// SSO-003: actual store + interceptor in hybrid mode (browser storage mocked).
+const resetHybrid = () => {
+  localStorage.clear(); sessionStorage.clear(); env.authMode = "oidc";
+  return new AuthTokenStore();
+};
+test("Hybrid: existing OIDC remains the default without explicit legacy intent", () => {
+  const store = resetHybrid();
+  localStorage.setItem("pedagora-pilot.auth.access-token", "obsolete");
+  const restored = new AuthTokenStore();
+  assert.equal(restored.isOidc(), true);
+  assert.equal(restored.accessToken(), null);
+  assert.equal(store.isOidc(), true);
+});
+test("Hybrid: legacy tokens cannot be installed in OIDC mode", () => {
+  const store = resetHybrid();
+  assert.throws(() => store.setTokens("a", "r", true), /LEGACY_MODE_REQUIRED/);
+});
+test("Hybrid: classic session survives tab reload without remember-me", () => {
+  const store = resetHybrid(); store.selectLegacy(); store.setTokens("a", "r", false);
+  const restored = new AuthTokenStore();
+  assert.equal(restored.mode(), "legacy"); assert.equal(restored.accessToken(), "a");
+  assert.equal(restored.getRefreshToken(), "r"); assert.equal(restored.rememberMe(), false);
+});
+test("Hybrid: remembered classic session survives new tab", () => {
+  const store = resetHybrid(); store.selectLegacy(); store.setTokens("a", "r", true);
+  sessionStorage.clear(); const restored = new AuthTokenStore();
+  assert.equal(restored.mode(), "legacy"); assert.equal(restored.accessToken(), "a");
+  assert.equal(restored.getRefreshToken(), "r"); assert.equal(restored.rememberMe(), true);
+});
+test("Hybrid: an explicit OIDC tab cannot consume a remembered classic token", () => {
+  const store = resetHybrid(); store.selectLegacy(); store.setTokens("a", "r", true);
+  sessionStorage.setItem("pedagora-pilot.auth.mode", "oidc");
+  const restored = new AuthTokenStore(); assert.equal(restored.isOidc(), true);
+  assert.equal(restored.accessToken(), null); assert.equal(restored.getRefreshToken(), null);
+  restored.clear(); assert.equal(localStorage.getItem("pedagora-pilot.auth.access-token"), "a");
+});
+test("Hybrid: explicit SSO switch removes this session's legacy credentials", () => {
+  const store = resetHybrid(); store.selectLegacy(); store.setTokens("a", "r", true); store.selectOidc();
+  assert.equal(store.mode(), "oidc"); assert.equal(store.accessToken(), null);
+  assert.equal(localStorage.getItem("pedagora-pilot.auth.access-token"), null);
+  assert.equal(new AuthTokenStore().mode(), "oidc");
+});
+test("Hybrid: explicit classic logout does not silently fall back to SSO", () => {
+  const store = resetHybrid(); store.selectLegacy(); store.setTokens("a", "r", false); store.clear();
+  assert.equal(store.mode(), "legacy"); assert.equal(new AuthTokenStore().mode(), "legacy");
+  assert.equal(store.getRefreshToken(), null);
+});
+test("Hybrid: do not combine access token of one tab with refresh token of another", () => {
+  const store = resetHybrid(); store.selectLegacy(); store.setTokens("a", "r", true);
+  localStorage.setItem("pedagora-pilot.auth.access-token", "b");
+  localStorage.setItem("pedagora-pilot.auth.refresh-token", "r2");
+  assert.equal(store.getRefreshToken(), null); store.clear();
+  assert.equal(localStorage.getItem("pedagora-pilot.auth.access-token"), "b");
+});
+test("Hybrid: no marker without a matching persistent credential", () => {
+  resetHybrid(); localStorage.setItem("pedagora-pilot.auth.mode", "legacy");
+  assert.equal(new AuthTokenStore().mode(), "oidc");
+});
+test("Hybrid: legacy-only configuration does not activate OIDC from a marker", () => {
+  resetHybrid(); env.authMode = "legacy"; sessionStorage.setItem("pedagora-pilot.auth.mode", "oidc");
+  assert.equal(new AuthTokenStore().mode(), "legacy");
+});
+test("Hybrid: API context projection denies cross-organization response", () => {
+  const store = resetHybrid(); store.selectLegacy(); const token = jwt(); store.setTokens(token, "r", false);
+  instances.set(AuthTokenStore, store); const session = new SessionService(); session.connectAuthenticatedToken(token);
+  assert.equal(session.applyVerifiedLegacyContext({userId:"user-1", organizationId:"org-2", roles:["SuperAdmin"], permissions:["* "]}), false);
+  assert.equal(session.applyVerifiedLegacyContext({userId:"user-1", organizationId:"org-1", roles:["Trainer"], permissions:["pedagora.sessions.view"]}), true);
+  assert.equal(session.session().permissions[0], "pedagora.sessions.view");
+});
+console.log(`S00/S01/SSO-003: ${count} tests completed${process.exitCode ? " with failure(s)" : " successfully"}.`);

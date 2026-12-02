@@ -1,3 +1,4 @@
+import { AuthTokenStore } from "../session/auth-token.store";
 import { Injectable, computed, inject } from "@angular/core";
 import { environment } from "../../environments/environment";
 import type { AppPermission } from "./access.models";
@@ -194,6 +195,7 @@ const ROLE_PERMISSIONS: Record<MembershipRole, readonly AppPermission[]> = {
 
 @Injectable({ providedIn: "root" })
 export class AccessPolicyService {
+  private readonly tokens = inject(AuthTokenStore);
   private readonly sessionService = inject(SessionService);
   private readonly workspace = inject(WorkspaceContextService);
 
@@ -297,7 +299,7 @@ export class AccessPolicyService {
       "administration.manage": ["pedagora.organization.manage", "organization.manage"],
     };
     if (permission === "home.view" && session.authMode === "authgate" &&
-        environment.authMode !== 'oidc') return permissions.size > 0;
+        !this.tokens.isOidc()) return permissions.size > 0;
     const candidates = [permission, ...(aliases[permission] ?? [])];
     if (candidates.some((candidate) => permissions.has(candidate))) return true;
     // AuthGate permissions are authoritative. Keep role defaults only for the legacy non-AuthGate demo path.

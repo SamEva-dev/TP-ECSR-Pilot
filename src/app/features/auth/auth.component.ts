@@ -45,11 +45,27 @@ type DemoProfile = {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AuthComponent {
-  /** Legacy OIDC diagnostic action referenced by the sign-in template.
-   * Normal sign-in remains prelogin -> AuthGate authorization.
-   */
-  openOidcTest(): void {
-    void this.router.navigate(['/auth/oidc-test']);
+  readonly ssoEnabled = environment.authMode === 'oidc';
+
+  async signInSso(): Promise<void> {
+    if (this.loading() || !this.ssoEnabled) return;
+    this.loading.set(true);
+    this.error.set("");
+    this.message.set("");
+    try {
+      // Revoke only a legacy application session, never the central SSO cookie.
+      if (!this.tokens.isOidc() && this.tokens.accessToken()) {
+        await firstValueFrom(this.authGate.revokeSession());
+      }
+      this.session.disconnect();
+      this.pendingMfaToken = "";
+      this.pendingCurrentPassword = "";
+      this.loginForm.controls.password.reset();
+      const hint = this.loginForm.controls.email.valid ? this.loginForm.controls.email.value : undefined;
+      await this.oidc.begin(safeAuthGateLandingUrl(this.route.snapshot.queryParamMap.get("returnUrl"), "/accueil"), hint);
+    } catch (e) {
+      this.error.set(this.backendMessage(e));
+    } finally { this.loading.set(false); }
   }
 
   private readonly router = inject(Router);
@@ -84,7 +100,8 @@ export class AuthComponent {
   );
   readonly loading = signal(false);
   readonly message = signal("");
-  readonly error = signal("");
+  readonly error = signal(this.route.snapshot.queryParamMap.get("legacyContextUnavailable") === "1"
+    ? this.translate.instant("oidcShared.legacyContextUnavailable") : "");
   readonly showPassword = signal(false);
   readonly showConfirmPassword = signal(false);
   readonly submitted = signal(false);
@@ -280,6 +297,10 @@ export class AuthComponent {
     this.loading.set(true);
 
     try {
+      if (!this.demoMfaRequired()) {
+        await this.oidc.prepareLegacyLogin();
+        this.session.disconnect();
+      }
       const result = this.demoMfaRequired()
         ? await firstValueFrom(this.authGate.verifyMfa({
             mfaToken: this.pendingMfaToken,
@@ -327,6 +348,7 @@ export class AuthComponent {
   }
 
   async submitLogin(): Promise<void> {
+    if (this.loading()) return;
     this.submitted.set(true);
     this.error.set("");
     this.message.set("");
@@ -356,12 +378,10 @@ export class AuthComponent {
         }
 
         if (result.nextStep === "Password") {
-          // Le prélogin est l’unique décision d’entrée : login OIDC pour un compte existant.
-          // Les étapes Register/RegisterApplication restent traitées plus bas par la page UI.
-          if (environment.authMode === "oidc") {
-            await this.oidc.begin(safeAuthGateLandingUrl(this.route.snapshot.queryParamMap.get("returnUrl"), "/accueil"), email);
-            return;
-          }
+          // Explicit classic choice. AuthGate still owns account eligibility and MFA.
+          if (!this.tokens.isOidc() && this.tokens.accessToken()) await firstValueFrom(this.authGate.revokeSession());
+          await this.oidc.prepareLegacyLogin();
+          this.session.disconnect();
           this.loginStep.set("password");
           this.submitted.set(false);
           return;
@@ -370,6 +390,8 @@ export class AuthComponent {
         if (result.nextStep === "PartielRegisterApplication") {
           if (environment.authMode === "oidc") {
             // Must authenticate the existing AuthGate identity before any app enrollment.
+            if (!this.tokens.isOidc() && this.tokens.accessToken()) await firstValueFrom(this.authGate.revokeSession());
+            this.session.disconnect();
             await this.oidc.begin("/register?mode=partial", email);
           } else {
             // No password-less registration for an identity not authenticated by OIDC.

@@ -1,3 +1,4 @@
+import { AuthTokenStore } from "../session/auth-token.store";
 import {
   Injectable,
   computed,
@@ -10,7 +11,6 @@ import { RealtimeService } from "../realtime/realtime.service";
 import { WorkspaceApiService } from "./workspace-api.service";
 import { SessionService } from "../session/session.service";
 import { OidcApplicationSessionService } from "../oidc/oidc-application-session.service";
-import { environment } from "../../environments/environment";
 import { RuntimeDataLoaderService } from "../api-data/runtime-data-loader.service";
 import { clearRuntimeData } from "../api-data/runtime-data.store";
 import { ApplicationNotificationService } from "../notifications/application-notification.service";
@@ -25,6 +25,7 @@ const STORAGE_PREFIX = "tp-ecsr-pilot.workspace-context";
 
 @Injectable({ providedIn: "root" })
 export class WorkspaceContextService {
+  private readonly tokens = inject(AuthTokenStore);
   private readonly sessionService = inject(SessionService);
   private readonly oidc = inject(OidcApplicationSessionService);
   private readonly workspaceApi = inject(WorkspaceApiService);
@@ -58,7 +59,7 @@ export class WorkspaceContextService {
     return "organization";
   });
   readonly access = computed<WorkspaceAccessRule>(() => {
-    const selected = environment.authMode === 'oidc'
+    const selected = this.tokens.isOidc()
       ? (this.oidc.ready() ? this.oidc.bootstrapResult()?.selectedWorkspaceId : null)
       : this.sessionService.session()?.organizationId;
     // Platform access cannot be inferred from authentication. Broad access must

@@ -1,5 +1,18 @@
 {
-  "oidcShared": { "closeCentralSession": "Fermer la session centrale AuthGate" },
+  "oidcShared": {
+    "LOGOUT_TITLE": "Déconnexion",
+    "LOGOUT_CHOICE": "Choisissez le périmètre de votre déconnexion.",
+    "LOGOUT_LOCAL": "Quitter cette application",
+    "LOGOUT_LOCAL_HINT": "Votre session centrale SSO reste ouverte.",
+    "LOGOUT_GLOBAL_HINT": "Demander la fermeture de la session centrale AuthGate.",
+    "LOGOUT_WORKING": "Déconnexion en cours…",
+    "LOGOUT_REMOTE_UNCONFIRMED": "Session locale effacée. La révocation distante du jeton n’a pas été confirmée. Un ancien jeton peut rester valide jusqu’à son expiration.",
+    "LOGOUT_BACK": "Retour à la connexion",
+    "LOCAL_LOGOUT_FAILED": "Déconnexion locale non confirmée. Réessayez.",
+    "GLOBAL_LOGOUT_FAILED": "Fermeture de la session centrale non confirmée. Réessayez.",
+    "LOGOUT_CALLBACK_ERROR": "Le retour de déconnexion n’a pas pu être vérifié.",
+    "legacyContextUnavailable": "La session classique n’a pas pu être validée par le serveur. Réessayez ou utilisez le SSO.",
+ "closeCentralSession": "Fermer la session centrale AuthGate" },
   "oidcRegistration": {
     "recoveryTitle": "Récupérer mes accès",
     "recoveryDescription": "Votre organisation existe déjà. Synchronisez vos accès vérifiés sans recréer votre espace.",
@@ -54,6 +67,7 @@
     "confirmPassword": "Confirmer le mot de passe",
     "alreadyAccount": "Vous avez déjà un compte ?",
     "signIn": "Se connecter",
+    "signInSso": "Se connecter via SSO",
     "errors": {
     "AUTHGATE_CONFIGURATION_INVALID": "Configuration de connexion invalide.",
     "AUTHGATE_AUTHORITY_INVALID": "Autorité AuthGate invalide.",

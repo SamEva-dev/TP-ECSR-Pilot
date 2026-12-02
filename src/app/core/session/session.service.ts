@@ -2,7 +2,6 @@ import { Injectable, computed, inject, signal } from "@angular/core";
 import type { DemoSession, UserRole } from "../models/app.models";
 import { AuthTokenStore } from "./auth-token.store";
 import { OidcApplicationSessionService } from "../oidc/oidc-application-session.service";
-import { environment } from "../../environments/environment";
 
 const STORAGE_KEY = "tp-ecsr-pilot.session";
 const LEGACY_KEY = "tp-ecsr-pilot.demo-session";
@@ -34,7 +33,7 @@ export class SessionService {
   // as proof of authorization: every API endpoint validates the bearer token,
   // membership and effective permissions on each request.
   readonly session = computed<DemoSession | null>(() => {
-    if (environment.authMode !== 'oidc') return this.sessionSignal();
+    if (!this.tokens.isOidc()) return this.sessionSignal();
     const context = this.oidc.bootstrapResult();
     if (!this.oidc.ready() || !context?.subject || !context.selectedWorkspaceId) return null;
     const roles = context.roles ?? [];
@@ -51,7 +50,7 @@ export class SessionService {
   readonly role = computed<UserRole>(() => this.session()?.role ?? 'stagiaire');
 
   hasValidToken(): boolean {
-    if (environment.authMode === 'oidc') return this.oidc.ready();
+    if (this.tokens.isOidc()) return this.oidc.ready();
     const token = this.tokens.accessToken();
     const payload = token ? this.decodeJwt(token) : {};
     const session = this.sessionSignal();
@@ -62,6 +61,18 @@ export class SessionService {
       session.userId === payload.sub &&
       session.organizationId === (payload.org_id ?? payload.organization_id)
     );
+  }
+
+  /** UI grants are projected from the API, never a new authentication credential. */
+  applyVerifiedLegacyContext(value: { userId: string; organizationId: string; roles: string[]; permissions: string[] }): boolean {
+    const current = this.sessionSignal();
+    if (this.tokens.isOidc() || !this.hasValidToken() || !current ||
+        value?.userId?.toLowerCase() !== current.userId?.toLowerCase() ||
+        value?.organizationId?.toLowerCase() !== current.organizationId?.toLowerCase() ||
+        !Array.isArray(value.roles) || !value.roles.every(x => typeof x === "string") ||
+        !Array.isArray(value.permissions) || !value.permissions.every(x => typeof x === "string")) return false;
+    this.connect({ ...current, roles: value.roles, role: this.mapRole(value.roles), permissions: value.permissions });
+    return true;
   }
 
   connectAuthenticatedToken(accessToken: string): void {
@@ -156,7 +167,7 @@ export class SessionService {
   }
 
   private restore(): DemoSession | null {
-    if (typeof localStorage === "undefined" || typeof sessionStorage === "undefined")
+    if (this.tokens.isOidc() || typeof localStorage === "undefined" || typeof sessionStorage === "undefined")
       return null;
 
     const token = this.tokens.accessToken();
