@@ -241,11 +241,18 @@
               </label>
               <input
                 formControlName="email"
+                [attr.aria-invalid]="submitted() && loginForm.controls.email.invalid ? 'true' : null"
+                [attr.aria-describedby]="submitted() && loginForm.controls.email.invalid ? 'login-email-error' : null"
                 type="email"
                 [readOnly]="loginStep() !== 'email'"
                 class="h-[52px] w-full rounded-lg border border-[#d7dde6] bg-white px-4 outline-none focus:border-[#2d67a6] focus:ring-2 focus:ring-blue-100"
                 [placeholder]="'auth.emailPlaceholder' | t"
               />
+              @if (submitted() && loginForm.controls.email.invalid) {
+                <p id="login-email-error" class="mt-1 text-xs text-red-600" role="alert">
+                  {{ (loginForm.controls.email.hasError('required') ? 'auth.errors.loginEmailRequired' : 'auth.errors.emailRequired') | t }}
+                </p>
+              }
               @if (loginStep() !== "email") {
                 <button
                   type="button"
@@ -272,6 +279,8 @@
                 <div class="relative">
                   <input
                     formControlName="password"
+                    [attr.aria-invalid]="submitted() && loginForm.controls.password.invalid ? 'true' : null"
+                    [attr.aria-describedby]="submitted() && loginForm.controls.password.invalid ? 'login-password-error' : null"
                     [type]="
                       loginStep() === 'mfa'
                         ? 'text'
@@ -292,6 +301,11 @@
                     ></i>
                   </button>
                 </div>
+                @if (submitted() && loginForm.controls.password.invalid) {
+                  <p id="login-password-error" class="mt-1 text-xs text-red-600" role="alert">
+                    {{ (loginStep() === 'mfa' ? 'auth.errors.invalidMfaCode' : loginStep() === 'password-change' ? 'auth.errors.loginNewPasswordRequired' : 'auth.errors.loginPasswordRequired') | t }}
+                  </p>
+                }
               </div>
 
               @if (loginStep() === "password") {

@@ -181,7 +181,27 @@ export class AppShellComponent {
 
   private readonly hybridTokens = inject(AuthTokenStore);
   private readonly oidcSession = inject(OidcApplicationSessionService);
+  readonly isOidcSession = computed(() => this.hybridTokens.isOidc());
+  readonly logoutBusy = signal(false);
+
+  async openCentralLogout(): Promise<void> {
+    if (this.logoutBusy() || !this.isOidcSession() || !this.sessionService.isConnected()) return;
+    this.logoutBusy.set(true);
+    this.closeMobile();
+    try { await this.router.navigateByUrl("/auth/logout"); }
+    finally { this.logoutBusy.set(false); }
+  }
+
   async logout(): Promise<void> {
+    if (this.logoutBusy()) return;
+    this.logoutBusy.set(true);
+    this.closeMobile();
+    try {
+      await this.logoutLocal();
+    } finally { this.logoutBusy.set(false); }
+  }
+
+  private async logoutLocal(): Promise<void> {
     if (this.hybridTokens.isOidc()) {
       try { await this.oidcSession.clearLocal(); }
       catch { this.notifications.error("auth.errors.logoutFailed", "/connexion"); }

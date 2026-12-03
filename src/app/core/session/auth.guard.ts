@@ -15,7 +15,9 @@ export const authGuard: CanActivateFn = async (_route, state) => {
   if (inject(AuthTokenStore).isOidc()) {
     const tokens = inject(AuthTokenStore);
     const accepted = await oidc.ensureReady();
-    return accepted && tokens.isOidc() ? true : oidcRouter.createUrlTree(['/connexion'], {
+    if (accepted && tokens.isOidc()) return true;
+    if (tokens.isOidc() && await oidc.resumeAfterReload(state.url)) return false;
+    return oidcRouter.createUrlTree(['/connexion'], {
       queryParams: { returnUrl: safeReturnUrl(state.url, '/accueil') },
     });
   }

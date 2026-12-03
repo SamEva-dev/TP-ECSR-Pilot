@@ -1,7 +1,8 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { UserManager, WebStorageStateStore, type User } from 'oidc-client-ts';
-import { AuthGateSession, AuthGateAccess, AuthGateLogout, AuthGateAccessState } from '@itech-core/authgate';
+import { AuthGateSession, AuthGateAccess, AuthGateLogout, AuthGateAccessState, AUTHGATE_CONFIG, safeAuthGateLandingUrl } from '@itech-core/authgate';
 import { AuthTokenStore } from '../session/auth-token.store';
+import { readResumeHint, matchesResumeSubject } from './shared-session-resume';
 import { environment } from '../../environments/environment';
 
 /** Session OIDC de l'application, distincte des autorisations métier legacy.
@@ -32,6 +33,7 @@ export class OidcApplicationSessionService {
   private readonly shared = environment.authMode === 'oidc' && environment.useSharedAuthGate;
   private readonly sharedSession = this.shared ? inject(AuthGateSession) : null;
   private readonly sharedAccess = this.shared ? inject(AuthGateAccess) : null;
+  private readonly sharedConfig = this.shared ? inject(AUTHGATE_CONFIG) : null;
   private readonly sharedLogout = this.shared ? inject(AuthGateLogout) : null;
   // The legacy SDK is never initialized in shared mode.
   private readonly manager = this.shared ? null! : new UserManager({
@@ -87,12 +89,77 @@ export class OidcApplicationSessionService {
       if (selected) return this.selectWorkspace(selected);
     }
     if (result.state === 'no_access') this.forgetWorkspace();
+    this.rememberReadySession(result);
     return result;
   }
   private pendingCallback?: Promise<{ response: OidcBusinessBootstrap; returnUrl: string }>;
   private pendingRestore?: Promise<OidcBusinessBootstrap | null>;
   private readonly ownApi = new URL(environment.apiBaseUrl);
   private readonly workspaceStoreKey = `itech.oidc.workspace.${environment.oidc.clientId}`;
+  private readonly resumeKey = `${this.sharedConfig?.storageNamespace ?? ''}:pedagora-resume`;
+  private readonly resumePendingKey = `${this.resumeKey}:pending`;
+  private initialResumeAvailable = true;
+  private resumeInFlight?: Promise<boolean>;
+
+  private clearResume(): void {
+    this.initialResumeAvailable = false;
+    // A storage failure must never prevent an explicit logout or login.
+    try { sessionStorage.removeItem(this.resumeKey); } catch { /* resume unavailable */ }
+    try { sessionStorage.removeItem(this.resumePendingKey); } catch { /* resume unavailable */ }
+  }
+
+  private resumeEpoch(): string | null {
+    return this.sharedConfig ? localStorage.getItem(`${this.sharedConfig.storageNamespace}:logout-epoch`) : null;
+  }
+
+  private rememberReadySession(result: OidcBusinessBootstrap): void {
+    if (!this.shared) return;
+    this.initialResumeAvailable = false;
+    if (!this.tokens.isOidc() || result.state !== 'ready' || !result.businessSessionEstablished ||
+        !result.permissionsResolved || !this.sharedAccess!.allows() || !this.sharedSession!.getAccessToken()) {
+      this.clearResume();
+      return;
+    }
+    try {
+      const epoch = this.resumeEpoch();
+      if (epoch && /^[a-f0-9]{64}$/.test(epoch)) {
+        sessionStorage.setItem(this.resumeKey, JSON.stringify({ subject: result.subject, epoch }));
+      } else sessionStorage.removeItem(this.resumeKey);
+    } catch { /* current validated session remains usable; reload recovery is unavailable */ }
+  }
+
+  /** A fresh top-level code flow only after a previously authorized tab reloads.
+   * Consumes the hint BEFORE redirect: failure/cancellation cannot loop.
+   */
+  resumeAfterReload(returnUrl: string): Promise<boolean> {
+    if (this.resumeInFlight) return this.resumeInFlight;
+    if (!this.shared || !this.tokens.isOidc() || !this.initialResumeAvailable) return Promise.resolve(false);
+    this.initialResumeAvailable = false;
+    const task = this.resumeSharedOnce(returnUrl);
+    this.resumeInFlight = task;
+    void task.then(() => { if (this.resumeInFlight === task) this.resumeInFlight = undefined; },
+      () => { if (this.resumeInFlight === task) this.resumeInFlight = undefined; });
+    return task;
+  }
+
+  private async resumeSharedOnce(returnUrl: string): Promise<boolean> {
+    try {
+      const hint = readResumeHint(sessionStorage.getItem(this.resumeKey), this.resumeEpoch());
+      const interrupted = sessionStorage.getItem(this.resumePendingKey) !== null;
+      this.clearResume();
+      // Do not redirect if the one-shot marker could not be consumed.
+      if (sessionStorage.getItem(this.resumeKey) !== null || sessionStorage.getItem(this.resumePendingKey) !== null) return false;
+      if (!hint || interrupted || this.sharedSession!.getAccessToken() || this.sharedSession!.state().status !== 'anonymous') return false;
+      sessionStorage.setItem(this.resumePendingKey, JSON.stringify(hint));
+      this.sharedAccess!.clear();
+      await this.sharedSession!.start(safeAuthGateLandingUrl(returnUrl, '/accueil'));
+      return true;
+    } catch {
+      this.clearResume();
+      return false;
+    }
+  }
+
   private readonly reauthAttemptKey = `itech.oidc.reauth.${environment.oidc.clientId}`;
 
   /** One channel per OIDC client, never shared across applications. No credentials in messages. */
@@ -104,6 +171,14 @@ export class OidcApplicationSessionService {
     if (this.shared) {
       // Legacy credentials remain isolated in their selected mode; OIDC never reads them.
       sessionStorage.removeItem(`oidc.user:${environment.oidc.authority}:${environment.oidc.clientId}`);
+      // An observed expiration/revocation must not become an automatic re-login.
+      // The first anonymous state on page load is intentionally not a logout.
+      let hadIdentity = false;
+      effect(() => {
+        const authenticated = this.sharedSession!.state().status === 'authenticated';
+        if (hadIdentity && !authenticated) this.clearResume();
+        hadIdentity = authenticated;
+      });
       return;
     }
     this.logoutChannel?.addEventListener('message', (event: MessageEvent<unknown>) => {
@@ -124,6 +199,7 @@ export class OidcApplicationSessionService {
 
   /** Leave OIDC locally; the central AuthGate SSO cookie is not closed. */
   async prepareLegacyLogin(): Promise<void> {
+    if (this.shared) this.clearResume();
     if (this.shared) {
       if (this.sharedSession!.getAccessToken()) await this.clearLocal();
       else { this.sharedAccess!.clear(); this.sharedSession!.clearLocal(); this.forgetWorkspace(); }
@@ -137,6 +213,7 @@ export class OidcApplicationSessionService {
   async begin(returnUrl = '/', emailHint?: string): Promise<void> {
     this.tokens.selectOidc();
     if (this.shared) {
+      this.clearResume();
       this.sharedAccess!.clear();
       const hint = emailHint?.trim().toLowerCase();
       return this.sharedSession!.start(this.localReturn(returnUrl), hint && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(hint) ? {loginHint: hint} : undefined);
@@ -152,6 +229,7 @@ export class OidcApplicationSessionService {
 
   async reauthenticateForEnrollment(returnUrl: string): Promise<void> {
     if (this.shared) {
+      this.clearResume();
       this.sharedAccess!.clear();
       return this.sharedSession!.renew(this.localReturn(returnUrl), {maxAgeSeconds: 1});
     }
@@ -174,17 +252,29 @@ export class OidcApplicationSessionService {
   }
 
   private async completeShared(): Promise<{ response: OidcBusinessBootstrap; returnUrl: string }> {
-    const query = new URL(location.href).searchParams;
-    if (this.sharedSession!.getAccessToken() && ['code','state','error'].some(k => query.has(k))) {
-      history.replaceState(history.state, '', location.pathname);
-      this.sharedAccess!.clear(); this.sharedSession!.clearLocal();
-      throw new Error('AUTHGATE_OIDC_TRANSACTION_INVALID');
+    const pending = sessionStorage.getItem(this.resumePendingKey);
+    try {
+      const query = new URL(location.href).searchParams;
+      if (this.sharedSession!.getAccessToken() && ['code','state','error'].some(k => query.has(k))) {
+        history.replaceState(history.state, '', location.pathname);
+        this.sharedAccess!.clear(); this.sharedSession!.clearLocal();
+        throw new Error('AUTHGATE_OIDC_TRANSACTION_INVALID');
+      }
+      if (query.has('code') || query.has('state') || query.has('error')) {
+        this.sharedReturnUrl = await this.sharedSession!.complete();
+      }
+      const user = this.sharedCredential();
+      if (!user) throw new Error('OIDC_CALLBACK_SESSION_MISSING');
+      if (pending !== null && !matchesResumeSubject(readResumeHint(pending, this.resumeEpoch()), user.profile.sub)) {
+        this.sharedAccess!.clear(); this.sharedSession!.clearLocal(); this.forgetWorkspace();
+        throw new Error('OIDC_SUBJECT_CHANGED');
+      }
+      sessionStorage.removeItem(this.resumePendingKey);
+      return {response: await this.sharedDiscover(), returnUrl: this.sharedReturnUrl};
+    } catch (error) {
+      this.clearResume();
+      throw error;
     }
-    if (query.has('code') || query.has('state') || query.has('error')) {
-      this.sharedReturnUrl = await this.sharedSession!.complete();
-    }
-    if (!this.sharedSession!.getAccessToken()) throw new Error('OIDC_CALLBACK_SESSION_MISSING');
-    return {response: await this.sharedDiscover(), returnUrl: this.sharedReturnUrl};
   }
 
   private async completeOnce(): Promise<{ response: OidcBusinessBootstrap; returnUrl: string }> {
@@ -236,6 +326,7 @@ export class OidcApplicationSessionService {
       this.forgetWorkspace();
       const result = this.sharedResult(await this.sharedAccess!.selectWorkspace(workspaceId));
       if (result.state === 'ready' && result.selectedWorkspaceId === workspaceId) this.rememberWorkspace(result.subject, workspaceId);
+      this.rememberReadySession(result);
       return result;
     }
     const current = this.context();
@@ -469,6 +560,7 @@ export class OidcApplicationSessionService {
   /** Local sign-out leaves the central AuthGate cookie intact (other apps remain signed in). */
   async clearLocal(): Promise<void> {
     if (this.shared) {
+      this.clearResume();
       this.sharedAccess!.clear(); this.forgetWorkspace(); this.sharedReturnUrl = '/';
       const result = await this.sharedLogout!.logout({otherTabs: true, revokeCurrent: true});
       if (result.otherTabs === 'unavailable' || result.pendingTransaction === 'unavailable') throw new Error('OIDC_LOCAL_LOGOUT_FAILED');
@@ -487,6 +579,7 @@ export class OidcApplicationSessionService {
   /** Browser redirect to AuthGate end-session; requires explicit confirmation at AuthGate. */
   async signOutGlobally(): Promise<void> {
     if (this.shared) {
+      this.clearResume();
       this.sharedAccess!.clear(); this.forgetWorkspace(); this.sharedReturnUrl = '/';
       const result = await this.sharedLogout!.logout({otherTabs: true, revokeCurrent: true});
       if (result.otherTabs === 'unavailable' || result.pendingTransaction === 'unavailable') throw new Error('OIDC_GLOBAL_LOGOUT_FAILED');
@@ -509,6 +602,7 @@ export class OidcApplicationSessionService {
   /** Process the OpenID Provider's state-checked post-logout redirect. */
   async completeGlobalSignOut(): Promise<void> {
     if (this.shared) {
+      this.clearResume();
       // The central logout callback is not an authentication callback or proof of revocation.
       this.sharedAccess!.clear(); this.sharedSession!.clearLocal(); this.forgetWorkspace(); return;
     }

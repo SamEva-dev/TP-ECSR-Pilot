@@ -1,3 +1,4 @@
+import { registrationErrorKey } from "./registration-error";
 import { safeAuthGateLandingUrl } from '@itech-core/authgate';
 import { safeReturnUrl } from "../../core/auth-contract/auth-return-url";
 import {
@@ -49,6 +50,7 @@ export class AuthComponent {
 
   async signInSso(): Promise<void> {
     if (this.loading() || !this.ssoEnabled) return;
+    this.submitted.set(false);
     this.loading.set(true);
     this.error.set("");
     this.message.set("");
@@ -564,7 +566,7 @@ export class AuthComponent {
 
       await this.handleRegistrationResult(result);
     } catch (e) {
-      this.error.set(this.backendMessage(e));
+      this.error.set(this.translate.instant(registrationErrorKey(e)));
     } finally {
       this.loading.set(false);
     }
@@ -600,6 +602,7 @@ export class AuthComponent {
   }
 
   changeLoginEmail(): void {
+    this.submitted.set(false);
     this.loginStep.set("email");
     this.loginForm.controls.password.reset();
     this.pendingMfaToken = "";

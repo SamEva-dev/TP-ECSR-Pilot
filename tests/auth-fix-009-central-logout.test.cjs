@@ -1,0 +1,14 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const read=p=>fs.readFileSync(p,'utf8');
+const shell=read('src/app/layout/app-shell/app-shell.component.ts');
+const html=read('src/app/layout/app-shell/app-shell.component.html');
+const signout=read('src/app/core/oidc/oidc-signout.component.ts');
+const session=read('src/app/core/oidc/oidc-application-session.service.ts');
+test('desktop and mobile expose separate local and central actions',()=>{assert.equal((html.match(/\(click\)="openCentralLogout\(\)"/g)||[]).length,2);assert.equal((html.match(/\(click\)="logout\(\)"/g)||[]).length,2);assert.equal((html.match(/@if \(isOidcSession\(\)\)/g)||[]).length,2);});
+test('central action requires SSO and connected session and navigates to existing choice',()=>{assert.match(shell,/if \(this.logoutBusy\(\) \|\| !this.isOidcSession\(\) \|\| !this.sessionService.isConnected\(\)\) return;/);assert.match(shell,/navigateByUrl\("\/auth\/logout"\)/);});
+test('local logout still uses mode-specific behavior',()=>{assert.match(shell,/await this.oidcSession.clearLocal\(\)/);assert.match(shell,/await firstValueFrom\(this.authGate.revokeSession\(\)\)/);assert.match(shell,/this.authGate.logout\(\)/);});
+test('existing central route calls provider only on explicit action',()=>{assert.match(signout,/\(click\)="global\(\)"/);assert.match(signout,/this.session.signOutGlobally\(\)/);assert.match(session,/this.sharedLogout!\.closeCentralSession\(\)/);assert.match(session,/async signOutGlobally\(\)[\s\S]*?this.clearResume\(\)/);});
+test('translations exist in both languages',()=>{for(const lang of ['fr','en']){const d=JSON.parse(read(`public/i18n/${lang}.json`));for(const key of ['LOGOUT_LOCAL','closeCentralSession','LOGOUT_GLOBAL_HINT']) assert.ok(d.oidcShared[key]);}});
+test('logout controls disabled during pending action',()=>{assert.equal((html.match(/\[disabled\]="logoutBusy\(\)"/g)||[]).length,4);assert.match(shell,/finally \{ this.logoutBusy.set\(false\); \}/);});

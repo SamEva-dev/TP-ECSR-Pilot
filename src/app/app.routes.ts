@@ -61,6 +61,7 @@ export const routes: Routes = [
         (m) => m.AppShellComponent,
       ),
     children: [
+      { path: "mon-compte/securite", loadComponent: () => import("./features/auth/account-security.component").then(m => m.AccountSecurityComponent) },
       {
         path: 'mes-stages-tuteur',
         canActivate: [tutorWorkspaceGuard, roleGuard],

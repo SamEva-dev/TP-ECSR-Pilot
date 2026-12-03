@@ -21,12 +21,16 @@ export class RealtimeService {
   private readonly tokens = inject(AuthTokenStore);
   private readonly oidc = inject(OidcApplicationSessionService);
   private connection?: HubConnection;
+  private connectionToken: string | null = null;
+  private connectionGeneration: unknown = null;
   private queued: Promise<void> = Promise.resolve();
   private token: string | null = this.identityKey();
   private generation: unknown = this.oidcGeneration();
   private wanted = false;
   private retryTimer?: ReturnType<typeof setTimeout>;
   private retryAttempt = 0;
+  private authorizationDenied = false;
+  private readonly maxRetries = 5;
   readonly connected = signal(false);
   readonly lastEvent = signal<PedagoraRealtimeEvent | null>(null);
 
@@ -36,6 +40,7 @@ export class RealtimeService {
       const generation = this.oidcGeneration();
       if (token === this.token && generation === this.generation) return;
       this.token = token; this.generation = generation;
+      this.authorizationDenied = false;
       this.clearRetry();
       // Drop data belonging to the previous identity immediately, before async teardown.
       this.lastEvent.set(null);
@@ -63,6 +68,7 @@ export class RealtimeService {
 
   stop(): Promise<void> {
     this.wanted = false;
+    this.connected.set(false);
     this.clearRetry();
     this.lastEvent.set(null);
     return this.enqueue(async () => {
@@ -82,6 +88,8 @@ export class RealtimeService {
   private async closeConnection(): Promise<void> {
     const previous = this.connection;
     this.connection = undefined;
+    this.connectionToken = null;
+    this.connectionGeneration = null;
     this.connected.set(false);
     if (previous) await previous.stop();
   }
@@ -102,20 +110,35 @@ export class RealtimeService {
     } catch { return true; }
   }
 
-  private scheduleRetry(token: string): void {
-    if (this.legacyTokenExpired() || !this.wanted || this.identityKey() !== token || this.retryTimer)
+  private isAuthorizationFailure(error: unknown): boolean {
+    if (!error || typeof error !== 'object') return false;
+    const e = error as { statusCode?: number; message?: string; innerErrors?: unknown[] };
+    return e.statusCode === 401 || e.statusCode === 403 ||
+      /(?:status code|statuscode)\s*[:=]?\s*(?:401|403)\b|\bOIDC_(?:HUB_CONTEXT_UNAVAILABLE|SESSION_EXPIRED|SUBJECT_CHANGED)\b|\bREALTIME_SESSION_EXPIRED\b/i.test(e.message ?? '') ||
+      (Array.isArray(e.innerErrors) && e.innerErrors.some(item => this.isAuthorizationFailure(item)));
+  }
+
+  private scheduleRetry(token: string, generation: unknown, error?: unknown): void {
+    if (!this.wanted || this.identityKey() !== token || this.oidcGeneration() !== generation) return;
+    if (this.isAuthorizationFailure(error)) {
+      this.authorizationDenied = true;
+      this.clearRetry();
       return;
-    const delay = Math.min(30000, 2000 * 2 ** Math.min(this.retryAttempt++, 4));
+    }
+    if (this.authorizationDenied || this.legacyTokenExpired() || this.retryTimer || this.retryAttempt >= this.maxRetries)
+      return;
+    const delay = Math.min(30000, 2000 * 2 ** this.retryAttempt++);
     this.retryTimer = setTimeout(() => {
       this.retryTimer = undefined;
-      if (this.wanted && this.identityKey() === token)
-        void this.enqueue(() => this.openFor(token)).catch(() => undefined);
+      if (this.wanted && this.identityKey() === token && this.oidcGeneration() === generation)
+        void this.enqueue(() => this.openFor(token, true)).catch(() => undefined);
     }, delay);
   }
 
-  private async openFor(token: string | null): Promise<void> {
-    if (!this.wanted || this.identityKey() !== token) return;
-    if (this.connection && this.connected() && this.token === token) return;
+  private async openFor(token: string | null, scheduled = false): Promise<void> {
+    if (!this.wanted || this.identityKey() !== token || this.authorizationDenied) return;
+    if (this.connection && this.connected() && this.connectionToken === token && this.connectionGeneration === this.oidcGeneration()) return;
+    if (this.retryTimer || (!scheduled && this.retryAttempt >= this.maxRetries)) return;
     await this.closeConnection();
     if (!token || this.legacyTokenExpired() || !this.wanted || this.identityKey() !== token) return;
     const hubBase = `${environment.apiBaseUrl}/hubs/notifications`;
@@ -123,17 +146,20 @@ export class RealtimeService {
       ? this.oidc.authorizedHubEndpoint(hubBase) : hubBase;
     if (!hubUrl) return;
     const generation = this.oidcGeneration();
-    const valid = () => this.identityKey() === token && this.oidcGeneration() === generation;
+    const valid = () => this.wanted && this.identityKey() === token && this.oidcGeneration() === generation;
     const connection = new HubConnectionBuilder()
       .withUrl(hubUrl, {
-        accessTokenFactory: () => {
+        accessTokenFactory: async () => {
           if (!valid()) throw new Error('OIDC_HUB_CONTEXT_UNAVAILABLE');
-          return this.tokens.isOidc() ? this.oidc.accessTokenForHub(hubBase, hubUrl)
-            : (this.legacyTokenExpired() ? "" : this.tokens.accessToken() ?? "");
+          const credential = this.tokens.isOidc()
+            ? await this.oidc.accessTokenForHub(hubBase, hubUrl)
+            : (this.legacyTokenExpired() ? null : this.tokens.accessToken());
+          if (!valid() || !credential) throw new Error('REALTIME_SESSION_EXPIRED');
+          return credential;
         },
         transport: HttpTransportType.WebSockets | HttpTransportType.LongPolling,
       })
-      .withAutomaticReconnect([0, 2000, 5000, 10000, 30000])
+      // One reconnect scheduler: do not stack SDK retries with application retries.
       .configureLogging(
         // SignalR may include the access_token query in connection diagnostics.
         // Suppress SDK logs; transport URLs can still appear in browser Network tools.
@@ -141,21 +167,16 @@ export class RealtimeService {
       )
       .build();
     this.connection = connection;
+    this.connectionToken = token;
+    this.connectionGeneration = generation;
     connection.on("domainEvent", (event: PedagoraRealtimeEvent) => {
       if (this.connection === connection && valid())
         this.lastEvent.set(event);
     });
-    connection.onreconnected(() => {
-      if (this.connection === connection && valid())
-        this.connected.set(true);
-    });
-    connection.onreconnecting(() => {
-      if (this.connection === connection) this.connected.set(false);
-    });
-    connection.onclose(() => {
+    connection.onclose((error) => {
       if (this.connection === connection) {
         this.connected.set(false);
-        if (valid()) this.scheduleRetry(token);
+        if (valid()) this.scheduleRetry(token, generation, error);
       }
     });
     try {
@@ -169,7 +190,7 @@ export class RealtimeService {
       } else await this.closeConnection();
     } catch (error) {
       if (this.connection === connection) await this.closeConnection();
-      if (valid()) this.scheduleRetry(token);
+      if (valid()) this.scheduleRetry(token, generation, error);
       throw error;
     }
   }

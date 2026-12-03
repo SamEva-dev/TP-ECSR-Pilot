@@ -2,6 +2,7 @@ import { safeAuthGateLandingUrl } from '@itech-core/authgate';
 import { CommonModule } from '@angular/common';
 import { TranslatePipe } from '../i18n/translate.pipe';
 import { TranslateService } from '../i18n/translate.service';
+import { oidcErrorKey } from './oidc-error-message';
 import { FormsModule } from '@angular/forms';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -17,7 +18,7 @@ import { OidcApplicationSessionService, type OidcBusinessBootstrap } from './oid
   template: `
     <main class="min-h-screen flex items-center justify-center p-6 bg-slate-950 text-white">
       <section class="max-w-lg w-full p-7 rounded-xl border border-slate-700 bg-slate-900 space-y-4">
-        <h1 class="text-xl font-semibold">Connexion sécurisée AuthGate</h1>
+        <h1 class="text-xl font-semibold">{{ 'oidcGate.title' | t }}</h1>
         <p role="status" class="text-sm text-slate-300">{{ status() | t }}</p>
         <ul *ngIf="result()?.workspaces?.length" class="space-y-2">
           <li *ngFor="let workspace of result()!.workspaces">
@@ -44,22 +45,22 @@ import { OidcApplicationSessionService, type OidcBusinessBootstrap } from './oid
         <button *ngIf="reauthRequired()" type="button" [disabled]="busy()" (click)="reauthenticate()" class="rounded-lg border border-teal-400 px-4 py-2">{{ 'oidcRegistration.reauthenticate' | t }}</button>
         <p *ngIf="registrationError()" role="alert" class="text-sm text-amber-300">{{ registrationError() | t }}</p>
         <form *ngIf="showInvitation()" (ngSubmit)="acceptInvitation()" class="space-y-3 rounded-lg border border-slate-700 p-4">
-          <p class="text-sm text-slate-200">Vous disposez d’une invitation PedagoraPilot ?</p>
-          <label for="oidcInvitation" class="block text-sm">Jeton d'invitation</label>
+          <p class="text-sm text-slate-200">{{ 'oidcGate.invitationPrompt' | t }}</p>
+          <label for="oidcInvitation" class="block text-sm">{{ 'oidcGate.invitationToken' | t }}</label>
           <input id="oidcInvitation" name="invitationToken" type="text" autocomplete="off"
                  maxlength="4096" [disabled]="busy()" [(ngModel)]="invitationToken"
                  class="w-full rounded-md bg-slate-800 border border-slate-600 p-3 text-white" />
           <button type="submit" [disabled]="busy() || !invitationToken.trim()"
                   class="rounded-lg bg-teal-500 px-4 py-2 text-slate-950 font-medium disabled:opacity-50">
-            Accepter l'invitation
+            {{ 'oidcGate.acceptInvitation' | t }}
           </button>
         </form>
         <button *ngIf="!busy() && retryable()" type="button" (click)="retry()"
                 class="rounded-lg border border-teal-400 text-teal-200 px-4 py-2 font-medium">
-          Réessayer de charger mes accès
+          {{ 'oidcGate.retry' | t }}
         </button>
         <button *ngIf="!busy()" type="button" (click)="login()" class="rounded-lg bg-sky-500 text-slate-950 px-4 py-2 font-medium">
-          Retour à la connexion
+          {{ 'oidcGate.back' | t }}
         </button>
       </section>
     </main>
@@ -69,7 +70,7 @@ export class OidcApplicationGateComponent implements OnInit {
   private readonly session = inject(OidcApplicationSessionService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
-  readonly status = signal('Initialisation de la session…');
+  readonly status = signal('oidcGate.initializing');
   readonly busy = signal(false);
   readonly result = signal<OidcBusinessBootstrap | null>(null);
   readonly showInvitation = signal(false);
@@ -96,7 +97,7 @@ export class OidcApplicationGateComponent implements OnInit {
         this.requestedReturn = this.route.snapshot.queryParamMap.get('returnUrl') ?? '/accueil';
         const restored = await this.session.restore();
         if (restored) await this.apply(restored);
-        else { this.status.set('Session absente. Utilisez le formulaire de connexion pour vérifier votre adresse.'); await this.router.navigateByUrl('/connexion', { replaceUrl: true }); }
+        else { this.status.set('oidcGate.noSession'); await this.router.navigateByUrl('/connexion', { replaceUrl: true }); }
       }
     } catch (error) {
       this.status.set(this.errorStatus(error instanceof Error ? error.message : 'OIDC_AUTH_ERROR'));
@@ -108,7 +109,7 @@ export class OidcApplicationGateComponent implements OnInit {
     if (this.busy()) return;
     this.busy.set(true);
     this.retryable.set(false);
-    this.status.set('Nouvelle vérification des accès métier…');
+    this.status.set('oidcGate.checking');
     try {
       // A completed no_access response is not a transport failure: reload
       // business membership after an administrator granted access. No code replay.
@@ -176,8 +177,7 @@ export class OidcApplicationGateComponent implements OnInit {
   }
 
   private errorStatus(code: string): string {
-    const key = `errors.${code}`;
-    return this.translate.instant(key) === key ? code : key;
+    return oidcErrorKey(code, key => this.translate.instant(key));
   }
 
   private async apply(result: OidcBusinessBootstrap): Promise<void> {
@@ -189,31 +189,31 @@ export class OidcApplicationGateComponent implements OnInit {
     // A missing membership is not authorization; eligibility is verified by the server.
     this.showInvitation.set(result.state === 'no_access' || result.state === 'onboarding_required');
     if (result.state === 'no_access') {
-      this.status.set('Votre identité AuthGate est reconnue, mais aucun accès PedagoraPilot actif ne vous est attribué. Contactez votre administrateur ou acceptez une invitation valide, puis rechargez vos accès.');
+      this.status.set('oidcGate.noAccess');
       this.retryable.set(true);
       try {
         const eligibility = await this.session.organizationRegistrationState();
         this.registrationState.set(eligibility.state);
         this.operationId.set(eligibility.operationId ?? '');
         if (eligibility.state === 'pending' || eligibility.state === 'recovery') this.organizationName = eligibility.organizationName ?? '';
-        if (eligibility.state === 'recovery') this.status.set(this.translate.instant('oidcRegistration.recoveryDescription'));
-        else if (eligibility.state === 'available' || eligibility.state === 'pending') this.status.set(this.translate.instant('oidcRegistration.noAccess'));
-        else if (eligibility.state === 'processing' || eligibility.state === 'review') this.status.set(this.translate.instant('oidcRegistration.' + eligibility.state));
+        if (eligibility.state === 'recovery') this.status.set('oidcRegistration.recoveryDescription');
+        else if (eligibility.state === 'available' || eligibility.state === 'pending') this.status.set('oidcRegistration.noAccess');
+        else if (eligibility.state === 'processing' || eligibility.state === 'review') this.status.set('oidcRegistration.' + eligibility.state);
       } catch { this.registrationError.set('oidcRegistration.unavailable'); }
       return;
     }
     this.retryable.set(false);
     if (result.state === 'select_workspace' && result.workspaces.length) {
-      this.status.set('Choisis un espace autorisé dans la liste renvoyée par ton API.');
+      this.status.set('oidcGate.chooseWorkspace');
       return;
     }
     if (result.businessSessionEstablished !== true || result.permissionsResolved !== true) {
       // Les API de S08-S10 indiquent explicitement false : aucun accès au dashboard.
-      this.status.set(`Identité reconnue. Contexte métier : ${result.state}. Autorisations encore non finalisées côté API.`);
+      this.status.set('oidcGate.incomplete');
       return;
     }
     // The guard will independently enforce the API-resolved business session.
     void this.router.navigateByUrl(safeAuthGateLandingUrl(this.requestedReturn, '/accueil'), { replaceUrl: true })
-      .catch(() => this.status.set('OIDC_NAVIGATION_FAILED'));
+      .catch(() => this.status.set(this.errorStatus('OIDC_NAVIGATION_FAILED')));
   }
 }
