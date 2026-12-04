@@ -60,6 +60,7 @@
     "audit": "Complete modification history"
   },
   "auth": {
+    "signInSso": "Sign in with SSO",
     "subtitle": "Sign in to your workspace",
     "welcome": "Welcome",
     "demoHelp": "Use the demo account to test the application",
@@ -432,6 +433,7 @@
     }
   },
   "common": {
+    "language": "Language",
     "logout": "Sign out",
     "openMenu": "Open menu",
     "closeMenu": "Close menu",
@@ -5169,6 +5171,7 @@
     }
   },
   "invitationAcceptance": {
+    "email": "Email address",
     "title": "Accept your invitation to Pedagora Pilot",
     "description": "Choose a password to activate access to the organization that invited you.",
     "password": "Password",

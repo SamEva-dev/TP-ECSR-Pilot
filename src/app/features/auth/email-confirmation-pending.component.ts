@@ -1,3 +1,4 @@
+import { PublicLanguageSwitchComponent } from "../../shared/ui/public-language-switch.component";
 import { ChangeDetectionStrategy, Component, inject } from "@angular/core";
 import { ActivatedRoute, RouterLink } from "@angular/router";
 import { TranslatePipe } from "../../core/i18n/translate.pipe";
@@ -5,11 +6,12 @@ import { TranslatePipe } from "../../core/i18n/translate.pipe";
 @Component({
   selector: "app-email-confirmation-pending",
   standalone: true,
-  imports: [RouterLink, TranslatePipe],
+  imports: [PublicLanguageSwitchComponent, RouterLink, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main class="min-h-screen bg-[var(--ecsr-page)] flex items-center justify-center p-6">
       <section class="w-full max-w-xl rounded-2xl border border-[#d7dde6] bg-white p-8 text-center shadow-sm">
+        <app-public-language-switch />
         <div class="mx-auto flex size-16 items-center justify-center rounded-full bg-orange-100 text-[#e96c00]">
           <i class="ph ph-envelope-simple-check text-3xl" aria-hidden="true"></i>
         </div>

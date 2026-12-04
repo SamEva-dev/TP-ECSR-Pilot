@@ -1,3 +1,4 @@
+import { PublicLanguageSwitchComponent } from "../../shared/ui/public-language-switch.component";
 import { ChangeDetectionStrategy, Component, inject, signal } from "@angular/core";
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from "@angular/forms";
 import { ActivatedRoute, RouterLink } from "@angular/router";
@@ -8,11 +9,12 @@ import { TranslatePipe } from "../../core/i18n/translate.pipe";
 @Component({
   selector: "app-password-reset",
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, TranslatePipe],
+  imports: [PublicLanguageSwitchComponent, ReactiveFormsModule, RouterLink, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main class="min-h-screen bg-[var(--ecsr-page)] px-5 py-16">
       <section class="mx-auto max-w-lg rounded-xl border border-[#d7dde6] bg-white p-8">
+        <app-public-language-switch />
         <h1 class="text-2xl font-extrabold text-[#102847]">{{ "auth.passwordRecovery.title" | t }}</h1>
         @if (!hasToken()) {
           <p class="mt-3 text-sm text-[#6a788b]">{{ "auth.passwordRecovery.emailHint" | t }}</p>

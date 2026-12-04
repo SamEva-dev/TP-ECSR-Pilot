@@ -1,3 +1,4 @@
+import { PublicLanguageSwitchComponent } from "../../shared/ui/public-language-switch.component";
 import { ChangeDetectionStrategy, Component, inject, signal } from "@angular/core";
 import { HttpClient, HttpErrorResponse } from "@angular/common/http";
 import { ActivatedRoute, Router } from "@angular/router";
@@ -10,11 +11,12 @@ import { TranslatePipe } from "../../core/i18n/translate.pipe";
 @Component({
   selector: "app-accept-invitation",
   standalone: true,
-  imports: [TranslatePipe],
+  imports: [PublicLanguageSwitchComponent, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main class="flex min-h-screen items-center justify-center bg-[var(--ecsr-page)] px-5 py-10">
       <section class="w-full max-w-lg rounded-2xl border border-[#d7dde6] bg-white p-8 shadow-sm">
+        <app-public-language-switch />
         <h1 class="text-2xl font-extrabold text-[#102847]">{{ "invitationAcceptance.title" | t }}</h1>
         @if (loading()) { <p class="mt-4" role="status">{{ "invitationAcceptance.processing" | t }}</p> }
         @if (errorKey()) { <p class="mt-4 text-red-700" role="alert">{{ errorKey() | t }}</p> }

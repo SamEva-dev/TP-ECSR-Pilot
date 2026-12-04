@@ -1,3 +1,4 @@
+import { PublicLanguageSwitchComponent } from "../../shared/ui/public-language-switch.component";
 import { registrationErrorKey } from "./registration-error";
 import { safeAuthGateLandingUrl } from '@itech-core/authgate';
 import { safeReturnUrl } from "../../core/auth-contract/auth-return-url";
@@ -41,7 +42,7 @@ type DemoProfile = {
 
 @Component({
   selector: "app-auth",
-  imports: [ReactiveFormsModule, TranslatePipe, RouterLink],
+  imports: [PublicLanguageSwitchComponent, ReactiveFormsModule, TranslatePipe, RouterLink],
   templateUrl: "./auth.component.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

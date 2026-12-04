@@ -1,3 +1,4 @@
+import { PublicLanguageSwitchComponent } from "../../shared/ui/public-language-switch.component";
 import { ChangeDetectionStrategy, Component, inject, signal } from "@angular/core";
 import { HttpClient, HttpErrorResponse } from "@angular/common/http";
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from "@angular/forms";
@@ -10,11 +11,12 @@ import { TranslatePipe } from "../../core/i18n/translate.pipe";
 @Component({
   selector: "app-invitation-password",
   standalone: true,
-  imports: [ReactiveFormsModule, TranslatePipe],
+  imports: [PublicLanguageSwitchComponent, ReactiveFormsModule, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main class="flex min-h-screen items-center justify-center bg-[var(--ecsr-page)] px-5 py-10">
       <section class="w-full max-w-lg rounded-2xl border border-[#d7dde6] bg-white p-8 shadow-sm">
+        <app-public-language-switch />
         <h1 class="text-2xl font-extrabold text-[#102847]">{{ "invitationAcceptance.passwordTitle" | t }}</h1>
         <p class="mt-3 text-sm text-[#64748b]">{{ "invitationAcceptance.passwordDescription" | t }}</p>
         <label for="invited-email" class="mt-5 block text-sm font-semibold">{{ "invitationAcceptance.email" | t }}</label>
