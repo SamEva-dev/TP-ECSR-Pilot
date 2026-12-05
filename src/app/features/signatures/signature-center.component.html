@@ -52,9 +52,9 @@
     <div class="flex flex-wrap items-center justify-between gap-3">
       <button type="button" class="rounded-lg bg-[#245c97] px-4 py-2 text-[12px] text-white disabled:opacity-50" [disabled]="!selectedCount() || mutating()" (click)="sendSelected()">{{ 'signatures.center.sendSelected' | t }} ({{ selectedCount() }})</button>
       <div class="flex gap-2">
-        <button type="button" class="rounded-lg border px-3 py-2 text-[12px] disabled:opacity-40" [disabled]="page() <= 1 || pending()" (click)="navigatePage(-1)">‹</button>
+        <button type="button" class="rounded-lg border px-3 py-2 text-[12px] disabled:opacity-40" [disabled]="page() <= 1 || pending()" (click)="navigatePage(-1)" [attr.aria-label]="'accessibility.previousPage' | t" [attr.title]="'accessibility.previousPage' | t">‹</button>
         <span class="self-center text-[12px]">{{ page() }} / {{ totalPages() }}</span>
-        <button type="button" class="rounded-lg border px-3 py-2 text-[12px] disabled:opacity-40" [disabled]="page() >= totalPages() || pending()" (click)="navigatePage(1)">›</button>
+        <button type="button" class="rounded-lg border px-3 py-2 text-[12px] disabled:opacity-40" [disabled]="page() >= totalPages() || pending()" (click)="navigatePage(1)" [attr.aria-label]="'accessibility.nextPage' | t" [attr.title]="'accessibility.nextPage' | t">›</button>
       </div>
     </div>
   </article>

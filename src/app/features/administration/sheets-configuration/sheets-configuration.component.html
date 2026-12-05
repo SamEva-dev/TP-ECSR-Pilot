@@ -283,9 +283,9 @@
       <button
         type="button"
         (click)="closeEditor()"
-        class="grid size-9 place-items-center rounded-[10px] border border-[#dce3eb] bg-white text-[#64748b]"
+        class="grid size-9 place-items-center rounded-[10px] border border-[#dce3eb] bg-white text-[#64748b]" [attr.aria-label]="'common.close' | t" [attr.title]="'common.close' | t"
       >
-        <i class="ph ph-x text-[18px]"></i>
+        <i aria-hidden="true" class="ph ph-x text-[18px]"></i>
       </button>
     </div>
     <div class="p-5">
@@ -438,9 +438,9 @@
       <button
         type="button"
         (click)="closeView()"
-        class="grid size-9 place-items-center rounded-[10px] border border-[#dce3eb] bg-white text-[#64748b]"
+        class="grid size-9 place-items-center rounded-[10px] border border-[#dce3eb] bg-white text-[#64748b]" [attr.aria-label]="'common.close' | t" [attr.title]="'common.close' | t"
       >
-        <i class="ph ph-x text-[18px]"></i>
+        <i aria-hidden="true" class="ph ph-x text-[18px]"></i>
       </button>
     </div>
     <div class="space-y-4 p-5">

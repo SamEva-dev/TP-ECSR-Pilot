@@ -1,4 +1,14 @@
 {
+  "accessibility": {
+    "previousPage": "Page précédente",
+    "nextPage": "Page suivante",
+    "alignLeft": "Aligner à gauche",
+    "alignRight": "Aligner à droite",
+    "alignCenterX": "Centrer horizontalement",
+    "alignCenterY": "Centrer verticalement",
+    "alignTop": "Aligner en haut",
+    "alignBottom": "Aligner en bas"
+  },
   "oidcShared": {
     "closeCentralSession": "Fermer la session centrale AuthGate",
     "legacyContextUnavailable": "Impossible de vérifier votre espace de travail. Reconnectez-vous.",

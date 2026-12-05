@@ -295,9 +295,9 @@
                   <button
                     type="button"
                     (click)="togglePassword()"
-                    class="absolute inset-y-0 right-0 px-4 text-[#6a788b]"
+                    class="absolute inset-y-0 right-0 px-4 text-[#6a788b]" [attr.aria-label]="(showPassword() ? 'common.hidePassword' : 'common.showPassword') | t" [attr.title]="(showPassword() ? 'common.hidePassword' : 'common.showPassword') | t"
                   >
-                    <i
+                    <i aria-hidden="true"
                       [class]="showPassword() ? 'ph ph-eye-slash' : 'ph ph-eye'"
                     ></i>
                   </button>

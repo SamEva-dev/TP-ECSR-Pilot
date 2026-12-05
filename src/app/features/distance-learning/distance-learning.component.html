@@ -882,9 +882,9 @@
       <button
         type="button"
         (click)="closeDrawer()"
-        class="grid size-9 place-items-center rounded-[10px] border border-[#dce3eb] text-[#637083]"
+        class="grid size-9 place-items-center rounded-[10px] border border-[#dce3eb] text-[#637083]" [attr.aria-label]="'common.close' | t" [attr.title]="'common.close' | t"
       >
-        <i class="ph ph-x text-[17px]"></i>
+        <i aria-hidden="true" class="ph ph-x text-[17px]"></i>
       </button>
     </div>
     <form

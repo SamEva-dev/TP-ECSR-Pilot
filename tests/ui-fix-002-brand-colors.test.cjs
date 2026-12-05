@@ -1,0 +1,22 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const ts=require('typescript');
+const read=p=>fs.readFileSync(path.join(__dirname,'../src/app',p),'utf8');
+const api=read('core/branding/branding-api.service.ts');
+const admin=read('features/administration/administration.component.ts');
+const studio=read('features/administration/branding/branding-studio.component.ts');
+function compile(source){const c=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,experimentalDecorators:true},reportDiagnostics:true});assert.equal(c.diagnostics.filter(d=>d.category===ts.DiagnosticCategory.Error).length,0);return c.outputText;}
+const mod={exports:{}};
+new Function('require','exports','module',compile(api))(k=>k==='@angular/core'?{Injectable:()=>x=>x}:{},mod.exports,mod);
+const {validBrandColor}=mod.exports;
+const normalized=new Function('validBrandColor',compile(studio.slice(studio.indexOf('const defaults ='),studio.indexOf('const clamp=')))+'\nreturn withValidColors;')(validBrandColor);
+for(const v of ['',null,undefined,'#123','#12345678','#GGGGGG','red',123])test(`invalid color ${String(v)} falls back`,()=>assert.equal(validBrandColor(v,'#1456A0'),'#1456A0'));
+test('valid colors retain their values',()=>{for(const v of ['#Ab12Cd','#000000','#FFFFFF'])assert.equal(validBrandColor(v,'#1456A0'),v);assert.equal(validBrandColor(' #123456 ','#1456A0'),'#123456');});
+test('studio normalizes absent persisted colors and text layers',()=>{const v=normalized({name:'Custom',primaryColor:'',secondaryColor:null,layers:[{id:'a',type:'text',color:'',text:'Keep me'}]});assert.equal(v.primaryColor,'#175cd3');assert.equal(v.secondaryColor,'#0f172a');assert.equal(v.layers[0].color,'#ffffff');assert.equal(v.layers[0].text,'Keep me');assert.equal(v.name,'Custom');});
+test('studio preserves valid custom colors and does not mutate input',()=>{const input={primaryColor:'#123456',secondaryColor:'#ABCDEF',layers:[{id:'a',color:'#abcdef',x:10}]};const before=JSON.stringify(input);const v=normalized(input);assert.equal(v.primaryColor,input.primaryColor);assert.equal(v.secondaryColor,input.secondaryColor);assert.deepEqual(v.layers,input.layers);assert.equal(JSON.stringify(input),before);});
+test('studio load and restore use normalization',()=>{assert.match(studio,/config\.set\(withValidColors\(saved\)\)/);assert.match(studio,/config\.set\(withValidColors\(state\.draft/);});
+test('administration defaults match domain and hydration normalizes both colors',()=>{assert.match(admin,/primaryColor: "#1456A0",\s*secondaryColor: "#F59E0B"/);for(const field of ['primaryColor','secondaryColor'])assert.ok(admin.includes(`${field}: validBrandColor(dto?.${field}, EMPTY_BRANDING.${field})`));assert.match(admin,/this\.branding\.set\(\{ \.\.\.EMPTY_BRANDING \}\)/);});
+test('all five native color fields use value and input rather than ngModel',()=>{let count=0;for(const file of ['features/administration/administration.component.html','features/administration/branding/branding-studio.component.html'])for(const tag of read(file).match(/<input\b[^>]*type="color"[^>]*>/g)||[]){count++;assert.match(tag,/\[value\]/);assert.match(tag,/\(input\)/);assert.doesNotMatch(tag,/ngModel/);}assert.equal(count,5);});
+test('modified TypeScript parses',()=>{compile(admin);compile(studio);});

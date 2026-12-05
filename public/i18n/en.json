@@ -1,4 +1,14 @@
 {
+  "accessibility": {
+    "previousPage": "Previous page",
+    "nextPage": "Next page",
+    "alignLeft": "Align left",
+    "alignRight": "Align right",
+    "alignCenterX": "Center horizontally",
+    "alignCenterY": "Center vertically",
+    "alignTop": "Align top",
+    "alignBottom": "Align bottom"
+  },
   "oidcShared": {
     "closeCentralSession": "Close the central AuthGate session",
     "legacyContextUnavailable": "Unable to verify your workspace. Sign in again.",

@@ -86,9 +86,9 @@
         <button
           type="button"
           (click)="close()"
-          class="grid size-9 shrink-0 place-items-center rounded-[11px] border border-[#dfe5ec] text-[#66758a] hover:bg-[#f4f7fa]"
+          class="grid size-9 shrink-0 place-items-center rounded-[11px] border border-[#dfe5ec] text-[#66758a] hover:bg-[#f4f7fa]" [attr.aria-label]="'common.closeMenu' | t" [attr.title]="'common.closeMenu' | t"
         >
-          <i class="ph ph-x text-[18px]"></i>
+          <i aria-hidden="true" class="ph ph-x text-[18px]"></i>
         </button>
       </header>
 

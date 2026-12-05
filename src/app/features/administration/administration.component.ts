@@ -8,6 +8,7 @@ import {
   untracked,
 } from "@angular/core";
 import { RouterLink } from "@angular/router";
+import { validBrandColor } from "../../core/branding/branding-api.service";
 import { apiErrorCode } from "../../core/errors/api-error-code";
 import { firstValueFrom } from "rxjs";
 import { TranslatePipe } from "../../core/i18n/translate.pipe";
@@ -47,8 +48,8 @@ const EMPTY_PROFILE: OrganizationAdminProfile = {
   managerName: "",
 };
 const EMPTY_BRANDING: OrganizationBrandingSettings = {
-  primaryColor: "",
-  secondaryColor: "",
+  primaryColor: "#1456A0",
+  secondaryColor: "#F59E0B",
   loginTagline: "",
   logoLabel: "",
   whiteLabel: false,
@@ -358,7 +359,12 @@ export class AdministrationComponent {
     value: string,
   ): void {
     this.editRevision++;
-    this.branding.update((x) => ({ ...x, [field]: value ?? "" }));
+    this.branding.update((x) => ({
+      ...x,
+      [field]: field === "primaryColor" || field === "secondaryColor"
+        ? validBrandColor(value, x[field])
+        : value ?? "",
+    }));
   }
   toggleBranding(field: "whiteLabel" | "allowSiteOverrides"): void {
     this.editRevision++;
@@ -509,8 +515,8 @@ export class AdministrationComponent {
       managerName: dto?.managerName ?? "",
     });
     this.branding.set({
-      primaryColor: dto?.primaryColor ?? "",
-      secondaryColor: dto?.secondaryColor ?? "",
+      primaryColor: validBrandColor(dto?.primaryColor, EMPTY_BRANDING.primaryColor),
+      secondaryColor: validBrandColor(dto?.secondaryColor, EMPTY_BRANDING.secondaryColor),
       loginTagline: dto?.loginTagline ?? "",
       logoLabel: dto?.logoLabel ?? "",
       whiteLabel: !!dto?.whiteLabel,

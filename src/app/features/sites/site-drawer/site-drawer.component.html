@@ -34,9 +34,9 @@
       <button
         type="button"
         (click)="closed.emit()"
-        class="grid size-10 place-items-center rounded-[12px] border border-[#dde4ec] bg-white text-[#64748b] transition hover:bg-[#f2f5f8]"
+        class="grid size-10 place-items-center rounded-[12px] border border-[#dde4ec] bg-white text-[#64748b] transition hover:bg-[#f2f5f8]" [attr.aria-label]="'common.close' | t" [attr.title]="'common.close' | t"
       >
-        <i class="ph ph-x text-[18px]"></i>
+        <i aria-hidden="true" class="ph ph-x text-[18px]"></i>
       </button>
     </header>
 

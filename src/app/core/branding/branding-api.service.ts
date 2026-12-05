@@ -2,6 +2,12 @@ import { HttpClient } from "@angular/common/http";
 import { Injectable, inject } from "@angular/core";
 import { environment } from "../../environments/environment";
 
+/** Native color inputs require exactly six hexadecimal RGB digits. */
+export function validBrandColor(value: unknown, fallback: string): string {
+  const color = typeof value === "string" ? value.trim() : "";
+  return /^#[0-9a-f]{6}$/i.test(color) ? color : fallback;
+}
+
 export interface BrandLayer {
   id: string; type: "image" | "text"; assetId: string | null;
   text: string; x: number; y: number; width: number; height: number;

@@ -3,12 +3,20 @@ import { FormsModule } from "@angular/forms";
 import { RouterLink } from "@angular/router";
 import { firstValueFrom } from "rxjs";
 import { PublishedBrandingService } from "../../../core/branding/published-branding.service";
-import { BrandingApiService, type BrandConfiguration, type BrandState, type BrandLayer } from "../../../core/branding/branding-api.service";
+import { BrandingApiService, validBrandColor, type BrandConfiguration, type BrandState, type BrandLayer } from "../../../core/branding/branding-api.service";
 import { WorkspaceContextService } from "../../../core/workspace/workspace-context.service";
 import { TranslatePipe } from "../../../core/i18n/translate.pipe";
 import { ApplicationNotificationService } from "../../../core/notifications/application-notification.service";
 
 const defaults = (): BrandConfiguration => ({name:"",tagline:"",primaryColor:"#175cd3",secondaryColor:"#0f172a",logoAssetId:null,backgroundAssetId:null,overlayOpacity:55,formPosition:"right",textPosition:"front",backgroundPosition:"center",layers:[]});
+// Missing or malformed persisted colors must not reach native color inputs.
+const withValidColors = (saved: Partial<BrandConfiguration> = {}): BrandConfiguration => {
+ const initial = defaults();
+ return {...initial,...saved,
+  primaryColor:validBrandColor(saved.primaryColor,initial.primaryColor),
+  secondaryColor:validBrandColor(saved.secondaryColor,initial.secondaryColor),
+  layers:Array.isArray(saved.layers)?saved.layers.map(layer=>({...layer,color:validBrandColor(layer.color,"#ffffff")})):[]};
+};
 const clamp=(value:number,min:number,max:number)=>Math.min(max,Math.max(min,value));
 const uid=()=>crypto.randomUUID();
 type DragState={ pointerId:number; startX:number;startY:number; rect:DOMRect; positions:Map<string,{x:number;y:number}>; };
@@ -34,10 +42,10 @@ export class BrandingStudioComponent implements OnDestroy {
  private release(){for(const url of this.urls)URL.revokeObjectURL(url);this.urls=[];this.logoUrl.set("");this.backgroundUrl.set("");this.assetUrls.set({});}
  private report(key:string){this.error.set(key);this.notifications.error(key,"/administration/identite-visuelle");}
  private async load(id:string){const seq=++this.request;this.release();this.selected.set([]);this.state.set(null);this.config.set(defaults());this.error.set("");this.info.set("");if(!id)return;
-  this.busy.set(true);try{const state=await firstValueFrom(this.api.get(id));if(seq!==this.request)return;this.state.set(state);const saved: Partial<BrandConfiguration> = state.draft?.configuration??state.published?.configuration??{};this.config.set({...defaults(),...saved,layers:Array.isArray(saved.layers)?saved.layers:[]});await this.loadImages(id,seq);}catch{if(seq===this.request)this.report("branding.errors.load");}finally{if(seq===this.request)this.busy.set(false);}}
- update<K extends keyof BrandConfiguration>(field:K,value:BrandConfiguration[K]){this.config.update(c=>({...c,[field]:value}));this.info.set("");}
+  this.busy.set(true);try{const state=await firstValueFrom(this.api.get(id));if(seq!==this.request)return;this.state.set(state);const saved: Partial<BrandConfiguration> = state.draft?.configuration??state.published?.configuration??{};this.config.set(withValidColors(saved));await this.loadImages(id,seq);}catch{if(seq===this.request)this.report("branding.errors.load");}finally{if(seq===this.request)this.busy.set(false);}}
+ update<K extends keyof BrandConfiguration>(field:K,value:BrandConfiguration[K]){this.config.update(c=>({...c,[field]:field==="primaryColor"?validBrandColor(value,c.primaryColor):field==="secondaryColor"?validBrandColor(value,c.secondaryColor):value}));this.info.set("");}
  private setLayers(fn:(items:BrandLayer[])=>BrandLayer[]){this.config.update(c=>({...c,layers:fn(c.layers??[])}));this.info.set("");}
- patchLayer(id:string, patch:Partial<BrandLayer>){this.setLayers(items=>items.map(l=>l.id===id?{...l,...patch}:l));}
+ patchLayer(id:string, patch:Partial<BrandLayer>){this.setLayers(items=>items.map(l=>l.id===id?{...l,...patch,...("color" in patch?{color:validBrandColor(patch.color,l.color)}:{})}:l));}
  async save(){const id=this.organizationId();if(!id){this.report("branding.errors.organization");return;}this.busy.set(true);this.error.set("");try{this.state.set(await firstValueFrom(this.api.save(id,this.config())));this.info.set("branding.messages.saved");}catch{this.report("branding.errors.save");}finally{this.busy.set(false);}}
  async publish(){
   const id=this.organizationId();
@@ -58,7 +66,7 @@ export class BrandingStudioComponent implements OnDestroy {
   }catch{if(id===this.organizationId())this.report("branding.errors.publish");}
   finally{this.busy.set(false);}
  }
- async restore(){const id=this.organizationId(),revision=this.state()?.publishedRevisionId;if(!id||!revision)return;this.busy.set(true);this.error.set("");try{const state=await firstValueFrom(this.api.restore(id,revision));this.state.set(state);this.config.set({...defaults(),...(state.draft?.configuration??state.published?.configuration??{})});this.selected.set([]);await this.loadImages(id,this.request);this.info.set("branding.messages.restored");}catch{this.report("branding.errors.restore");}finally{this.busy.set(false);}}
+ async restore(){const id=this.organizationId(),revision=this.state()?.publishedRevisionId;if(!id||!revision)return;this.busy.set(true);this.error.set("");try{const state=await firstValueFrom(this.api.restore(id,revision));this.state.set(state);this.config.set(withValidColors(state.draft?.configuration??state.published?.configuration??{}));this.selected.set([]);await this.loadImages(id,this.request);this.info.set("branding.messages.restored");}catch{this.report("branding.errors.restore");}finally{this.busy.set(false);}}
  async resetToDefault(){
   const id=this.organizationId();
   if(!id||this.busy())return;
