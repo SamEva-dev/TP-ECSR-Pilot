@@ -15,6 +15,8 @@ export interface ProgramApiDto {
   status: "active" | "draft" | "inactive";
   enabledModules: string[];
   siteKeys: string[];
+  /** Explicit API grant for catalogue visibility without an active site offering. */
+  canViewWithoutOffering?: boolean;
   referenceVersion?: string | null;
   responsibleTrainerAuthGateUserId?: string | null;
   responsibleTrainerDisplayName?: string | null;

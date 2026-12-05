@@ -118,10 +118,12 @@ export class ReferentialApiStoreService {
   }
 
   async createVersion(value: ReferentialVersionFormValue): Promise<TrainingReferential | null> {
+    // The version drawer sends persisted UUIDs. Do not resolve a reusable
+    // external key as a source version or as a training program identity.
     const source = this.itemsSignal().find(
-      (item) => item.id === value.sourceReferentialId || item.apiId === value.sourceReferentialId,
+      (item) => item.apiId === value.sourceReferentialId && item.programApiId === value.programId,
     );
-    if (!source || (source.programId !== value.programId && source.programApiId !== value.programId)) {
+    if (!source) {
       this.notifications.error("referentials.api.saveError", "/referentiels");
       return null;
     }

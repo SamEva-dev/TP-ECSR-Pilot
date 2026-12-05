@@ -92,10 +92,10 @@ export class OrganizationSetupComponent {
     if (["access", "sites"].includes(key) && this.workspace.organization()) {
       this.workspace.selectOrganization(this.workspace.organization()!.id);
     }
-    if (["programs", "referentials", "cohorts", "students", "planning"].includes(key) && !this.workspace.site() && sites.length === 1) {
+    if (["cohorts", "students", "planning"].includes(key) && !this.workspace.site() && sites.length === 1) {
       this.workspace.selectSite(sites[0].id);
     }
-    if (["referentials", "cohorts", "students", "planning"].includes(key) && this.workspace.site() && !this.workspace.program()) {
+    if (["cohorts", "students", "planning"].includes(key) && this.workspace.site() && !this.workspace.program()) {
       const programs = this.workspace.sitePrograms(this.workspace.site()!.id);
       if (programs.length === 1) this.workspace.selectProgram(programs[0].id);
     }

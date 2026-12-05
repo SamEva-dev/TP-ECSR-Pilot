@@ -224,7 +224,7 @@
   </div>
   <app-referential-version-drawer
     [open]="drawerOpen() && canManage()"
-    [referentials]="store.items()"
+    [referentials]="scopedItems()"
     (closed)="drawerOpen.set(false)"
     (saved)="saveVersion($event)"
   />

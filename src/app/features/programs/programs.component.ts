@@ -62,7 +62,8 @@ export class ProgramsComponent {
     const level = this.workspace.activeLevel();
     return this.store.programs()
       .filter((program) =>
-        program.siteIds.some((siteId) => allowed.has(siteId)) &&
+        (program.siteIds.some((siteId) => allowed.has(siteId)) ||
+          (level === "organization" && program.canViewWithoutOffering === true)) &&
         (level === "organization" || level === "site" || program.id === selectedProgramId),
       )
       .map((program) => {

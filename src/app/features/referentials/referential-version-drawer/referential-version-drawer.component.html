@@ -33,18 +33,38 @@
       </button>
     </header>
     <div class="space-y-4 p-6">
+      @if (catalogueState() === "error") {
+        <div role="alert" class="rounded-[14px] border border-red-200 bg-red-50 p-4 text-[12px] text-[#b42318]">
+          {{ "referentials.versionDrawer.catalogueError" | t }}
+          <button type="button" (click)="retryCatalogue()" class="mt-2 block font-semibold underline">{{ "referentials.api.retry" | t }}</button>
+        </div>
+      } @else if (catalogueState() === "loading") {
+        <p role="status" class="rounded-[14px] border border-[#dfe5ec] bg-white p-4 text-[12px] text-[#526075]">{{ "referentials.versionDrawer.catalogueLoading" | t }}</p>
+      } @else if (catalogueState() === "unavailable") {
+        <p role="alert" class="rounded-[14px] border border-[#dfe5ec] bg-white p-4 text-[12px] text-[#526075]">{{ "referentials.versionDrawer.catalogueUnavailable" | t }}</p>
+      } @else if (programs().length === 0) {
+        <div role="status" class="rounded-[14px] border border-[#cfe0f0] bg-[#edf5fc] p-4 text-[12px] leading-[1.55] text-[#49657f]">
+          <i class="ph ph-info mr-1 text-[#2a64a2]" aria-hidden="true"></i>{{ "referentials.versionDrawer.noPrograms" | t }}
+          @if (canViewPrograms()) {
+            <a routerLink="/formations" (click)="closed.emit()" class="mt-2 block font-semibold text-[#245c97] underline">
+              {{ (canManagePrograms() ? "referentials.versionDrawer.managePrograms" : "referentials.versionDrawer.viewPrograms") | t }}
+            </a>
+          }
+        </div>
+      }
       <label class="block"
         ><span class="mb-2 block text-[12px] font-semibold">{{
           "referentials.versionDrawer.program" | t
         }}</span
         ><select
           [value]="effectiveProgramId()"
+          [disabled]="catalogueState() !== 'ready' || programs().length === 0"
           (change)="setProgram($event)"
           class="h-11 w-full rounded-[11px] border border-[#d8e0e9] bg-white px-3 text-[12.5px] outline-none"
         >
-          <option value="">{{ "referentials.versionDrawer.chooseProgram" | t }}</option>
-          @for (program of programs; track program.id) {
-            <option [value]="program.id">{{ program.name }}</option>
+          <option value="" [selected]="!effectiveProgramId()">{{ "referentials.versionDrawer.chooseProgram" | t }}</option>
+          @for (program of programs(); track program.apiId) {
+            <option [value]="program.apiId" [selected]="effectiveProgramId() === program.apiId">{{ program.name }}</option>
           }
         </select></label
       >
@@ -53,21 +73,22 @@
           "referentials.versionDrawer.source" | t
         }}</span
         ><select
-          [value]="sourceId() || defaultSourceId()"
+          [value]="selectedSource()?.apiId ?? ''"
+          [disabled]="catalogueState() !== 'ready' || sources().length === 0"
           (change)="setSource($event)"
           class="h-11 w-full rounded-[11px] border border-[#d8e0e9] bg-white px-3 text-[12.5px] outline-none"
         >
-          <option value="">{{ "referentials.versionDrawer.chooseSource" | t }}</option>
-          @for (item of sources(); track item.id) {
-            <option [value]="item.id">
+          <option value="" [selected]="!selectedSource()">{{ "referentials.versionDrawer.chooseSource" | t }}</option>
+          @for (item of sources(); track item.apiId) {
+            <option [value]="item.apiId" [selected]="selectedSource()?.apiId === item.apiId">
               {{ item.version }} · {{ item.code }}
             </option>
           }</select
         ><span class="mt-1.5 block text-[10.5px] text-[#8490a3]">{{
           "referentials.versionDrawer.sourceHint" | t
         }}</span>
-        @if (effectiveProgramId() && sources().length === 0) {
-          <p class="mt-2 text-[11px] text-amber-700">{{ "referentials.versionDrawer.noSource" | t }}</p>
+        @if (catalogueState() === "ready" && effectiveProgramId() && sources().length === 0) {
+          <p role="status" class="mt-2 text-[11px] text-amber-700">{{ "referentials.versionDrawer.noSource" | t }}</p>
         }
       </label
       >
@@ -79,6 +100,7 @@
           ><input
             type="text"
             [value]="version()"
+            [disabled]="catalogueState() !== 'ready' || !selectedSource()"
             (input)="setVersion($event)"
             class="h-11 w-full rounded-[11px] border border-[#d8e0e9] bg-white px-3 text-[12.5px] outline-none focus:border-[#9ab8d7] focus:ring-2 focus:ring-blue-100" /></label
         ><label class="block"
@@ -88,6 +110,7 @@
           ><input
             type="text"
             [value]="code()"
+            [disabled]="catalogueState() !== 'ready' || !selectedSource()"
             (input)="setCode($event)"
             class="h-11 w-full rounded-[11px] border border-[#d8e0e9] bg-white px-3 text-[12.5px] outline-none focus:border-[#9ab8d7] focus:ring-2 focus:ring-blue-100"
         /></label>
@@ -100,6 +123,7 @@
           ><input
             type="date"
             [value]="effectiveFrom()"
+            [disabled]="catalogueState() !== 'ready' || !selectedSource()"
             (input)="setEffectiveFrom($event)"
             class="h-11 w-full rounded-[11px] border border-[#d8e0e9] bg-white px-3 text-[12.5px] outline-none" /></label
         ><label class="block"
@@ -108,11 +132,12 @@
           }}</span
           ><select
             [value]="status()"
+            [disabled]="catalogueState() !== 'ready' || !selectedSource()"
             (change)="setStatus($event)"
             class="h-11 w-full rounded-[11px] border border-[#d8e0e9] bg-white px-3 text-[12.5px] outline-none"
           >
             <option value="draft">{{ "referentials.status.draft" | t }}</option>
-            <option value="active">
+            <option value="active" [disabled]="requiresDraft()">
               {{ "referentials.status.active" | t }}
             </option>
           </select></label
@@ -121,8 +146,8 @@
       <div
         class="rounded-[14px] border border-[#cfe0f0] bg-[#edf5fc] p-4 text-[11.5px] leading-[1.55] text-[#49657f]"
       >
-        <i class="ph ph-info mr-1 text-[#2a64a2]"></i
-        >{{ "referentials.versionDrawer.info" | t }}
+        <i class="ph ph-info mr-1 text-[#2a64a2]" aria-hidden="true"></i
+        >{{ (requiresDraft() ? "referentials.versionDrawer.deaDraftHint" : "referentials.versionDrawer.info") | t }}
       </div>
     </div>
     <footer
@@ -138,7 +163,7 @@
         type="button"
         (click)="submit()"
         [disabled]="!canCreate()"
-        class="h-10 rounded-[11px] bg-[#2b66a4] px-5 text-[12px] font-semibold text-white"
+        class="h-10 rounded-[11px] bg-[#2b66a4] px-5 text-[12px] font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
       >
         {{ "referentials.versionDrawer.create" | t }}
       </button>

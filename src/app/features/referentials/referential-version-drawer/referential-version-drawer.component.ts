@@ -1,25 +1,73 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked } from "@angular/core";
+import { RouterLink } from "@angular/router";
+import { AccessPolicyService } from "../../../core/access/access-policy.service";
 import { ProgramApiStoreService } from "../../../core/api-data/program-api-store.service";
+import { ReferentialApiStoreService } from "../../../core/api-data/referential-api-store.service";
+import { SessionService } from "../../../core/session/session.service";
+import { WorkspaceContextService } from "../../../core/workspace/workspace-context.service";
 import { TranslatePipe } from "../../../core/i18n/translate.pipe";
 import type { ReferentialVersionFormValue, TrainingReferential } from "../../../core/models/referentials.models";
 
+type CatalogueState = "loading" | "error" | "unavailable" | "ready";
+interface ProgramOption { apiId: string; name: string; }
+
 @Component({
   selector: "app-referential-version-drawer",
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, RouterLink],
   templateUrl: "./referential-version-drawer.component.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ReferentialVersionDrawerComponent {
   private readonly programStore = inject(ProgramApiStoreService);
+  private readonly referentialStore = inject(ReferentialApiStoreService);
+  private readonly workspace = inject(WorkspaceContextService);
+  private readonly session = inject(SessionService);
+  private readonly accessPolicy = inject(AccessPolicyService);
   readonly open = input(false);
   readonly referentials = input<TrainingReferential[]>([]);
   readonly defaultSourceId = input("");
   readonly closed = output<void>();
   readonly saved = output<ReferentialVersionFormValue>();
 
-  get programs() {
-    return this.programStore.programs();
-  }
+  readonly canViewPrograms = computed(() => this.accessPolicy.can("programs.view"));
+  readonly canManagePrograms = computed(() => this.accessPolicy.can("programs.manage"));
+  readonly catalogueState = computed<CatalogueState>(() => {
+    const session = this.session.session();
+    const organizationId = this.workspace.organization()?.apiId;
+    if (!session?.userId || !this.accessPolicy.can("referentials.manage") || this.workspace.isLocked()) return "unavailable";
+    if (organizationId && (!session.organizationId || session.organizationId.toLowerCase() !== String(organizationId).toLowerCase())) return "unavailable";
+    if (this.workspace.remoteWorkspaceError() || this.referentialStore.loadError() ||
+        (this.canViewPrograms() && this.programStore.loadError())) return "error";
+    if (!this.workspace.remoteWorkspaceLoaded() || !this.workspace.organization()?.apiId ||
+        this.referentialStore.loading() || !this.referentialStore.remoteLoaded() ||
+        (this.canViewPrograms() && (this.programStore.loading() || !this.programStore.remoteLoaded()))) return "loading";
+    return "ready";
+  });
+
+  // Match the catalogue scope using server UUIDs, never reusable external keys.
+  // An unlinked program is selectable only with the explicit server grant from
+  // ORG-FIX-003 and only at organization level. The backend still authorizes POST.
+  readonly programs = computed<ProgramOption[]>(() => {
+    if (this.catalogueState() !== "ready") return [];
+    const level = this.workspace.activeLevel();
+    const selectedSite = this.workspace.site();
+    const sites = level === "organization" ? this.workspace.sites() : selectedSite ? [selectedSite] : [];
+    const offered = new Map<string, ProgramOption>();
+    for (const site of sites) {
+      for (const program of this.workspace.sitePrograms(site.id)) {
+        if (typeof program.apiId === "string" && program.apiId && typeof program.name === "string") {
+          offered.set(program.apiId, { apiId: program.apiId, name: program.name });
+        }
+      }
+    }
+    const selected = this.workspace.program()?.apiId;
+    const inScope = (id: string) => level === "organization" || level === "site" || selected === id;
+    // Referential-management grants need not imply programs.view. Preserve
+    // access to versions of programs already exposed by the authorized workspace.
+    if (!this.canViewPrograms()) return [...offered.values()].filter(program => inScope(program.apiId));
+    return this.programStore.programs().filter(program => !!program.apiId && inScope(program.apiId) &&
+      (offered.has(program.apiId) || (level === "organization" && program.canViewWithoutOffering === true)));
+  });
 
   readonly programId = signal("");
   readonly sourceId = signal("");
@@ -28,79 +76,120 @@ export class ReferentialVersionDrawerComponent {
   readonly effectiveFrom = signal("");
   readonly status = signal<ReferentialVersionFormValue["status"]>("draft");
 
-  readonly effectiveProgramId = computed(() => this.programId() || this.referentials().find((item) => item.id === this.defaultSourceId())?.programId || "");
-  readonly canCreate = computed(() => !!this.effectiveProgramId() && !!this.sources().find(item => item.id === this.sourceId()) && !!this.version().trim() && !!this.effectiveFrom());
-  readonly sources = computed(() => {
-    const selectedId = this.effectiveProgramId();
-    const selectedProgram = this.programStore.programs().find(
-      (program) => program.id === selectedId || program.apiId === selectedId,
-    );
-    return this.referentials().filter((item) =>
-      item.programId === selectedId
-      || item.programApiId === selectedId
-      || (!!selectedProgram && (item.programId === selectedProgram.id || item.programApiId === selectedProgram.apiId)),
-    );
+  private readonly contextKey = computed(() => {
+    const selection = this.workspace.selection();
+    const session = this.session.session();
+    return JSON.stringify([session?.userId ?? "", session?.organizationId ?? "", [...(session?.roles ?? [])].sort(),
+      [...(session?.permissions ?? [])].sort(), this.workspace.organization()?.apiId ?? "", selection.organizationId,
+      this.workspace.activeLevel(), selection.siteId, selection.programId, selection.cohortId]);
   });
+  private readonly formContextKey = signal("");
+  readonly effectiveProgramId = computed(() => this.programs().some(program => program.apiId === this.programId()) ? this.programId() : "");
+  readonly sources = computed(() => {
+    const selected = this.effectiveProgramId();
+    return selected ? this.referentials().filter(item => item.programApiId === selected && !!item.apiId) : [];
+  });
+  readonly selectedSource = computed(() => this.sources().find(item => item.apiId === this.sourceId()));
+  readonly requiresDraft = computed(() => {
+    const program = this.programStore.programs().find(item => item.apiId === this.effectiveProgramId());
+    return [this.selectedSource()?.familyCode, program?.familyCode].some(family => family?.toUpperCase() === "EMERGENCY_MEDICAL");
+  });
+  readonly canCreate = computed(() => this.open() && this.catalogueState() === "ready" &&
+    this.formContextKey() === this.contextKey() && !!this.effectiveProgramId() && !!this.selectedSource() &&
+    !!this.version().trim() && !!this.effectiveFrom() && (this.status() === "draft" || !this.requiresDraft()));
+
   private wasOpen = false;
+  private openContextKey = "";
+  private initialisePending = false;
 
   constructor() {
     effect(() => {
       const open = this.open();
-      if (open && !this.wasOpen) untracked(() => this.initialise());
-      this.wasOpen = open;
+      const key = this.contextKey();
+      const state = this.catalogueState();
+      if (!open) {
+        this.wasOpen = false;
+        this.initialisePending = false;
+        return;
+      }
+      if (!this.wasOpen) {
+        this.wasOpen = true;
+        this.openContextKey = key;
+        this.initialisePending = true;
+        untracked(() => this.resetForm());
+      }
+      if (key !== this.openContextKey) {
+        // Never carry a form/source into a different working context.
+        this.initialisePending = false;
+        untracked(() => { this.resetForm(); this.closed.emit(); });
+        return;
+      }
+      if (this.initialisePending && state === "ready") {
+        this.initialisePending = false;
+        untracked(() => this.initialise(key));
+      }
     });
   }
 
   setProgram(event: Event): void {
     const value = (event.target as HTMLSelectElement).value;
-    this.programId.set(value);
+    this.programId.set(this.programs().some(program => program.apiId === value) ? value : "");
     this.sourceId.set("");
     this.code.set("");
+    this.status.set("draft");
   }
   setSource(event: Event): void {
     const value = (event.target as HTMLSelectElement).value;
-    this.sourceId.set(value);
-    const source = this.referentials().find((item) => item.id === value);
-    if (source) this.code.set(source.certificationCode ?? source.code ?? "");
+    const source = this.sources().find(item => item.apiId === value);
+    this.sourceId.set(source?.apiId ?? "");
+    this.code.set(source?.certificationCode ?? source?.code ?? "");
+    if (this.requiresDraft()) this.status.set("draft");
   }
   setVersion(event: Event): void { this.version.set((event.target as HTMLInputElement).value); }
   setCode(event: Event): void { this.code.set((event.target as HTMLInputElement).value); }
   setEffectiveFrom(event: Event): void { this.effectiveFrom.set((event.target as HTMLInputElement).value); }
-  setStatus(event: Event): void { this.status.set((event.target as HTMLSelectElement).value as ReferentialVersionFormValue["status"]); }
+  setStatus(event: Event): void {
+    this.status.set((event.target as HTMLSelectElement).value === "active" && !this.requiresDraft() ? "active" : "draft");
+  }
 
-  initialise(): void {
-    const source = this.referentials().find((item) => item.id === this.defaultSourceId());
-    if (!source) {
-      // A program may exist without a version in the loaded catalogue. The
-      // selection must still be initialized; the API cannot clone a missing source.
-      this.programId.set(this.programStore.programs().length === 1 ? this.programStore.programs()[0].id : "");
-      this.sourceId.set("");
-      this.version.set("");
-      this.code.set("");
-      this.effectiveFrom.set("");
-      this.status.set("draft");
-      return;
-    }
-    const matchingProgram = this.programStore.programs().find(
-      (program) => program.id === source.programId || program.apiId === source.programApiId,
-    );
-    this.programId.set(matchingProgram?.id ?? source.programId);
-    this.sourceId.set(source.id);
-    this.version.set(source.version);
-    this.code.set(source.certificationCode ?? source.code ?? "");
+  retryCatalogue(): void {
+    if (this.catalogueState() !== "error") return;
+    if (this.workspace.remoteWorkspaceError()) void this.workspace.reload();
+    if (this.referentialStore.loadError()) this.referentialStore.retry();
+    if (this.canViewPrograms() && this.programStore.loadError()) this.programStore.retry();
+  }
+
+  private resetForm(): void {
+    this.formContextKey.set("");
+    this.programId.set("");
+    this.sourceId.set("");
+    this.version.set("");
+    this.code.set("");
     this.effectiveFrom.set("");
     this.status.set("draft");
   }
 
+  private initialise(key: string): void {
+    this.formContextKey.set(key);
+    const programs = this.programs();
+    const source = this.referentials().find(item => item.apiId === this.defaultSourceId() &&
+      programs.some(program => program.apiId === item.programApiId));
+    if (!source) {
+      this.programId.set(programs.length === 1 ? programs[0].apiId : "");
+      return;
+    }
+    this.programId.set(source.programApiId);
+    this.sourceId.set(source.apiId);
+    this.version.set(source.version);
+    this.code.set(source.certificationCode ?? source.code ?? "");
+  }
+
   submit(): void {
-    const sourceId = this.sourceId();
-    const source = this.sources().find((item) => item.id === sourceId);
-    // Creating a version is a clone of an existing referential. Never send a
-    // version from another training program or a fabricated source identifier.
-    if (!this.effectiveProgramId() || !source || !this.version().trim() || !this.effectiveFrom()) return;
+    const source = this.selectedSource();
+    if (!this.canCreate() || !source) return;
     this.saved.emit({
-      programId: this.effectiveProgramId(),
-      sourceReferentialId: sourceId,
+      programId: source.programApiId,
+      sourceReferentialId: source.apiId,
       version: this.version().trim(),
       code: this.code().trim(),
       effectiveFrom: this.effectiveFrom(),

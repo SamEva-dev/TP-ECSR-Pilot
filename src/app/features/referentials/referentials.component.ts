@@ -29,22 +29,30 @@ export class ReferentialsComponent {
   readonly canManage = computed(() => this.accessPolicy.can("referentials.manage"));
   private readonly programStore = inject(ProgramApiStoreService);
   readonly workspace = inject(WorkspaceContextService);
-  readonly scopeProgramIds = computed(() => {
+  readonly scopeProgramApiIds = computed(() => {
     const level = this.workspace.activeLevel();
     const sites = level === "organization" ? this.workspace.sites() : this.workspace.site() ? [this.workspace.site()!] : [];
-    const ids = new Set(sites.flatMap(site => this.workspace.sitePrograms(site.id).map(program => program.id)));
-    const selected = this.workspace.program()?.id;
+    // External keys may be reused in different organizations. Match the
+    // server program UUID, including for a newly created unlinked catalogue row.
+    const ids = new Set<string>(sites.flatMap(site => this.workspace.sitePrograms(site.id)
+      .map(program => program.apiId).filter((id): id is string => typeof id === "string" && !!id)));
+    if (level === "organization") {
+      for (const program of this.programStore.programs()) {
+        if (program.canViewWithoutOffering === true && program.apiId) ids.add(program.apiId);
+      }
+    }
+    const selected = this.workspace.program()?.apiId;
     if (level === "program" || level === "cohort") return new Set(selected && ids.has(selected) ? [selected] : []);
     return ids;
   });
-  readonly scopedItems = computed(() => this.store.items().filter(item => this.scopeProgramIds().has(item.programId)));
+  readonly scopedItems = computed(() => this.store.items().filter(item => this.scopeProgramApiIds().has(item.programApiId)));
   readonly drawerOpen = signal(false);
   readonly query = signal("");
   readonly programId = signal("all");
   readonly status = signal<ReferentialStatus | "all">("all");
 
   get programs() {
-    return this.programStore.programs().filter(program => this.scopeProgramIds().has(program.id));
+    return this.programStore.programs().filter(program => this.scopeProgramApiIds().has(program.apiId));
   }
 
   readonly rows = computed(() => {
@@ -54,7 +62,7 @@ export class ReferentialsComponent {
       .map((referential) => ({
         ...referential,
         program: programs.find(
-          (program) => program.id === referential.programId,
+          (program) => program.apiId === referential.programApiId,
         ),
       }))
       .filter((item) => {
@@ -83,7 +91,8 @@ export class ReferentialsComponent {
   );
 
   async saveVersion(value: ReferentialVersionFormValue): Promise<void> {
-    if (!this.canManage()) return;
+    if (!this.canManage() || !this.scopeProgramApiIds().has(value.programId) ||
+        !this.scopedItems().some(item => item.apiId === value.sourceReferentialId && item.programApiId === value.programId)) return;
     const saved = await this.store.createVersion(value);
     if (saved) this.drawerOpen.set(false);
   }

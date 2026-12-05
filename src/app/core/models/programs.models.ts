@@ -16,6 +16,7 @@ export interface ProgramCatalogItem {
   durationHours: number;
   enabledModules: ProgramModule[];
   siteIds: string[];
+  canViewWithoutOffering: boolean;
   status: ProgramCatalogStatus;
   students: number;
   trainers: number;
