@@ -7,6 +7,7 @@ export interface OrganizationDashboard {
   attendanceRate: number;
   averageProgressRate: number;
   certificationSuccessRate: number;
+  certificationDecisionCount?: number | null;
   openAlerts: number;
 }
 

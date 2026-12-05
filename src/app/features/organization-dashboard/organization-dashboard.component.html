@@ -35,6 +35,22 @@
     <app-organization-setup />
   }
 
+  @if (loading()) {
+    <p role="status" class="mt-6 rounded-[17px] border border-[#dfe5ec] bg-white p-5 text-[#526075]">
+      {{ "organizationDashboard.state.loading" | t }}
+    </p>
+  } @else if (loadError()) {
+    <div role="alert" class="mt-6 rounded-[17px] border border-[#f4d6d2] bg-white p-5 text-[#b42318]">
+      <p>{{ "organizationDashboard.state.error" | t }}</p>
+      <button type="button" (click)="retry()" [disabled]="!setupVisible()" class="mt-3 rounded-[10px] border border-[#d8e0e9] px-3 py-2 font-semibold text-[#2a64a2]">
+        {{ "organizationDashboard.state.retry" | t }}
+      </button>
+    </div>
+  } @else if (!dashboardReady()) {
+    <p role="status" class="mt-6 rounded-[17px] border border-[#dfe5ec] bg-white p-5 text-[#526075]">
+      {{ "organizationDashboard.state.waiting" | t }}
+    </p>
+  } @else {
   <div class="mt-6 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
     <article
       class="relative min-h-[105px] rounded-[17px] border border-[#dfe5ec] bg-white p-4 shadow-sm"
@@ -121,7 +137,7 @@
         {{ "organizationDashboard.kpis.success" | t }}
       </p>
       <p class="mt-2 text-[26px] font-extrabold text-[#172033]">
-        {{ kpis().successRate }} %
+        {{ kpis().successRate === null ? "—" : kpis().successRate + " %" }}
       </p>
       <span
         class="absolute right-4 top-4 grid size-[41px] place-items-center rounded-full bg-[#2a64a2] text-white"
@@ -237,6 +253,8 @@
               >
             </div>
           </button>
+        } @empty {
+          <p class="col-span-full rounded-[15px] bg-[#f6f8fb] p-5 text-center text-[13px] text-[#526075]">{{ "organizationDashboard.state.sites" | t }}</p>
         }
       </div>
     </article>
@@ -264,7 +282,7 @@
             "organizationDashboard.global.success" | t
           }}</span>
           <p class="mt-2 text-[28px] font-extrabold text-[#b87500]">
-            {{ kpis().successRate }} %
+            {{ kpis().successRate === null ? "—" : kpis().successRate + " %" }}
           </p>
         </div>
       </div>
@@ -382,6 +400,8 @@
                   </button>
                 </td>
               </tr>
+            } @empty {
+              <tr><td colspan="6" class="py-5 text-center text-[#526075]">{{ "organizationDashboard.state.programs" | t }}</td></tr>
             }
           </tbody>
         </table>
@@ -416,6 +436,8 @@
               </p>
             </div>
           </li>
+        } @empty {
+          <li class="rounded-[15px] bg-[#f6f8fb] p-5 text-center text-[13px] text-[#526075]">{{ "organizationDashboard.state.alerts" | t }}</li>
         }
       </ul>
     </article>
@@ -449,7 +471,10 @@
             {{ item.whenKey }}
           </p>
         </div>
+      } @empty {
+        <p class="col-span-full rounded-[15px] bg-[#f6f8fb] p-5 text-center text-[13px] text-[#526075]">{{ "organizationDashboard.state.activity" | t }}</p>
       }
     </div>
   </article>
+  }
 </section>

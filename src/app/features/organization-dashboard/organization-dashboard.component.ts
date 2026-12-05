@@ -19,11 +19,21 @@ export class OrganizationDashboardComponent {
   private readonly referentials = inject(ReferentialApiStoreService);
   readonly setupVisible = computed(() => this.workspace.remoteWorkspaceLoaded() && !!this.workspace.organization()?.apiId);
 
+  readonly loading = this.dashboard.loading;
+  readonly loadError = this.dashboard.loadError;
   readonly kpis = this.dashboard.kpis;
+  readonly dashboardReady = computed(() =>
+    this.setupVisible() && !!this.kpis().organizationId &&
+    this.kpis().organizationId === this.workspace.organization()?.id
+  );
   readonly sites = this.dashboard.sites;
   readonly programs = this.dashboard.programs;
   readonly alerts = this.dashboard.alerts;
   readonly activity = this.dashboard.activity;
+
+  retry(): void {
+    if (this.setupVisible() && !this.loading()) void this.dashboard.reload();
+  }
 
   openSite(siteId: string): void {
     if (!siteId) return;

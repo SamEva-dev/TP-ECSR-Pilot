@@ -3031,6 +3031,16 @@
     }
   },
   "organizationDashboard": {
+    "state": {
+      "loading": "Loading indicators…",
+      "error": "Unable to load all indicators. Please try again.",
+      "retry": "Retry",
+      "waiting": "Waiting for the work context.",
+      "sites": "No accessible sites.",
+      "programs": "No programs available.",
+      "alerts": "No alerts returned.",
+      "activity": "No recorded activity."
+    },
     "badge": "Organization overview",
     "subtitle": "Consolidated view of your sites, training programs and performance.",
     "kpis": {

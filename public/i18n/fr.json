@@ -3031,6 +3031,16 @@
     }
   },
   "organizationDashboard": {
+    "state": {
+      "loading": "Chargement des indicateurs…",
+      "error": "Impossible de charger tous les indicateurs. Réessayez.",
+      "retry": "Réessayer",
+      "waiting": "En attente du contexte de travail.",
+      "sites": "Aucun établissement accessible.",
+      "programs": "Aucune formation disponible.",
+      "alerts": "Aucune alerte retournée.",
+      "activity": "Aucune activité enregistrée."
+    },
     "badge": "Pilotage organisation",
     "subtitle": "Vue consolidée de vos établissements, formations et performances.",
     "kpis": {

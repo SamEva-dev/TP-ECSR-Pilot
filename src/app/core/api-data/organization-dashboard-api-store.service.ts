@@ -1,5 +1,6 @@
 import { Injectable, effect, inject, signal, untracked } from "@angular/core";
 import { firstValueFrom } from "rxjs";
+import { measuredCertificationRate } from "../models/organization-dashboard.models";
 import type {
   OrganizationActivity,
   OrganizationAlert,
@@ -49,7 +50,7 @@ const EMPTY_KPIS: OrganizationKpis = {
   students: 0,
   trainers: 0,
   activeCohorts: 0,
-  successRate: 0,
+  successRate: null,
   attendanceRate: 0,
   completedHours: 0,
 };
@@ -267,19 +268,6 @@ export class OrganizationDashboardApiStoreService {
               ) / siteLearnerWeight,
             )
           : 0;
-      const fallbackSuccess =
-        siteLearnerWeight > 0
-          ? Math.round(
-              siteDashboards.reduce(
-                (sum, row) =>
-                  sum +
-                  this.number(row.certificationSuccessRate) *
-                    this.number(row.learners),
-                0,
-              ) / siteLearnerWeight,
-            )
-          : 0;
-
       const previousKpis = this.kpisSignal();
       const sameOrganization = previousKpis.organizationId === organizationId;
       this.kpisSignal.set({
@@ -294,9 +282,7 @@ export class OrganizationDashboardApiStoreService {
         activeCohorts: org
           ? this.number(org.activeCohorts)
           : uniqueCohorts.filter((row) => row.status === "active").length,
-        successRate: org
-          ? this.number(org.certificationSuccessRate)
-          : fallbackSuccess,
+        successRate: measuredCertificationRate(org?.certificationSuccessRate, org?.certificationDecisionCount),
         attendanceRate: org
           ? this.number(org.attendanceRate)
           : fallbackAttendance,
@@ -410,7 +396,7 @@ export class OrganizationDashboardApiStoreService {
       );
 
       this.loadError.set(
-        orgResult.status === "rejected" ||
+        !org ||
           sessionResult.status === "rejected" ||
           auditSettled.status === "rejected" ||
           siteRows.some((row) => row.dashboard === null) ||
