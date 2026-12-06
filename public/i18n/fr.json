@@ -1,4 +1,7 @@
 {
+  "roadReferential": {
+    "initializationHint": "Pour le modèle RNCP41862, saisissez RNCP41862 – V1 (ou le code du CCS correspondant). Toute nouvelle version de cette famille reste en brouillon. Vérifiez ses compétences dans Référentiels puis publiez-la avant d’activer la formation."
+  },
   "accessibility": {
     "previousPage": "Page précédente",
     "nextPage": "Page suivante",
@@ -4357,6 +4360,8 @@
     "REFERENTIAL_COMPETENCIES_READ_ONLY": "Les compétences d’une version publiée ou archivée sont en lecture seule. Créez une version brouillon.",
     "REFERENTIAL_CLONE_SOURCE_INVALID": "La version source doit appartenir au même référentiel.",
     "REFERENTIAL_CLONE_DRAFT_REQUIRED": "Une copie de référentiel doit être créée en brouillon.",
+    "REFERENTIAL_COMPETENCIES_REQUIRED": "Le référentiel doit contenir au moins une compétence active avant publication ou activation de la formation.",
+    "REFERENTIAL_REVIEW_REQUIRED": "Créez une version brouillon et vérifiez son contenu avant publication.",
     "REFERENTIAL_CLONE_HIERARCHY_INVALID": "La hiérarchie des compétences source est incohérente. La copie a été annulée.",
     "REFERENTIAL_TOTAL_HOURS_INVALID": "Le volume horaire du référentiel doit être supérieur à zéro.",
     "PROGRAM_OFFERING_NOT_FOUND": "L’offre de formation est introuvable.",
@@ -4689,6 +4694,8 @@
     "REFERENTIAL_COMPETENCIES_READ_ONLY": "Les compétences d’une version publiée ou archivée sont en lecture seule. Créez une version brouillon.",
     "REFERENTIAL_CLONE_SOURCE_INVALID": "La version source doit appartenir au même référentiel.",
     "REFERENTIAL_CLONE_DRAFT_REQUIRED": "Une copie de référentiel doit être créée en brouillon.",
+    "REFERENTIAL_COMPETENCIES_REQUIRED": "Le référentiel doit contenir au moins une compétence active avant publication ou activation de la formation.",
+    "REFERENTIAL_REVIEW_REQUIRED": "Créez une version brouillon et vérifiez son contenu avant publication.",
     "REFERENTIAL_CLONE_HIERARCHY_INVALID": "La hiérarchie des compétences source est incohérente. La copie a été annulée.",
     "REFERENTIAL_TOTAL_HOURS_INVALID": "Le volume horaire du référentiel doit être supérieur à zéro.",
     "PROGRAM_OFFERING_NOT_FOUND": "L’offre de formation est introuvable.",

@@ -1,4 +1,7 @@
 {
+  "roadReferential": {
+    "initializationHint": "For the RNCP41862 template, enter RNCP41862 – V1 (or the matching complementary block code). New versions in this family remain drafts. Review competencies in Referentials and publish before activating the program."
+  },
   "accessibility": {
     "previousPage": "Previous page",
     "nextPage": "Next page",
@@ -4357,6 +4360,8 @@
     "REFERENTIAL_COMPETENCIES_READ_ONLY": "Competencies in a published or archived version are read-only. Create a draft version.",
     "REFERENTIAL_CLONE_SOURCE_INVALID": "The source version must belong to the same curriculum.",
     "REFERENTIAL_CLONE_DRAFT_REQUIRED": "A copied curriculum must be created as a draft.",
+    "REFERENTIAL_COMPETENCIES_REQUIRED": "The referential must contain at least one active competency before publication or program activation.",
+    "REFERENTIAL_REVIEW_REQUIRED": "Create a draft version and review its content before publication.",
     "REFERENTIAL_CLONE_HIERARCHY_INVALID": "The source competency hierarchy is invalid. The copy was cancelled.",
     "REFERENTIAL_TOTAL_HOURS_INVALID": "The referential total hours must be greater than zero.",
     "PROGRAM_OFFERING_NOT_FOUND": "The training offering could not be found.",
@@ -4689,6 +4694,8 @@
     "REFERENTIAL_COMPETENCIES_READ_ONLY": "Competencies in a published or archived version are read-only. Create a draft version.",
     "REFERENTIAL_CLONE_SOURCE_INVALID": "The source version must belong to the same curriculum.",
     "REFERENTIAL_CLONE_DRAFT_REQUIRED": "A copied curriculum must be created as a draft.",
+    "REFERENTIAL_COMPETENCIES_REQUIRED": "The referential must contain at least one active competency before publication or program activation.",
+    "REFERENTIAL_REVIEW_REQUIRED": "Create a draft version and review its content before publication.",
     "REFERENTIAL_CLONE_HIERARCHY_INVALID": "The source competency hierarchy is invalid. The copy was cancelled.",
     "REFERENTIAL_TOTAL_HOURS_INVALID": "The referential total hours must be greater than zero.",
     "PROGRAM_OFFERING_NOT_FOUND": "The training offering could not be found.",
