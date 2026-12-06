@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output, comput
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { type DeaSection, type DeaStructureDocument, deaSectionProperty } from './dea-structure.models';
-import { DEA_LIMITS, DEA_ORDER, type DeaRow, rowsOf, newDeaRow, patchDeaRow, rowText, rowLabel, rowNumber, rowNumbers, rowModes, setDeaLabel, sumDeaHours, validateDeaDraft, isDeaComplete } from './dea-structure-editor';
+import { DEA_LIMITS, DEA_ORDER, type DeaRow, rowsOf, newDeaRow, patchDeaRow, rowText, rowLabel, rowNumber, rowNumbers, rowModes, setDeaLabel, sumDeaHours, validateDeaDraft, isDeaComplete, expectedModuleCompetencies, hasExpectedModuleLinks, canApplyModuleLinks, applyModuleLinks } from './dea-structure-editor';
 
 /** Structured draft editor. Parent loads and persists the actual version through the API. */
 @Component({
@@ -37,6 +37,9 @@ export class DeaStructureComponent {
   readonly blocks = computed(() => rowsOf(this.displayed(), 'blocks'));
   readonly moduleHours = computed(() => sumDeaHours(this.displayed(), 'modules'));
   readonly stageHours = computed(() => sumDeaHours(this.displayed(), 'stages'));
+  readonly linkedModuleCount = computed(() => rowsOf(this.displayed(), 'modules').filter(hasExpectedModuleLinks).length);
+  readonly canApplyLinks = computed(() => canApplyModuleLinks(this.draft()));
+  readonly expectedModuleLinks = expectedModuleCompetencies;
   readonly complete = computed(() => isDeaComplete(this.displayed()));
   readonly errors = computed(() => this.editing() ? validateDeaDraft(this.draft()) : []);
   readonly text = rowText;
@@ -90,6 +93,11 @@ export class DeaStructureComponent {
   missingReferences(row: DeaRow): number[] {
     const available = this.competencies().map(c => rowNumber(c, 'number'));
     return rowNumbers(row, 'competencyNumbers').filter(n => !available.includes(n));
+  }
+  applyExpectedModuleLinks(): void {
+    const doc = this.draft();
+    if (!this.editable() || !doc || this.activeSection() !== 'modules' || !this.canApplyLinks()) return;
+    this.draft.set(applyModuleLinks(doc));
   }
   setMode(index: number, row: DeaRow, modeIndex: number, value: string): void {
     this.patch(index, { modes: rowModes(row).map((m, i) => i === modeIndex ? value : m) });

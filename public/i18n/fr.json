@@ -4640,7 +4640,7 @@
     "CERTIFICATION_EFFECTIVE_DATE_REQUIRED": "Renseignez la date de début d’application du schéma.",
     "ORGANIZATION_LEGAL_NAME_REQUIRED": "La raison sociale est obligatoire.",
     "ORGANIZATION_LEGAL_NAME_INVALID": "La raison sociale est trop longue.",
-    "DEA_REFERENTIAL_STRUCTURE_INCOMPLETE": "La publication est impossible : complétez les 5 blocs, 11 compétences, 10 modules, 3 stages et 5 évaluations du référentiel DEA, puis vérifiez leurs liens et les volumes horaires.",
+    "DEA_REFERENTIAL_STRUCTURE_INCOMPLETE": "La publication est impossible : complétez les 5 blocs, 11 compétences, 10 modules, 3 stages et 5 évaluations du référentiel DEA, puis vérifiez leurs liens et les volumes horaires. Vérifiez notamment les associations de compétences des dix modules.",
     "REFERENTIAL_ARCHIVE_ADMIN_ONLY": "Seul un administrateur de plateforme peut régulariser une version.",
     "REFERENTIAL_ARCHIVE_REASON_REQUIRED": "Indiquez la version exacte et un motif de régularisation d’au moins 20 caractères.",
     "REFERENTIAL_ARCHIVE_LABEL_MISMATCH": "Le libellé de version ne correspond pas à la confirmation.",
@@ -4989,6 +4989,13 @@
     }
   },
   "signatures": {
+    "hours": {
+      "title": "Heures de présence",
+      "realized": "Heures réalisées",
+      "confirmed": "Heures confirmées",
+      "awaiting": "Heures en attente de confirmation",
+      "loadError": "Impossible de charger les heures de présence."
+    },
     "observations": {
       "title": "Prise de connaissance — observation pédagogique",
       "loading": "Chargement du document…",
@@ -5292,6 +5299,10 @@
     "noSession": "Aucune séance disponible pour la sélection actuelle."
   },
   "deaEditor": {
+    "moduleLinksProgress": "Modules avec les associations attendues",
+    "moduleLinksHelp": "Renseignez les compétences de chaque module. Vous pouvez appliquer les correspondances DEA attendues aux dix modules existants ; les associations actuelles seront remplacées dans le brouillon uniquement, sans enregistrement automatique. Vérifiez-les avant de sauvegarder.",
+    "applyModuleLinks": "Appliquer les correspondances DEA",
+    "expectedModuleLinks": "Numéros de compétences attendus",
     "lastSaved": "Dernier enregistrement (UTC)",
     "total": "Volume cible du référentiel",
     "moduleHours": "Heures de modules renseignées",
@@ -5321,7 +5332,7 @@
     "add": "Ajouter un élément",
     "discard": "Annuler les modifications",
     "missingLabel": "Intitulé non renseigné",
-    "publishHelp": "Pour publier, enregistrez une structure complète : 5 blocs, 11 compétences, 10 modules, 3 périodes de stage et 5 blocs évalués ; les heures et les liens doivent être cohérents.",
+    "publishHelp": "Pour publier, enregistrez une structure complète : 5 blocs, 11 compétences, 10 modules, 3 périodes de stage et 5 blocs évalués ; les heures et les liens doivent être cohérents. Les dix modules doivent avoir leurs associations de compétences attendues.",
     "remoteChange": "Une mise à jour de la structure DEA a été signalée. Actualisez les données avant publication. Vos modifications locales ne sont pas écrasées.",
     "errors": {
       "heading": "Corrigez ces points avant enregistrement :",

@@ -4640,7 +4640,7 @@
     "CERTIFICATION_EFFECTIVE_DATE_REQUIRED": "Enter the certification scheme effective start date.",
     "ORGANIZATION_LEGAL_NAME_REQUIRED": "Legal name is required.",
     "ORGANIZATION_LEGAL_NAME_INVALID": "Legal name is too long.",
-    "DEA_REFERENTIAL_STRUCTURE_INCOMPLETE": "Cannot publish: complete the DEA referential with 5 blocks, 11 competencies, 10 modules, 3 placements and 5 assessments, then verify their relationships and hours.",
+    "DEA_REFERENTIAL_STRUCTURE_INCOMPLETE": "Cannot publish: complete the DEA referential with 5 blocks, 11 competencies, 10 modules, 3 placements and 5 assessments, then verify their relationships and hours. In particular, check competency links for all ten modules.",
     "REFERENTIAL_ARCHIVE_ADMIN_ONLY": "Only a platform administrator may remediate a version.",
     "REFERENTIAL_ARCHIVE_REASON_REQUIRED": "Provide the exact version label and a reason of at least 20 characters.",
     "REFERENTIAL_ARCHIVE_LABEL_MISMATCH": "Version label does not match the confirmation.",
@@ -4989,6 +4989,13 @@
     }
   },
   "signatures": {
+    "hours": {
+      "title": "Attendance hours",
+      "realized": "Completed hours",
+      "confirmed": "Confirmed hours",
+      "awaiting": "Hours awaiting confirmation",
+      "loadError": "Unable to load attendance hours."
+    },
     "observations": {
       "title": "Pedagogical observation — acknowledgement",
       "loading": "Loading document…",
@@ -5292,6 +5299,10 @@
     "noSession": "No session is available for the current selection."
   },
   "deaEditor": {
+    "moduleLinksProgress": "Modules with expected competency links",
+    "moduleLinksHelp": "Assign competencies to each module. You can apply the expected DEA mapping to the ten existing modules; current links will be replaced in the draft only, without automatic saving. Review before saving.",
+    "applyModuleLinks": "Apply DEA competency mapping",
+    "expectedModuleLinks": "Expected competency numbers",
     "lastSaved": "Last saved (UTC)",
     "total": "Target curriculum hours",
     "moduleHours": "Entered module hours",
@@ -5321,7 +5332,7 @@
     "add": "Add item",
     "discard": "Discard changes",
     "missingLabel": "Title not entered",
-    "publishHelp": "To publish, save a complete structure: 5 blocks, 11 competencies, 10 modules, 3 placement periods and 5 assessed blocks; hours and links must be consistent.",
+    "publishHelp": "To publish, save a complete structure: 5 blocks, 11 competencies, 10 modules, 3 placement periods and 5 assessed blocks; hours and links must be consistent. All ten modules must have their expected competency links.",
     "remoteChange": "A DEA structure update was reported. Refresh the data before publishing. Your local edits have not been overwritten.",
     "errors": {
       "heading": "Correct these issues before saving:",

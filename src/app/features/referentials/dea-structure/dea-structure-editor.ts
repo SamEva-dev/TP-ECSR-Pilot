@@ -24,7 +24,7 @@ export function newDeaRow(section: DeaSection): DeaRow {
   switch (section) {
     case 'competencies': return { code: '', label: '', number: null, kind: 'Professional' };
     case 'blocks': return { code: '', label: '', competencyNumbers: [] };
-    case 'modules': return { code: '', label: '', number: null, hours: null };
+    case 'modules': return { code: '', label: '', number: null, hours: null, competencyNumbers: [] };
     case 'stages': return { label: '', hours: null };
     case 'assessments': return { block: '', modes: [''] };
   }
@@ -46,6 +46,29 @@ export const sumDeaHours = (doc: DeaStructureDocument | null, section: 'modules'
 const norm = (value: string): string => value.trim().toUpperCase();
 const positive = (n: number | null, max: number): n is number => n !== null && n > 0 && n <= max;
 
+// DEA-DATA-001 / RNCP36542: module 8 covers two competencies.
+// Number-based links are local to this referential version, not database IDs.
+export const expectedModuleCompetencies = (n: number | null): readonly number[] =>
+  n === null || !Number.isInteger(n) || n < 1 || n > 10 ? [] : n === 8 ? [8, 9] : [n > 8 ? n + 1 : n];
+export function hasExpectedModuleLinks(row: DeaRow): boolean {
+  const expected = expectedModuleCompetencies(rowNumber(row, 'number'));
+  const raw = row['competencyNumbers'];
+  return expected.length > 0 && Array.isArray(raw) && raw.length === expected.length
+    && expected.every(n => raw.includes(n));
+}
+export function canApplyModuleLinks(doc: DeaStructureDocument | null): boolean {
+  const modules = rowsOf(doc, 'modules'), competencies = rowsOf(doc, 'competencies');
+  const nums = competencies.map(r => rowNumber(r, 'number'));
+  const mnums = modules.map(r => rowNumber(r, 'number'));
+  return modules.length === 10 && competencies.length === 11
+    && Array.from({length: 11}, (_, i) => i + 1).every(n => nums.includes(n))
+    && Array.from({length: 10}, (_, i) => i + 1).every(n => mnums.includes(n));
+}
+export function applyModuleLinks(doc: DeaStructureDocument): DeaStructureDocument {
+  if (!canApplyModuleLinks(doc)) return doc;
+  return { ...doc, modules: rowsOf(doc, 'modules').map(row => ({ ...row,
+    competencyNumbers: [...expectedModuleCompetencies(rowNumber(row, 'number'))] })) };
+}
 /** Draft validation mirrors the API's shape, counts, links and volume constraints. */
 export function validateDeaDraft(doc: DeaStructureDocument | null): string[] {
   const errors = new Set<string>();
@@ -86,6 +109,14 @@ export function validateDeaDraft(doc: DeaStructureDocument | null): string[] {
     if (!block || !blockCodes.has(block) || assessed.has(block) || !Array.isArray(modes) || !modes.length || modes.some(m => typeof m !== 'string' || !m.trim())) invalid();
     assessed.add(block);
   }
+  // Legacy drafts may omit the property. Present references must be well formed.
+  for (const module of modules) {
+    if (!Object.prototype.hasOwnProperty.call(module, 'competencyNumbers')) continue;
+    const refs = module['competencyNumbers'];
+    if (!Array.isArray(refs)) { invalid(); continue; }
+    if (new Set(refs).size !== refs.length) invalid();
+    if (refs.some(n => typeof n !== 'number' || !numbers.includes(n))) errors.add('qa41b4.errors.invalidCompetencyReference');
+  }
   const moduleNumbers = modules.map(r => rowNumber(r, 'number'));
   if (moduleNumbers.some(n => !positive(n, 10)) || new Set(moduleNumbers).size !== moduleNumbers.length) invalid();
   if (modules.some(r => !positive(rowNumber(r, 'hours'), 553))) errors.add('qa41b4.errors.moduleHoursRequired');
@@ -95,5 +126,5 @@ export function validateDeaDraft(doc: DeaStructureDocument | null): string[] {
   return [...errors];
 }
 export function isDeaComplete(doc: DeaStructureDocument | null): boolean {
-  return !!doc && validateDeaDraft(doc).length === 0 && DEA_SECTIONS.every(s => rowsOf(doc, s).length === DEA_LIMITS[s]) && sumDeaHours(doc, 'modules') === 553 && sumDeaHours(doc, 'stages') === 245;
+  return !!doc && validateDeaDraft(doc).length === 0 && DEA_SECTIONS.every(s => rowsOf(doc, s).length === DEA_LIMITS[s]) && sumDeaHours(doc, 'modules') === 553 && sumDeaHours(doc, 'stages') === 245 && rowsOf(doc, 'modules').every(hasExpectedModuleLinks);
 }

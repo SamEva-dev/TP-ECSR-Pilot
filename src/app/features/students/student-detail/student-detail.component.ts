@@ -142,7 +142,7 @@ export class StudentDetailComponent {
         try {
           this.confirmedAttendance.set(await firstValueFrom(this.signatureApi.myLearnerHours()));
         } catch {
-          this.notifications.error('signatures.hours.loadError', '/stagiaires');
+          this.notifications.error('signatures.hours.loadError', '/mon-dossier');
         }
       }
       const enrollmentId = result?.enrollmentId ?? '';
