@@ -105,7 +105,7 @@
         {{ "organizationDashboard.kpis.trainers" | t }}
       </p>
       <p class="mt-2 text-[26px] font-extrabold text-[#172033]">
-        {{ kpis().trainers }}
+        {{ kpis().trainers ?? "—" }}
       </p>
       <span
         class="absolute right-4 top-4 grid size-[41px] place-items-center rounded-full bg-[#f1ecff] text-[#7653c6]"
@@ -224,12 +224,12 @@
                   <span class="text-[#758196]">{{
                     "organizationDashboard.sites.success" | t
                   }}</span
-                  ><strong>{{ site.successRate }} %</strong>
+                  ><strong>{{ site.successRate === null ? "—" : site.successRate + " %" }}</strong>
                 </div>
                 <div class="h-2 overflow-hidden rounded-full bg-[#edf1f6]">
                   <div
                     class="h-full rounded-full bg-[linear-gradient(90deg,#f59e0b,#ffb547)]"
-                    [style.width.%]="site.successRate"
+                    [style.width.%]="site.successRate ?? 0"
                   ></div>
                 </div>
               </div>
@@ -387,7 +387,7 @@
                 <td class="py-3 pr-4">
                   <span
                     class="inline-flex rounded-full bg-[#e8f6ed] px-2.5 py-1 font-semibold text-[#1b8f4d]"
-                    >{{ program.successRate }} %</span
+                    >{{ program.successRate === null ? "—" : program.successRate + " %" }}</span
                   >
                 </td>
                 <td class="py-3 text-right">

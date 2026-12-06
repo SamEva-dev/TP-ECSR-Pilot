@@ -128,8 +128,14 @@ export class ReferentialApiStoreService {
       return null;
     }
 
+    if (value.status !== "draft") {
+      this.notifications.error("errors.REFERENTIAL_CLONE_DRAFT_REQUIRED", "/referentiels");
+      return null;
+    }
+    const generation = this.generation;
     try {
       const created = await this.api.createVersion(source.referentialId, {
+        sourceVersionId: source.apiId,
         version: this.text(value.version).trim(),
         certificationCode: this.text(value.code).trim() || null,
         effectiveFrom: this.text(value.effectiveFrom),
@@ -139,21 +145,23 @@ export class ReferentialApiStoreService {
         enabledModules: Array.isArray(source.enabledModules) ? source.enabledModules : [],
         notesKey: source.notesKey,
         externalKey: null,
-        publish: value.status === "active",
+        publish: false,
       });
 
+      if (generation !== this.generation) return null;
       const mapped = this.map(created);
       // The POST is committed. Preserve the response even when subsequent GET fails.
       this.itemsSignal.update((items) => [mapped, ...items.filter((item) => item.apiId !== mapped.apiId)]);
       await this.reload();
+      if (generation !== this.generation) return null;
       return this.itemsSignal().find((item) => item.apiId === mapped.apiId) ?? mapped;
     } catch (error: unknown) {
       // A version can also be created with publish=true. Preserve a precise DEA
       // publication validation error instead of reporting an unrelated access issue.
       const code = apiErrorCode(error);
-      const key = value.status === "active" && code === "DEA_REFERENTIAL_STRUCTURE_INCOMPLETE"
-        ? "errors.DEA_REFERENTIAL_STRUCTURE_INCOMPLETE"
-        : "referentials.api.saveError";
+      if (generation !== this.generation) return null;
+      const key = ["REFERENTIAL_CLONE_SOURCE_INVALID", "REFERENTIAL_CLONE_DRAFT_REQUIRED", "REFERENTIAL_CLONE_HIERARCHY_INVALID"].includes(code ?? "")
+        ? `errors.${code}` : "referentials.api.saveError";
       this.notifications.error(key, "/referentiels");
       return null;
     }

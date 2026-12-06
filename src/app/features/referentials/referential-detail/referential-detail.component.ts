@@ -2,12 +2,15 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
   effect,
+  untracked,
   inject,
   signal,
 } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { firstValueFrom } from "rxjs";
+import { toSignal } from "@angular/core/rxjs-interop";
 import { CertificationApiService } from "../../../core/certification/certification-api.service";
 import type { CertificationScheme } from "../../../core/certification/certification.models";
 import { ActivatedRoute, RouterLink } from "@angular/router";
@@ -24,8 +27,14 @@ import type {
 import { DeaStructureComponent } from "../dea-structure/dea-structure.component";
 import { DeaStructureApiService } from "../dea-structure/dea-structure-api.service";
 import type { DeaStructureDocument } from "../dea-structure/dea-structure.models";
+import { isDeaComplete, isDeaDocumentShape, rowsOf, sumDeaHours } from "../dea-structure/dea-structure-editor";
+import { SessionService } from "../../../core/session/session.service";
+import { WorkspaceContextService } from "../../../core/workspace/workspace-context.service";
+import { RealtimeService } from "../../../core/realtime/realtime.service";
 import { ReferentialCompareDrawerComponent } from "../referential-compare-drawer/referential-compare-drawer.component";
 import { ReferentialVersionDrawerComponent } from "../referential-version-drawer/referential-version-drawer.component";
+
+import { CompetenciesConfigurationComponent } from "../../administration/competencies-configuration/competencies-configuration.component";
 
 type DetailTab = "overview" | "skills" | "hours" | "stages" | "certification";
 
@@ -38,6 +47,7 @@ type DetailTab = "overview" | "skills" | "hours" | "stages" | "certification";
     ReferentialCompareDrawerComponent,
     ReferentialVersionDrawerComponent,
     DeaStructureComponent,
+    CompetenciesConfigurationComponent,
   ],
   templateUrl: "./referential-detail.component.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -47,6 +57,7 @@ export class ReferentialDetailComponent {
   private readonly accessPolicy = inject(AccessPolicyService);
   readonly canManage = computed(() => this.accessPolicy.can("administration.manage"));
   readonly canManageDea = computed(() => this.accessPolicy.can("referentials.manage"));
+  readonly canPublish = computed(() => this.accessPolicy.can("referentials.publish"));
   readonly canManageCertification = computed(() => this.accessPolicy.can("certification.manage"));
   private readonly certificationApi = inject(CertificationApiService);
   readonly certificationSchemes = signal<CertificationScheme[]>([]);
@@ -148,7 +159,8 @@ export class ReferentialDetailComponent {
   readonly publishing = signal(false);
   private readonly programStore = inject(ProgramApiStoreService);
   readonly store = inject(ReferentialApiStoreService);
-  readonly referentialId = this.route.snapshot.paramMap.get("id") ?? "";
+  private readonly routeParams = toSignal(this.route.paramMap, { initialValue: this.route.snapshot.paramMap });
+  readonly referentialId = computed(() => this.routeParams().get("id") ?? "");
   readonly activeTab = signal<DetailTab>("overview");
   readonly compareOpen = signal(false);
   readonly versionDrawerOpen = signal(false);
@@ -166,45 +178,89 @@ export class ReferentialDetailComponent {
   readonly deaState = signal<"idle" | "loading" | "empty" | "ready" | "error">("idle");
   readonly deaErrorKey = signal("");
   readonly deaSuccessKey = signal("");
+  readonly deaEditing = signal(false);
+  readonly deaRemoteChange = signal(false);
+  readonly deaReadyToPublish = computed(() => this.deaState() === "ready" && !this.deaBusy()
+    && !this.deaEditing() && !this.deaRemoteChange() && isDeaComplete(this.deaDocument()));
+  private readonly deaSession = inject(SessionService);
+  private readonly deaWorkspace = inject(WorkspaceContextService);
+  private readonly deaRealtime = inject(RealtimeService);
+  private readonly deaScope = computed(() => {
+    const session = this.deaSession.session();
+    const current = this.referential();
+    if (!session?.userId || !session.organizationId || !current?.apiId || !this.isDea()
+        || !this.deaSession.hasValidToken() || !this.accessPolicy.can("referentials.view")) return "";
+    return JSON.stringify([session.userId, session.organizationId, this.deaWorkspace.selection(), current.apiId,
+      current.status, this.canManageDea()]);
+  });
   private deaRequestId = 0;
   private deaLoadedKey = "";
-  private deaLoadingVersion = "";
+  private deaDestroyed = false;
 
   constructor() {
+    inject(DestroyRef).onDestroy(() => { this.deaDestroyed = true; ++this.deaRequestId; });
     effect(() => {
-      const versionId = this.referential()?.apiId ?? "";
-      const key = this.isDea() && versionId ? versionId : "";
-      // Do not repeat the initial GET when unrelated reactive state changes.
-      if (key === this.deaLoadedKey) return;
-      this.deaLoadedKey = key;
-      ++this.deaRequestId;
-      this.deaDocument.set(null);
-      this.deaUpdatedAt.set(null);
-      this.deaErrorKey.set("");
-      this.deaSuccessKey.set("");
-      this.deaState.set("idle");
-      this.deaBusy.set(false);
-      if (key) void this.loadDeaStructure();
+      const key = this.deaScope();
+      untracked(() => {
+        if (key === this.deaLoadedKey) return;
+        this.deaLoadedKey = key;
+        ++this.deaRequestId;
+        this.deaDocument.set(null);
+        this.deaUpdatedAt.set(null);
+        this.deaErrorKey.set("");
+        this.deaSuccessKey.set("");
+        this.deaState.set("idle");
+        this.deaBusy.set(false);
+        this.deaEditing.set(false);
+        this.deaRemoteChange.set(false);
+        if (key) {
+          if (this.activeTab() !== "overview" && this.activeTab() !== "certification") this.activeTab.set("overview");
+          void this.loadDeaStructure();
+        }
+      });
     });
+    effect(() => {
+      const event = this.deaRealtime.lastEvent();
+      if (event?.typeKey !== "pedagora.catalog.referential-version.dea-structure-changed.v1") return;
+      untracked(() => {
+        if (!this.deaScope() || this.deaDestroyed) return;
+        // Never discard an unsaved form in response to a remote event.
+        if (this.deaEditing() || this.deaBusy()) this.deaRemoteChange.set(true);
+        else void this.loadDeaStructure();
+      });
+    });
+  }
+
+  onDeaEditingChange(editing: boolean): void {
+    this.deaEditing.set(editing);
+    if (!editing && this.deaRemoteChange() && !this.deaBusy()) void this.loadDeaStructure();
+  }
+
+  private isCurrentDeaRequest(requestId: number, scope: string, versionId: string): boolean {
+    return !this.deaDestroyed && requestId === this.deaRequestId && scope === this.deaScope()
+      && this.referential()?.apiId === versionId;
   }
 
   async loadDeaStructure(): Promise<void> {
     const versionId = this.referential()?.apiId;
-    if (!versionId || !this.isDea() || this.deaLoadingVersion === versionId) return;
+    const scope = this.deaScope();
+    if (!versionId || !scope || this.deaDestroyed || this.deaBusy() || this.deaEditing()) return;
     const requestId = ++this.deaRequestId;
-    this.deaLoadingVersion = versionId;
+    this.deaRemoteChange.set(false);
     this.deaBusy.set(true);
     this.deaState.set("loading");
     this.deaErrorKey.set("");
     this.deaSuccessKey.set("");
     try {
       const result = await this.deaApi.get(versionId);
-      if (requestId !== this.deaRequestId || this.referential()?.apiId !== versionId) return;
+      if (!this.isCurrentDeaRequest(requestId, scope, versionId)) return;
+      if (result.referentialVersionId?.toLowerCase() !== versionId.toLowerCase() || !isDeaDocumentShape(result.content) || !result.updatedAtUtc)
+        throw new Error("Invalid DEA structure response");
       this.deaDocument.set(result.content);
       this.deaUpdatedAt.set(result.updatedAtUtc);
       this.deaState.set("ready");
     } catch (error: unknown) {
-      if (requestId !== this.deaRequestId || this.referential()?.apiId !== versionId) return;
+      if (!this.isCurrentDeaRequest(requestId, scope, versionId)) return;
       const status = (error as { status?: number; original?: { status?: number } })?.status
         ?? (error as { original?: { status?: number } })?.original?.status;
       if (status === 404) {
@@ -217,8 +273,11 @@ export class ReferentialDetailComponent {
         this.deaErrorKey.set("qa41b4.errors.load");
       }
     } finally {
-      if (this.deaLoadingVersion === versionId) this.deaLoadingVersion = "";
-      if (requestId === this.deaRequestId) this.deaBusy.set(false);
+      if (this.isCurrentDeaRequest(requestId, scope, versionId)) {
+        this.deaBusy.set(false);
+        // An event received during GET means the snapshot may be stale. Let the
+        // user refresh explicitly rather than entering an unbounded reload loop.
+      }
     }
   }
 
@@ -233,24 +292,38 @@ export class ReferentialDetailComponent {
 
   async saveDeaStructure(document: DeaStructureDocument): Promise<void> {
     const current = this.referential();
-    if (!current?.apiId || !this.isDea() || current.status !== "draft" || !this.canManageDea() || this.deaBusy()) return;
+    const scope = this.deaScope();
+    if (!current?.apiId || !scope || scope !== this.deaLoadedKey || this.deaDestroyed || !this.isDea() || current.status !== "draft" || !this.canManageDea() || this.deaBusy()) return;
     const versionId = current.apiId;
+    const expectedUpdatedAt = this.deaUpdatedAt();
+    if (this.deaState() !== "ready" && this.deaState() !== "empty") return;
+    if (this.deaState() === "ready" && !expectedUpdatedAt) {
+      this.deaErrorKey.set("deaEditor.errors.stale");
+      return;
+    }
     const requestId = ++this.deaRequestId;
     this.deaBusy.set(true);
     this.deaErrorKey.set("");
     this.deaSuccessKey.set("");
     try {
-      const result = await this.deaApi.save(versionId, document);
-      if (requestId !== this.deaRequestId || this.referential()?.apiId !== versionId) return;
+      const result = await this.deaApi.save(versionId, document, expectedUpdatedAt);
+      if (!this.isCurrentDeaRequest(requestId, scope, versionId)) return;
+      if (result.referentialVersionId?.toLowerCase() !== versionId.toLowerCase() || !isDeaDocumentShape(result.content) || !result.updatedAtUtc)
+        throw new Error("Invalid DEA structure response");
       this.deaDocument.set(result.content);
       this.deaUpdatedAt.set(result.updatedAtUtc);
       this.deaState.set("ready");
+      this.deaEditing.set(false);
       this.deaSuccessKey.set("qa41c3.saveSuccess");
     } catch (error: unknown) {
-      if (requestId === this.deaRequestId) {
+      if (this.isCurrentDeaRequest(requestId, scope, versionId)) {
         const errorCode = apiErrorCode(error);
+        const status = (error as {status?: number; original?: {status?: number}})?.status
+          ?? (error as {original?: {status?: number}})?.original?.status;
         this.deaErrorKey.set(
-          errorCode === "DEA_STRUCTURE_COMPETENCY_REFERENCE_INVALID"
+          errorCode === "DEA_STRUCTURE_CHANGED" || errorCode === "REFERENTIAL_VERSION_NOT_DRAFT" || errorCode === "COMMON_CONCURRENCY_CONFLICT" || status === 412
+            ? "deaEditor.errors.stale"
+            : errorCode === "DEA_STRUCTURE_COMPETENCY_REFERENCE_INVALID"
             ? "qa41b4.errors.invalidCompetencyReference"
             : errorCode === "DEA_STRUCTURE_MODULE_CODE_DUPLICATE"
               ? "qa41b4.errors.duplicateModuleCode"
@@ -266,7 +339,7 @@ export class ReferentialDetailComponent {
         if (this.deaState() !== "empty") this.deaState.set("ready");
       }
     } finally {
-      if (requestId === this.deaRequestId) this.deaBusy.set(false);
+      if (this.isCurrentDeaRequest(requestId, scope, versionId)) this.deaBusy.set(false);
     }
   }
 
@@ -277,7 +350,7 @@ export class ReferentialDetailComponent {
         .items()
         .find(
           (item) =>
-            item.id === this.referentialId || item.apiId === this.referentialId,
+            item.id === this.referentialId() || item.apiId === this.referentialId(),
         ) ?? null,
   );
   readonly program = computed(
@@ -312,16 +385,15 @@ export class ReferentialDetailComponent {
       ) ?? 0,
   );
   readonly internshipHours = computed(
-    () =>
-      this.referential()?.stageRequirements.reduce(
-        (sum, item) => sum + item.hours,
-        0,
-      ) ?? 0,
+    () => this.isDea() ? (this.deaState() === "ready" ? sumDeaHours(this.deaDocument(), "stages") : null)
+      : (this.referential()?.stageRequirements.reduce((sum, item) => sum + item.hours, 0) ?? 0),
   );
+  readonly deaCompetencyCount = computed(() => this.deaState() === "ready" ? rowsOf(this.deaDocument(), "competencies").length : null);
+  readonly deaBlockCount = computed(() => this.deaState() === "ready" ? rowsOf(this.deaDocument(), "blocks").length : null);
 
   async publishDraft(): Promise<void> {
     const item = this.referential();
-    if (!item || item.status !== "draft" || !this.canManage() || this.publishing()) return;
+    if (!item || item.status !== "draft" || !this.canPublish() || this.publishing() || (this.isDea() && !this.deaReadyToPublish())) return;
     this.publishing.set(true);
     try {
       await this.store.publish(item.apiId);

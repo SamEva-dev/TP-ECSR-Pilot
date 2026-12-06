@@ -1,0 +1,17 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const ts = require('typescript');
+const source = fs.readFileSync(path.join(__dirname, '../src/app/core/session/oidc-display-profile.ts'), 'utf8');
+const m = {exports:{}};
+new Function('exports', 'module', ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText)(m.exports,m);
+const {readBoundDisplayProfile: read, emptyDisplayProfile} = m.exports;
+const valid = {userId:'USER-A', organizationId:'ORG-A', firstName:' QA ', lastName:'RP-ECSR-V5',email:'qa@example.test'};
+test('valid display profile is trimmed and case-insensitively bound',()=>assert.deepEqual(read(valid,'user-a','org-a'),{firstName:'QA',lastName:'RP-ECSR-V5',email:'qa@example.test'}));
+test('wrong subject rejected',()=>assert.equal(read(valid,'user-b','org-a'),null));
+test('wrong tenant rejected',()=>assert.equal(read(valid,'user-a','org-b'),null));
+test('missing binding rejected',()=>assert.equal(read(valid,'','org-a'),null));
+test('malformed profiles rejected',()=>{for(const x of [null, [], {}, {...valid,firstName:1},{...valid,email:null}])assert.equal(read(x,'user-a','org-a'),null)});
+test('authorization fields never projected',()=>assert.deepEqual(Object.keys(read({...valid,roles:['admin'],permissions:['all'],accessToken:'x'},'user-a','org-a')).sort(),['email','firstName','lastName']));
+test('empty display does not invent an identity',()=>assert.deepEqual(emptyDisplayProfile,{firstName:'',lastName:'',email:''}));

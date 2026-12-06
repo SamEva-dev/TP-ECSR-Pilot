@@ -6,7 +6,7 @@ export interface OrganizationKpis {
   sites: number;
   activePrograms: number;
   students: number;
-  trainers: number;
+  trainers: number | null;
   activeCohorts: number;
   successRate: number | null;
   attendanceRate: number;
@@ -23,7 +23,7 @@ export interface SitePerformance {
   programs: number;
   activeCohorts: number;
   attendanceRate: number;
-  successRate: number;
+  successRate: number | null;
   alerts: number;
 }
 
@@ -35,7 +35,7 @@ export interface ProgramPerformance {
   students: number;
   activeCohorts: number;
   attendanceRate: number;
-  successRate: number;
+  successRate: number | null;
   icon: string;
 }
 
@@ -61,4 +61,23 @@ export function measuredCertificationRate(rate: unknown, decisionCount: unknown)
   return typeof decisionCount === "number" && Number.isInteger(decisionCount) && decisionCount > 0
     && typeof rate === "number" && Number.isFinite(rate) && rate >= 0 && rate <= 100
     ? rate : null;
+}
+
+/** Missing cohort data must never be treated as zero certification decisions. */
+export function aggregateCertificationRate(
+  cohorts: ReadonlyArray<{ certificationDecisionCount?: number | null; certificationObtained: number }>,
+  expectedCohorts: number,
+): number | null {
+  if (cohorts.length !== expectedCohorts) return null;
+  let decisions = 0;
+  let obtained = 0;
+  for (const cohort of cohorts) {
+    const count = cohort.certificationDecisionCount;
+    const successes = cohort.certificationObtained;
+    if (typeof count !== "number" || !Number.isSafeInteger(count) || count < 0 ||
+      !Number.isSafeInteger(successes) || successes < 0 || successes > count) return null;
+    decisions += count;
+    obtained += successes;
+  }
+  return decisions > 0 ? Math.round((obtained / decisions) * 10000) / 100 : null;
 }

@@ -2,6 +2,7 @@ export interface OrganizationDashboard {
   organizationId: string;
   sites: number;
   activePrograms: number;
+  activeTrainers?: number | null;
   activeCohorts: number;
   learners: number;
   attendanceRate: number;
@@ -12,6 +13,7 @@ export interface OrganizationDashboard {
 }
 
 export interface SiteDashboard {
+  certificationDecisionCount?: number | null;
   siteId: string;
   siteName: string;
   activeCohorts: number;
@@ -22,6 +24,7 @@ export interface SiteDashboard {
 }
 
 export interface CohortDashboard {
+  certificationDecisionCount?: number | null;
   cohortId: string;
   cohortCode: string;
   cohortName: string;

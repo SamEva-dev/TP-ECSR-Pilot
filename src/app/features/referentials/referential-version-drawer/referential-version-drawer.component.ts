@@ -90,7 +90,8 @@ export class ReferentialVersionDrawerComponent {
     return selected ? this.referentials().filter(item => item.programApiId === selected && !!item.apiId) : [];
   });
   readonly selectedSource = computed(() => this.sources().find(item => item.apiId === this.sourceId()));
-  readonly requiresDraft = computed(() => {
+  readonly requiresDraft = computed(() => true);
+  readonly isDea = computed(() => {
     const program = this.programStore.programs().find(item => item.apiId === this.effectiveProgramId());
     return [this.selectedSource()?.familyCode, program?.familyCode].some(family => family?.toUpperCase() === "EMERGENCY_MEDICAL");
   });

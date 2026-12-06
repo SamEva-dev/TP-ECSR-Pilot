@@ -3048,7 +3048,7 @@
       "programs": "Active programs",
       "students": "Students",
       "cohorts": "Active cohorts",
-      "trainers": "Trainers",
+      "trainers": "Active trainers",
       "success": "Certification success"
     },
     "sites": {
@@ -3056,10 +3056,10 @@
       "subtitle": "Consolidated indicators by site",
       "hint": "Click to open",
       "students": "Learners",
-      "trainers": "Trainers",
+      "trainers": "Trainers with sessions",
       "attendance": "Attendance",
       "success": "Success",
-      "programs": "programs",
+      "programs": "active programs",
       "cohorts": "cohorts",
       "alerts": "alerts"
     },
@@ -3068,7 +3068,7 @@
       "title": "Organization overview",
       "subtitle": "Consolidated organization indicators",
       "success": "Success",
-      "hours": "Completed hours",
+      "hours": "Completed session hours",
       "context": "Active context",
       "contextHelp": "Displayed indicators respect the scope you are allowed to access."
     },
@@ -3661,12 +3661,12 @@
       "subtitle": "Create a new version from an accessible source version of the training program.",
       "program": "Program",
       "source": "Source version",
-      "sourceHint": "Training hours, sheets, required documents and modules are copied. Learning content is managed separately.",
+      "sourceHint": "Competencies, topics, workplace requirements, non-archived certification schemes and existing DEA structure are copied. Copied schemes remain drafts. Learner records and results are not copied.",
       "version": "Version name",
       "code": "Code",
       "effectiveFrom": "Effective from",
       "status": "Initial status",
-      "info": "Save as a draft or request immediate publication, subject to curriculum validation.",
+      "info": "The new version is created as a draft. Review the copied content and publication requirements before publishing.",
       "create": "Create version",
       "chooseProgram": "Select a training program",
       "chooseSource": "Select a source version",
@@ -3677,7 +3677,7 @@
       "noPrograms": "No accessible training programs in this workspace. A training program must exist before a new version can be created: its initial curriculum is generated automatically. Use the Organization context for an unlinked program.",
       "managePrograms": "Manage training programs",
       "viewPrograms": "View training programs",
-      "deaDraftHint": "Save a new DEA version as a draft first. Complete and validate its learning structure before publishing it from its details page."
+      "deaDraftHint": "The new DEA version is created as a draft. Review the copied structure, complete it if necessary and validate it before publishing."
     },
     "api": {
       "loading": "Loading frameworks…",
@@ -4352,7 +4352,12 @@
     "REFERENTIAL_NOT_FOUND": "The referential could not be found.",
     "REFERENTIAL_VERSION_NOT_FOUND": "The referential version could not be found.",
     "REFERENTIAL_VERSION_ALREADY_EXISTS": "This referential version already exists.",
+    "DEA_STRUCTURE_CHANGED": "This structure has changed or been published since it was loaded. Discard local edits, refresh and check the latest version before trying again.",
     "REFERENTIAL_VERSION_NOT_DRAFT": "Only a draft referential version can be published.",
+    "REFERENTIAL_COMPETENCIES_READ_ONLY": "Competencies in a published or archived version are read-only. Create a draft version.",
+    "REFERENTIAL_CLONE_SOURCE_INVALID": "The source version must belong to the same curriculum.",
+    "REFERENTIAL_CLONE_DRAFT_REQUIRED": "A copied curriculum must be created as a draft.",
+    "REFERENTIAL_CLONE_HIERARCHY_INVALID": "The source competency hierarchy is invalid. The copy was cancelled.",
     "REFERENTIAL_TOTAL_HOURS_INVALID": "The referential total hours must be greater than zero.",
     "PROGRAM_OFFERING_NOT_FOUND": "The training offering could not be found.",
     "PROGRAM_OFFERING_INACTIVE": "This training offering is inactive.",
@@ -4681,6 +4686,10 @@
     "REFERENTIAL_VERSION_NOT_FOUND": "The referential version could not be found.",
     "REFERENTIAL_VERSION_ALREADY_EXISTS": "This referential version already exists.",
     "REFERENTIAL_VERSION_NOT_DRAFT": "Only a draft referential version can be published.",
+    "REFERENTIAL_COMPETENCIES_READ_ONLY": "Competencies in a published or archived version are read-only. Create a draft version.",
+    "REFERENTIAL_CLONE_SOURCE_INVALID": "The source version must belong to the same curriculum.",
+    "REFERENTIAL_CLONE_DRAFT_REQUIRED": "A copied curriculum must be created as a draft.",
+    "REFERENTIAL_CLONE_HIERARCHY_INVALID": "The source competency hierarchy is invalid. The copy was cancelled.",
     "REFERENTIAL_TOTAL_HOURS_INVALID": "The referential total hours must be greater than zero.",
     "PROGRAM_OFFERING_NOT_FOUND": "The training offering could not be found.",
     "PROGRAM_OFFERING_INACTIVE": "This training offering is inactive.",
@@ -4926,6 +4935,14 @@
     "results": "Results"
   },
   "competencyConfig": {
+    "selectVersion": "Select a version",
+    "readOnly": "Read-only version or insufficient edit permissions.",
+    "retry": "Retry",
+    "kinds": {
+      "learning": "Learning",
+      "professional": "Professional",
+      "transversal": "Transversal"
+    },
     "back": "Back to administration",
     "title": "Competency configuration",
     "subtitle": "Competencies are attached to the referential version in the current context. Only active competencies appear in the Competencies menu.",
@@ -5259,12 +5276,51 @@
     "sessionRequired": "Select a cohort and enter a session topic, date and start/end times.",
     "sessionTime": "End time must be later than start time.",
     "referentialSkillsEmpty": "No competencies have been defined for this curriculum version.",
-    "juryNoAssignment": "No certification session is assigned to you."
+    "juryNoAssignment": "No certification session is assigned to you.",
+    "completeSession": "Complete session"
   },
   "qaFixAttendance": {
     "selectSession": "Attendance session",
     "chooseSession": "Choose a session",
     "noSession": "No session is available for the current selection."
+  },
+  "deaEditor": {
+    "lastSaved": "Last saved (UTC)",
+    "total": "Target curriculum hours",
+    "moduleHours": "Entered module hours",
+    "followup": "Planned educational follow-up",
+    "stageHours": "Entered placement hours",
+    "complete": "Structure complete according to entry checks.",
+    "incomplete": "Complete the structure before publication.",
+    "reviewNote": "Hours and structural consistency are checked, but an authorized person must verify the educational content.",
+    "editDocument": "Edit structure",
+    "unsaved": "Unsaved changes. You can switch sections before saving.",
+    "orderHelp": "Enter competencies before blocks, then modules, placements and assessment methods. Correct references before saving.",
+    "code": "Code",
+    "label": "Title",
+    "number": "Number",
+    "professional": "Type: professional competency",
+    "hours": "Hours",
+    "linkedCompetencies": "Linked competencies",
+    "noCompetencies": "Enter competencies first.",
+    "removeInvalidReference": "Remove invalid reference no.",
+    "block": "Assessed block",
+    "chooseBlock": "Select a block",
+    "modes": "Assessment methods",
+    "mode": "Method",
+    "addMode": "Add assessment method",
+    "removeMode": "Remove this method",
+    "remove": "Remove",
+    "add": "Add item",
+    "discard": "Discard changes",
+    "missingLabel": "Title not entered",
+    "publishHelp": "To publish, save a complete structure: 5 blocks, 11 competencies, 10 modules, 3 placement periods and 5 assessed blocks; hours and links must be consistent.",
+    "remoteChange": "A DEA structure update was reported. Refresh the data before publishing. Your local edits have not been overwritten.",
+    "errors": {
+      "heading": "Correct these issues before saving:",
+      "labelRequired": "Enter a title for each block, competency, module and placement period.",
+      "stale": "This structure has changed or been published since it was loaded. Discard local edits, refresh and check the latest version before trying again."
+    }
   },
   "qa41b4": {
     "title": "DEA training structure",
@@ -5294,7 +5350,7 @@
       "save": "Unable to save the DEA structure.",
       "unavailable": "DEA service unavailable or not configured.",
       "invalidStructure": "The DEA structure is invalid: check required fields, codes and cross-section references.",
-      "moduleHoursRequired": "The \"hours\" field is required for every module. Enter a positive whole number of hours.",
+      "moduleHoursRequired": "Enter a positive whole number of hours for each module.",
       "invalidHours": "The DEA training hours are inconsistent. Check the totals (801, 556, 245 hours), 3 follow-up hours, and module and placement sums.",
       "invalidCompetencyReference": "A competency referenced by a block does not exist in this referential. Check the competency number.",
       "duplicateModuleCode": "This module code is already in use. Each module must have a unique code."
@@ -5306,7 +5362,7 @@
     "retry": "Retry"
   },
   "qa41c3": {
-    "saveSuccess": "DEA section saved successfully."
+    "saveSuccess": "DEA structure saved successfully."
   },
   "accountSecurity": {
     "title": "Change my password",

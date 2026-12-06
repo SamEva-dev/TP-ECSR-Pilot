@@ -1,7 +1,10 @@
-import { Injectable, computed, inject, signal } from "@angular/core";
+import { Injectable, computed, effect, inject, signal, untracked } from "@angular/core";
 import type { DemoSession, UserRole } from "../models/app.models";
 import { AuthTokenStore } from "./auth-token.store";
-import { OidcApplicationSessionService } from "../oidc/oidc-application-session.service";
+import { HttpClient } from "@angular/common/http";
+import { environment } from "../../environments/environment";
+import { emptyDisplayProfile, readBoundDisplayProfile, type DisplayProfile } from "./oidc-display-profile";
+import { OidcApplicationSessionService, type OidcBusinessBootstrap } from "../oidc/oidc-application-session.service";
 
 const STORAGE_KEY = "tp-ecsr-pilot.session";
 const LEGACY_KEY = "tp-ecsr-pilot.demo-session";
@@ -24,6 +27,33 @@ type JwtPayload = Record<string, unknown> & {
 export class SessionService {
   private readonly tokens = inject(AuthTokenStore);
   private readonly oidc = inject(OidcApplicationSessionService);
+  private readonly http = inject(HttpClient);
+  private readonly oidcProfile = signal<{ context: OidcBusinessBootstrap; profile: DisplayProfile } | null>(null);
+
+  constructor() {
+    // One request per established context. Cancellation and reference binding
+    // prevent an old response from crossing a logout or workspace switch.
+    effect(onCleanup => {
+      const context = this.tokens.isOidc() && this.oidc.ready() ? this.oidc.bootstrapResult() : null;
+      this.oidcProfile.set(null);
+      if (!context?.subject || !context.selectedWorkspaceId) return;
+      const subject = context.subject;
+      const organizationId = context.selectedWorkspaceId;
+      const subscription = untracked(() => this.http.get<unknown>(
+        `${environment.apiBaseUrl}/api/v1/me/profile`,
+      ).subscribe({
+        next: value => {
+          if (!this.tokens.isOidc() || !this.oidc.ready() || this.oidc.bootstrapResult() !== context) return;
+          const profile = readBoundDisplayProfile(value, subject, organizationId);
+          if (profile) this.oidcProfile.set({ context, profile });
+        },
+        // Profile availability is not an authentication or authorization decision.
+        error: () => { /* Keep the neutral display; retry on the next context or reload. */ },
+      }));
+      onCleanup(() => subscription.unsubscribe());
+    });
+  }
+
   private readonly sessionSignal = signal<DemoSession | null>(this.restore());
   private readonly promotionSignal = signal(
     this.sessionSignal()?.promotionId ?? "",
@@ -37,10 +67,12 @@ export class SessionService {
     const context = this.oidc.bootstrapResult();
     if (!this.oidc.ready() || !context?.subject || !context.selectedWorkspaceId) return null;
     const roles = context.roles ?? [];
+    const bound = this.oidcProfile();
+    const profile = bound?.context === context ? bound.profile : emptyDisplayProfile;
     return {
       authMode: 'authgate', userId: context.subject,
       organizationId: context.selectedWorkspaceId,
-      email: '', firstName: '', lastName: '', promotionId: '',
+      ...profile, promotionId: '',
       role: this.mapRole(roles), roles,
       permissions: context.permissions ?? [],
     };
@@ -146,6 +178,7 @@ export class SessionService {
   }
 
   disconnect(): void {
+    this.oidcProfile.set(null);
     this.sessionSignal.set(null);
     this.promotionSignal.set("");
     this.clearStoredSession();

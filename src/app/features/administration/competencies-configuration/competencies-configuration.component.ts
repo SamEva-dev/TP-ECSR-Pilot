@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from "@angular/core";
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, input, untracked, DestroyRef } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { RouterLink } from "@angular/router";
 import { firstValueFrom } from "rxjs";
@@ -7,8 +7,12 @@ import { SkillsApiStoreService } from "../../../core/api-data/skills-api-store.s
 import { TranslatePipe } from "../../../core/i18n/translate.pipe";
 import { LearningApiService } from "../../../core/learning/learning-api.service";
 import type { CompetencyDefinitionDto } from "../../../core/learning/learning.models";
-import { ApplicationNotificationService } from "../../../core/notifications/application-notification.service";
 import { WorkspaceContextService } from "../../../core/workspace/workspace-context.service";
+
+import { AccessPolicyService } from "../../../core/access/access-policy.service";
+import { SessionService } from "../../../core/session/session.service";
+import { RealtimeService } from "../../../core/realtime/realtime.service";
+import { apiErrorCode } from "../../../core/errors/api-error-code";
 
 type Draft = { id?: string; parentId: string; code: string; title: string; kind: string; sortOrder: number; active: boolean };
 
@@ -23,7 +27,18 @@ export class CompetenciesConfigurationComponent {
   private readonly referentials = inject(ReferentialApiStoreService);
   private readonly api = inject(LearningApiService);
   private readonly skills = inject(SkillsApiStoreService);
-  private readonly notifications = inject(ApplicationNotificationService);
+  readonly versionId = input<string | null>(null);
+  readonly selectedVersion = signal("");
+  private readonly access = inject(AccessPolicyService);
+  private readonly session = inject(SessionService);
+  private readonly realtime = inject(RealtimeService);
+  readonly busy = signal(false);
+  readonly error = signal("");
+  readonly loadFailed = signal(false);
+  private destroyed = false;
+  private editorScope = "";
+  private loadedScope = "";
+  private contextGeneration = 0;
   readonly items = signal<CompetencyDefinitionDto[]>([]);
   readonly loading = signal(false);
   readonly editorOpen = signal(false);
@@ -33,17 +48,20 @@ export class CompetenciesConfigurationComponent {
   draft: Draft = this.emptyDraft();
   private loadSequence = 0;
 
-  readonly referentialVersionId = computed(() => {
+  readonly candidates = computed(() => {
     const level = this.workspace.activeLevel();
-    if (level === "cohort") return String(this.workspace.cohort()?.referentialVersionId ?? "");
-    if (level !== "program") return "";
-    const program = this.workspace.program();
-    if (!program) return "";
-    const current = this.referentials.items()
-      .filter((x) => x.programId === program.id || x.programId === program.apiId)
-      .sort((a,b) => Number(b.status === "active") - Number(a.status === "active") || (b.effectiveFrom ?? "").localeCompare(a.effectiveFrom ?? ""))[0];
-    return String(current?.apiId ?? "");
+    if (level === "cohort") return this.referentials.items().filter(x => x.apiId === this.workspace.cohort()?.referentialVersionId);
+    if (level !== "program") return [];
+    const p = this.workspace.program();
+    return p ? this.referentials.items().filter(x => x.programApiId === p.apiId || x.programId === p.id) : [];
   });
+  readonly selected = computed(() => {
+    const explicit = this.versionId();
+    return (explicit !== null ? this.referentials.items() : this.candidates()).find(x => x.apiId === (explicit ?? this.selectedVersion())) ?? null;
+  });
+  readonly referentialVersionId = computed(() => this.selected()?.apiId ?? "");
+  readonly canEdit = computed(() => this.access.can("administration.manage") && this.selected()?.status === "draft");
+  readonly scope = computed(() => JSON.stringify([this.session.session()?.userId, this.session.session()?.organizationId, this.workspace.selection(), this.referentialVersionId(), this.access.can("administration.manage"), this.selected()?.status]));
   readonly contextReady = computed(() => !!this.referentialVersionId());
   readonly roots = computed(() => this.items().filter(x => !x.parentId).sort((a,b) => a.sortOrder-b.sortOrder || a.code.localeCompare(b.code)));
   readonly activeCount = computed(() => this.items().filter(x => x.active).length);
@@ -53,23 +71,93 @@ export class CompetenciesConfigurationComponent {
     return this.roots().filter(root => root.code.toLowerCase().includes(q) || root.title.toLowerCase().includes(q) || this.children(root.id).some(c => c.code.toLowerCase().includes(q) || c.title.toLowerCase().includes(q)));
   });
 
-  constructor() { effect(() => void this.reload(this.referentialVersionId())); }
+  constructor() {
+    inject(DestroyRef).onDestroy(() => { this.destroyed = true; ++this.loadSequence; });
+    effect(() => {
+      const scope = this.scope();
+      const v = this.referentialVersionId();
+      untracked(() => {
+        ++this.contextGeneration; this.loadedScope = "";
+        this.editorOpen.set(false); this.cancelDelete(); this.items.set([]);
+        this.error.set(""); this.loadFailed.set(false); this.busy.set(false);
+        void this.reload(v, scope);
+      });
+    });
+    effect(() => {
+      const event = this.realtime.lastEvent();
+      if (event && /^pedagora\.(learning\.competency|catalog\.referential)/.test(event.typeKey)) {
+        untracked(() => { if (!this.busy()) void this.reload(); });
+      }
+    });
+  }
   children(parentId: string) { return this.items().filter(x => x.parentId === parentId).sort((a,b) => a.sortOrder-b.sortOrder || a.code.localeCompare(b.code)); }
   updateQuery(e: Event) { this.query.set((e.target as HTMLInputElement).value ?? ""); }
-  openCreate(parentId = "") { const next = this.items().length ? Math.max(...this.items().map(x => x.sortOrder ?? 0)) + 1 : 10; this.draft = { ...this.emptyDraft(), parentId, sortOrder: next }; this.editorOpen.set(true); }
-  openEdit(item: CompetencyDefinitionDto) { this.draft = { id:item.id, parentId:item.parentId ?? "", code:item.code ?? "", title:item.title ?? "", kind:item.kind || "learning", sortOrder:item.sortOrder ?? 0, active:item.active !== false }; this.editorOpen.set(true); }
-  closeEditor() { this.editorOpen.set(false); }
-  async save() {
-    const v=this.referentialVersionId(), d=this.draft;
-    if (!v || !d.code.trim() || !d.title.trim()) return;
-    const body={ parentId:d.parentId || null, code:d.code.trim(), title:d.title.trim(), kind:d.kind || "learning", sortOrder:Number(d.sortOrder)||0, active:!!d.active };
-    try { if(d.id) await firstValueFrom(this.api.updateCompetency(v,d.id,body)); else await firstValueFrom(this.api.createCompetency(v,body)); await this.reload(v); this.skills.refreshContext(); this.editorOpen.set(false); }
-    catch { this.notifications.error("competencyConfig.api.saveError","/administration/competences"); }
+  readyToEdit() { return this.session.hasValidToken() && this.loadedScope === this.scope() && this.canEdit() && !this.busy() && !this.loading() && !this.loadFailed(); }
+  openCreate(parentId = "") {
+    if (!this.readyToEdit()) return;
+    this.editorScope = this.scope(); this.error.set("");
+    const next = this.items().length ? Math.max(...this.items().map(x => x.sortOrder ?? 0)) + 1 : 10;
+    this.draft = { ...this.emptyDraft(), parentId, sortOrder: next }; this.editorOpen.set(true);
   }
-  async toggle(item: CompetencyDefinitionDto) { const v=this.referentialVersionId(); if(!v)return; try { await firstValueFrom(this.api.updateCompetency(v,item.id,{parentId:item.parentId ?? null,code:item.code,title:item.title,kind:item.kind,sortOrder:item.sortOrder,active:!item.active})); await this.reload(v); this.skills.refreshContext(); } catch { this.notifications.error("competencyConfig.api.saveError","/administration/competences"); } }
-  requestDelete(item: CompetencyDefinitionDto){ this.pendingDelete.set(item); this.deleteOpen.set(true); }
+  openEdit(item: CompetencyDefinitionDto) {
+    if (!this.readyToEdit() || !this.items().some(x => x.id === item.id)) return;
+    this.editorScope = this.scope(); this.error.set("");
+    this.draft = { id:item.id, parentId:item.parentId ?? "", code:item.code, title:item.title, kind:item.kind.toLowerCase(), sortOrder:item.sortOrder, active:item.active }; this.editorOpen.set(true);
+  }
+  closeEditor() { if (!this.busy()) this.editorOpen.set(false); }
+  validDraft() {
+    const d = this.draft;
+    return !!d.code.trim() && !!d.title.trim() && Number.isInteger(Number(d.sortOrder)) && Number(d.sortOrder) >= 0 &&
+      (!d.parentId || (d.parentId !== d.id && this.roots().some(x => x.id === d.parentId) && (!d.id || !this.children(d.id).length)));
+  }
+  async save() {
+    if (!this.editorOpen() || this.editorScope !== this.scope() || !this.validDraft()) return;
+    const d = this.draft;
+    const body = { parentId:d.parentId || null, code:d.code.trim(), title:d.title.trim(), kind:d.kind, sortOrder:Number(d.sortOrder), active:d.active };
+    await this.mutate(v => d.id ? firstValueFrom(this.api.updateCompetency(v,d.id,body)) : firstValueFrom(this.api.createCompetency(v,body)), "competencyConfig.api.saveError");
+  }
+  async toggle(item: CompetencyDefinitionDto) {
+    if (!this.items().some(x => x.id === item.id)) return;
+    await this.mutate(v => firstValueFrom(this.api.updateCompetency(v,item.id,{parentId:item.parentId ?? null,code:item.code,title:item.title,kind:item.kind,sortOrder:item.sortOrder,active:!item.active})), "competencyConfig.api.saveError");
+  }
+  requestDelete(item: CompetencyDefinitionDto) {
+    if (!this.readyToEdit() || !this.items().some(x => x.id === item.id) || this.children(item.id).length) return;
+    this.editorScope = this.scope(); this.error.set(""); this.pendingDelete.set(item); this.deleteOpen.set(true);
+  }
   cancelDelete(){ this.pendingDelete.set(null); this.deleteOpen.set(false); }
-  async confirmDelete(){ const item=this.pendingDelete(),v=this.referentialVersionId(); if(!item||!v)return; try { await firstValueFrom(this.api.deleteCompetency(v,item.id)); await this.reload(v); this.skills.refreshContext(); this.cancelDelete(); } catch { this.notifications.error("competencyConfig.api.deleteError","/administration/competences"); } }
-  private async reload(v:string){ const seq=++this.loadSequence; if(!v){this.items.set([]);return;} this.loading.set(true); try{ const rows=await firstValueFrom(this.api.getCompetencyCatalog(v)); if(seq===this.loadSequence)this.items.set(Array.isArray(rows)?rows:[]);}catch{if(seq===this.loadSequence){this.items.set([]);this.notifications.error("competencyConfig.api.loadError","/administration/competences");}}finally{if(seq===this.loadSequence)this.loading.set(false);} }
+  async confirmDelete(){
+    const item=this.pendingDelete();
+    if (!item || this.editorScope !== this.scope() || !this.items().some(x => x.id === item.id)) return;
+    await this.mutate(v => firstValueFrom(this.api.deleteCompetency(v,item.id)), "competencyConfig.api.deleteError");
+  }
+  private async mutate(action: (version: string) => Promise<unknown>, fallback: string) {
+    if (!this.readyToEdit()) return;
+    const v = this.referentialVersionId(), scope = this.scope(), generation = this.contextGeneration;
+    this.busy.set(true); this.error.set("");
+    try {
+      const result = await action(v);
+      if (result === false) throw new Error("Mutation rejected");
+      if (this.destroyed || generation !== this.contextGeneration || scope !== this.scope()) return;
+      this.editorOpen.set(false); this.cancelDelete();
+      await this.reload(v, scope);
+      if (this.destroyed || generation !== this.contextGeneration || scope !== this.scope()) return;
+      this.skills.refreshContext(); void this.referentials.reload();
+    } catch (error) {
+      if (this.destroyed || generation !== this.contextGeneration || scope !== this.scope()) return;
+      const code = apiErrorCode(error);
+      this.error.set(code === "REFERENTIAL_COMPETENCIES_READ_ONLY" ? "competencyConfig.readOnly" : fallback);
+    } finally { if (!this.destroyed && generation === this.contextGeneration && scope === this.scope()) this.busy.set(false); }
+  }
+  async reload(v = this.referentialVersionId(), scope = this.scope()) {
+    const seq = ++this.loadSequence;
+    if (!v || !this.session.hasValidToken() || !this.access.can("administration.manage")) { this.items.set([]); this.loading.set(false); return; }
+    this.loading.set(true); this.loadFailed.set(false);
+    try {
+      const rows = await firstValueFrom(this.api.getCompetencyCatalog(v));
+      if (!this.destroyed && seq === this.loadSequence && scope === this.scope()) { this.items.set(Array.isArray(rows) ? rows : []); this.loadedScope = scope; }
+    } catch {
+      if (!this.destroyed && seq === this.loadSequence && scope === this.scope()) { this.items.set([]); this.loadFailed.set(true); }
+    } finally { if (!this.destroyed && seq === this.loadSequence && scope === this.scope()) this.loading.set(false); }
+  }
   private emptyDraft():Draft{return {parentId:"",code:"",title:"",kind:"learning",sortOrder:0,active:true};}
 }

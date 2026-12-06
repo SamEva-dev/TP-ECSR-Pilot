@@ -1,60 +1,150 @@
 <section class="rounded-2xl border border-slate-200 bg-white p-5" [attr.aria-label]="'qa41b4.title' | t">
   <header class="flex flex-wrap items-center justify-between gap-3">
-    <div>
-      <h2 class="text-lg font-semibold text-slate-900">{{ 'qa41b4.title' | t }}</h2>
-      <p class="text-sm text-slate-600">{{ 'qa41b4.description' | t }}</p>
-    </div>
-    <button type="button" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" (click)="refreshRequested.emit()" [disabled]="busy">
-      {{ 'qa41b4.refresh' | t }}
+    <div><h2 class="text-lg font-semibold text-slate-900">{{ 'qa41b4.title' | t }}</h2>
+      <p class="text-sm text-slate-600">{{ 'qa41b4.description' | t }}</p></div>
+    <button type="button" class="rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:opacity-50" (click)="refreshRequested.emit()" [disabled]="busy || editing()">
+      <i class="ph ph-arrows-clockwise" aria-hidden="true"></i> {{ 'qa41b4.refresh' | t }}
     </button>
   </header>
-  @if (errorKey) { <p role="alert" class="mt-3 text-sm text-red-700">{{ errorKey | t }}</p> }
+  @if (errorKey) { <p role="alert" class="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">{{ errorKey | t }}</p> }
+  @if (successKey && !editing()) { <p role="status" class="mt-3 rounded-lg bg-green-50 p-3 text-sm text-green-800">{{ successKey | t }}</p> }
   @if (loadState === 'loading') { <p role="status" class="mt-3 text-sm">{{ 'qa41b4.loading' | t }}</p> }
   @if (loadState === 'error') {
-    <div class="mt-4 rounded-lg border border-red-200 bg-red-50 p-4">
-      <button type="button" class="mt-2 rounded-lg border border-red-300 px-3 py-2 text-sm" (click)="refreshRequested.emit()" [disabled]="busy">{{ 'qa41b6.retry' | t }}</button>
-    </div>
+    <button type="button" class="mt-3 rounded-lg border border-red-300 px-3 py-2 text-sm" (click)="refreshRequested.emit()" [disabled]="busy">{{ 'qa41b6.retry' | t }}</button>
   }
   @if (loadState === 'empty') {
     <div class="mt-4 rounded-lg bg-slate-50 p-4">
       <p class="text-sm text-slate-600">{{ 'qa41b4.noDocument' | t }}</p>
       @if (isDraft && canManage) {
         <p class="mt-2 text-xs text-slate-600">{{ 'qa41b6.initializationNote' | t }}</p>
-        <button type="button" class="mt-3 rounded-lg bg-blue-700 px-3 py-2 text-sm text-white disabled:opacity-50" (click)="initializeRequested.emit()" [disabled]="busy">{{ 'qa41b6.initialize' | t }}</button>
+        <button type="button" class="mt-3 rounded-lg bg-[#2b66a4] px-3 py-2 text-sm text-white disabled:opacity-50" (click)="initializeRequested.emit()" [disabled]="busy">{{ 'qa41b6.initialize' | t }}</button>
       }
     </div>
   }
-  @if (loadState === 'ready' && source(); as doc) {
+  @if (loadState === 'ready' && displayed()) {
     <p class="mt-3 text-xs text-slate-500">{{ 'qa41b4.draftOnly' | t }}</p>
-    <div role="tablist" class="mt-4 flex flex-wrap gap-2" [attr.aria-label]="'qa41b4.sections' | t">
-      @for (section of sections; track section) {
-        <button type="button" role="tab" [attr.aria-selected]="activeSection() === section" (click)="selectSection(section)"
-          [class]="activeSection() === section ? 'rounded-lg bg-blue-700 px-3 py-2 text-sm text-white' : 'rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-700'">
-          {{ 'qa41b4.section.' + section | t }}
-        </button>
-      }
+    @if (updatedAt()) { <p class="mt-1 text-xs text-slate-500">{{ 'deaEditor.lastSaved' | t }} : {{ updatedAt() }}</p> }
+    <div class="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div class="rounded-xl bg-slate-50 p-3"><p class="text-xs text-slate-600">{{ 'deaEditor.total' | t }}</p><p class="text-xl font-bold">801 h</p></div>
+      <div class="rounded-xl bg-slate-50 p-3"><p class="text-xs text-slate-600">{{ 'deaEditor.moduleHours' | t }}</p><p class="text-xl font-bold">{{ moduleHours() }} / 553 h</p></div>
+      <div class="rounded-xl bg-slate-50 p-3"><p class="text-xs text-slate-600">{{ 'deaEditor.followup' | t }}</p><p class="text-xl font-bold">3 h</p></div>
+      <div class="rounded-xl bg-slate-50 p-3"><p class="text-xs text-slate-600">{{ 'deaEditor.stageHours' | t }}</p><p class="text-xl font-bold">{{ stageHours() }} / 245 h</p></div>
     </div>
-    <div class="mt-4 flex items-center justify-between">
-      <p class="text-sm text-slate-600">{{ sectionRows().length }} {{ 'qa41b4.entries' | t }}</p>
+    <div class="mt-3 rounded-lg border border-slate-200 p-3 text-sm" role="status">
+      <i [class]="complete() ? 'ph ph-check-circle text-green-700' : 'ph ph-info text-[#2b66a4]'" aria-hidden="true"></i>
+      {{ (complete() ? 'deaEditor.complete' : 'deaEditor.incomplete') | t }}
+      <p class="mt-1 text-xs text-slate-600">{{ 'deaEditor.reviewNote' | t }}</p>
+    </div>
+    <div class="mt-4 flex flex-wrap items-center justify-between gap-2">
+      <nav class="flex flex-wrap gap-2" [attr.aria-label]="'qa41b4.sections' | t">
+        @for (section of sections; track section) {
+          <button type="button" [attr.aria-pressed]="activeSection() === section" (click)="selectSection(section)"
+            [class]="activeSection() === section ? 'rounded-lg bg-[#2b66a4] px-3 py-2 text-sm text-white' : 'rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-700'">
+            {{ ('qa41b4.section.' + section) | t }} ({{ count(section) }}/{{ limits[section] }})
+          </button>
+        }
+      </nav>
       @if (isDraft && canManage && !editing()) {
-        <button type="button" class="rounded-lg bg-blue-700 px-3 py-2 text-sm text-white disabled:opacity-50" (click)="startEdit()" [disabled]="busy">
-          {{ 'qa41b4.edit' | t }}
+        <button type="button" class="rounded-lg bg-[#2b66a4] px-3 py-2 text-sm text-white disabled:opacity-50" (click)="startEdit()" [disabled]="busy">
+          <i class="ph ph-pencil-simple" aria-hidden="true"></i> {{ 'deaEditor.editDocument' | t }}
         </button>
       }
     </div>
     @if (editing()) {
-      <label class="mt-3 block text-sm font-medium" for="dea-section-editor">{{ 'qa41b4.jsonLabel' | t }}</label>
-      <textarea id="dea-section-editor" [ngModel]="editor()" (ngModelChange)="editor.set($event)"
-        spellcheck="false" rows="16" class="mt-2 w-full rounded-lg border border-slate-300 p-3 font-mono text-xs"></textarea>
-      @if (validationError()) { <p role="alert" class="mt-2 text-sm text-red-700">{{ validationError() | t }}</p> }
-      <div class="mt-3 flex gap-2">
-        <button type="button" class="rounded-lg bg-blue-700 px-3 py-2 text-sm text-white disabled:opacity-50" (click)="submit()" [disabled]="busy">{{ 'qa41b4.save' | t }}</button>
-        <button type="button" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" (click)="cancel()">{{ 'qa41b4.cancel' | t }}</button>
+      <p class="mt-3 text-sm text-amber-800" role="status">{{ 'deaEditor.unsaved' | t }}</p>
+      <p class="mt-1 text-xs text-slate-600">{{ 'deaEditor.orderHelp' | t }}</p>
+      <fieldset [disabled]="busy || !isDraft || !canManage" class="mt-3 min-w-0 space-y-3">
+        @for (row of sectionRows(); track $index; let i = $index) {
+          <article class="rounded-xl border border-slate-200 p-4">
+            <div class="mb-3 flex items-center justify-between gap-2">
+              <h3 class="font-semibold text-sm">{{ ('qa41b4.section.' + activeSection()) | t }} · {{ i + 1 }}</h3>
+              <button type="button" class="rounded-lg border border-red-200 px-3 py-1.5 text-sm text-red-700" (click)="removeRow(i)"><i class="ph ph-trash" aria-hidden="true"></i> {{ 'deaEditor.remove' | t }}</button>
+            </div>
+            <div class="grid gap-3 md:grid-cols-2">
+              @if (activeSection() !== 'stages' && activeSection() !== 'assessments') {
+                <label class="grid gap-1 text-sm font-medium">{{ 'deaEditor.code' | t }}
+                  <input type="text" class="rounded-lg border border-slate-300 p-2" [ngModel]="text(row, 'code')" (ngModelChange)="patch(i, {code: $event})" [ngModelOptions]="{standalone: true}" required />
+                </label>
+              }
+              @if (activeSection() !== 'assessments') {
+                <label class="grid gap-1 text-sm font-medium">{{ 'deaEditor.label' | t }}
+                  <textarea rows="2" class="rounded-lg border border-slate-300 p-2" [ngModel]="label(row)" (ngModelChange)="setLabel(i, row, $event)" [ngModelOptions]="{standalone: true}" required></textarea>
+                </label>
+              }
+              @if (activeSection() === 'competencies' || activeSection() === 'modules') {
+                <label class="grid gap-1 text-sm font-medium">{{ 'deaEditor.number' | t }}
+                  <input type="number" min="1" [max]="limits[activeSection()]" step="1" class="rounded-lg border border-slate-300 p-2" [ngModel]="number(row, 'number')" (ngModelChange)="setNumber(i, 'number', $event)" [ngModelOptions]="{standalone: true}" required />
+                </label>
+              }
+              @if (activeSection() === 'competencies') {
+                <p class="self-end rounded-lg bg-slate-50 p-2 text-sm">{{ 'deaEditor.professional' | t }}</p>
+              }
+              @if (activeSection() === 'modules' || activeSection() === 'stages') {
+                <label class="grid gap-1 text-sm font-medium">{{ 'deaEditor.hours' | t }}
+                  <input type="number" min="1" [max]="activeSection() === 'modules' ? 553 : 245" step="1" class="rounded-lg border border-slate-300 p-2" [ngModel]="number(row, 'hours')" (ngModelChange)="setNumber(i, 'hours', $event)" [ngModelOptions]="{standalone: true}" required />
+                </label>
+              }
+            </div>
+            @if (activeSection() === 'blocks') {
+              <fieldset class="mt-3 rounded-lg border border-slate-200 p-3">
+                <legend class="px-1 text-sm font-medium">{{ 'deaEditor.linkedCompetencies' | t }}</legend>
+                @for (competency of competencies(); track $index) {
+                  @if (number(competency, 'number'); as n) {
+                    <label class="flex items-start gap-2 py-1 text-sm"><input type="checkbox" class="mt-1" [checked]="numbers(row, 'competencyNumbers').includes(n)" (change)="toggleReference(i, row, n, $any($event.target).checked)" />
+                      <span>{{ n }} · {{ text(competency, 'code') }} — {{ label(competency) }}</span></label>
+                  }
+                } @empty { <p class="text-sm text-slate-500">{{ 'deaEditor.noCompetencies' | t }}</p> }
+                @for (n of missingReferences(row); track $index) {
+                  <button type="button" class="mt-1 block text-sm text-red-700 underline" (click)="toggleReference(i, row, n, false)">{{ 'deaEditor.removeInvalidReference' | t }} {{ n }}</button>
+                }
+              </fieldset>
+            }
+            @if (activeSection() === 'assessments') {
+              <label class="grid gap-1 text-sm font-medium">{{ 'deaEditor.block' | t }}
+                <select class="rounded-lg border border-slate-300 p-2" [ngModel]="text(row, 'block')" (ngModelChange)="patch(i, {block: $event})" [ngModelOptions]="{standalone: true}" required>
+                  <option value="">{{ 'deaEditor.chooseBlock' | t }}</option>
+                  @for (block of blocks(); track $index) { <option [value]="text(block, 'code')">{{ text(block, 'code') }} — {{ label(block) }}</option> }
+                </select>
+              </label>
+              <fieldset class="mt-3 rounded-lg border border-slate-200 p-3"><legend class="px-1 text-sm font-medium">{{ 'deaEditor.modes' | t }}</legend>
+                @for (mode of modes(row); track $index; let m = $index) {
+                  <div class="mb-2 flex items-center gap-2">
+                    <input type="text" class="min-w-0 flex-1 rounded-lg border border-slate-300 p-2 text-sm" [attr.aria-label]="('deaEditor.mode' | t) + ' ' + (m+1)" [ngModel]="mode" (ngModelChange)="setMode(i, row, m, $event)" [ngModelOptions]="{standalone: true}" required />
+                    <button type="button" class="rounded-lg border border-red-200 p-2 text-sm text-red-700" (click)="removeMode(i, row, m)" [attr.aria-label]="'deaEditor.removeMode' | t"><i class="ph ph-trash" aria-hidden="true"></i></button>
+                  </div>
+                }
+                <button type="button" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" (click)="addMode(i, row)">{{ 'deaEditor.addMode' | t }}</button>
+              </fieldset>
+            }
+          </article>
+        } @empty { <p class="rounded-lg bg-slate-50 p-4 text-sm text-slate-500">{{ 'qa41b4.empty' | t }}</p> }
+        <button type="button" class="rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:opacity-50" (click)="addRow()" [disabled]="count(activeSection()) >= limits[activeSection()]">
+          <i class="ph ph-plus" aria-hidden="true"></i> {{ 'deaEditor.add' | t }}
+        </button>
+      </fieldset>
+      @if (errors().length) {
+        <div class="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900" role="status">
+          <p class="font-medium">{{ 'deaEditor.errors.heading' | t }}</p>
+          @for (error of errors(); track error) { <p class="mt-1">{{ error | t }}</p> }
+        </div>
+      }
+      <div class="mt-4 flex flex-wrap gap-2">
+        <button type="button" class="rounded-lg bg-[#2b66a4] px-3 py-2 text-sm text-white disabled:opacity-50" (click)="submit()" [disabled]="busy || !isDraft || !canManage || !!errors().length">{{ 'qa41b4.save' | t }}</button>
+        <button type="button" class="rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:opacity-50" (click)="cancel()" [disabled]="busy">{{ 'deaEditor.discard' | t }}</button>
       </div>
     } @else {
       <div class="mt-3 grid gap-2">
         @for (row of sectionRows(); track $index) {
-          <pre class="overflow-x-auto whitespace-pre-wrap rounded-lg bg-slate-50 p-3 text-xs text-slate-800">{{ stringify(row) }}</pre>
+          <article class="rounded-xl border border-slate-200 p-4">
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <div><p class="text-xs font-semibold text-[#2b66a4]">{{ text(row, 'code') || text(row, 'block') }} @if (number(row, 'number'); as n) { · {{ n }} }</p>
+                @if (activeSection() !== 'assessments') { <h3 class="text-sm font-semibold text-slate-900">{{ label(row) || ('deaEditor.missingLabel' | t) }}</h3> }
+              </div>
+              @if (activeSection() === 'modules' || activeSection() === 'stages') { <span class="rounded-lg bg-slate-50 px-3 py-2 text-sm font-semibold">{{ number(row, 'hours') ?? '—' }} h</span> }
+            </div>
+            @if (activeSection() === 'blocks') { <p class="mt-2 text-sm text-slate-600">{{ 'deaEditor.linkedCompetencies' | t }} : {{ numbers(row, 'competencyNumbers').join(', ') || '—' }}</p> }
+            @if (activeSection() === 'assessments') { @for (mode of modes(row); track $index) { <p class="mt-2 text-sm text-slate-700">{{ mode }}</p> } }
+          </article>
         } @empty { <p class="rounded-lg bg-slate-50 p-4 text-sm text-slate-500">{{ 'qa41b4.empty' | t }}</p> }
       </div>
     }

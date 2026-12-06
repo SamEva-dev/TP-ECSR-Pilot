@@ -17,8 +17,11 @@ export class DeaStructureApiService {
     return firstValueFrom(this.http.get<DeaStructureResponse>(this.url(versionId)));
   }
 
-  save(versionId: string, document: DeaStructureDocument): Promise<DeaStructureResponse> {
-    // The backend expects the document itself, not { content: document }.
-    return firstValueFrom(this.http.put<DeaStructureResponse>(this.url(versionId), document));
+  save(versionId: string, document: DeaStructureDocument, expectedUpdatedAtUtc: string | null): Promise<DeaStructureResponse> {
+    // Keep the existing document body; send conditional-write metadata separately.
+    const params: Record<string, string> = expectedUpdatedAtUtc
+      ? { expectedUpdatedAtUtc }
+      : { expectEmpty: 'true' };
+    return firstValueFrom(this.http.put<DeaStructureResponse>(this.url(versionId), document, { params }));
   }
 }

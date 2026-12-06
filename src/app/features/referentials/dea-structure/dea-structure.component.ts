@@ -1,9 +1,10 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output, computed, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
-import { DEA_SECTIONS, type DeaSection, type DeaStructureDocument, deaSectionProperty } from './dea-structure.models';
+import { type DeaSection, type DeaStructureDocument, deaSectionProperty } from './dea-structure.models';
+import { DEA_LIMITS, DEA_ORDER, type DeaRow, rowsOf, newDeaRow, patchDeaRow, rowText, rowLabel, rowNumber, rowNumbers, rowModes, setDeaLabel, sumDeaHours, validateDeaDraft, isDeaComplete } from './dea-structure-editor';
 
-/** Presentation and draft editing only. Parent must supply data loaded from GET and persist via PUT. */
+/** Structured draft editor. Parent loads and persists the actual version through the API. */
 @Component({
   selector: 'app-dea-structure',
   standalone: true,
@@ -17,58 +18,88 @@ export class DeaStructureComponent {
   @Input() canManage = false;
   @Input() busy = false;
   @Input() errorKey = '';
-  @Input() loadState: "idle" | "loading" | "empty" | "ready" | "error" = "idle";
+  @Input() successKey = '';
+  @Input() loadState: 'idle' | 'loading' | 'empty' | 'ready' | 'error' = 'idle';
   @Output() initializeRequested = new EventEmitter<void>();
   @Output() saveRequested = new EventEmitter<DeaStructureDocument>();
   @Output() refreshRequested = new EventEmitter<void>();
-
-  readonly sections = DEA_SECTIONS;
-  readonly activeSection = signal<DeaSection>('blocks');
+  @Output() editingChange = new EventEmitter<boolean>();
+  readonly sections = DEA_ORDER;
+  readonly limits = DEA_LIMITS;
+  readonly activeSection = signal<DeaSection>('competencies');
   readonly source = signal<DeaStructureDocument | null>(null);
+  readonly draft = signal<DeaStructureDocument | null>(null);
   readonly updatedAt = signal('');
-  readonly editing = signal(false);
-  readonly editor = signal('');
-  readonly validationError = signal('');
-  readonly sectionRows = computed(() => this.source()?.[deaSectionProperty(this.activeSection())] ?? []);
-
+  readonly editing = computed(() => this.draft() !== null);
+  readonly displayed = computed(() => this.draft() ?? this.source());
+  readonly sectionRows = computed(() => rowsOf(this.displayed(), this.activeSection()));
+  readonly competencies = computed(() => rowsOf(this.displayed(), 'competencies'));
+  readonly blocks = computed(() => rowsOf(this.displayed(), 'blocks'));
+  readonly moduleHours = computed(() => sumDeaHours(this.displayed(), 'modules'));
+  readonly stageHours = computed(() => sumDeaHours(this.displayed(), 'stages'));
+  readonly complete = computed(() => isDeaComplete(this.displayed()));
+  readonly errors = computed(() => this.editing() ? validateDeaDraft(this.draft()) : []);
+  readonly text = rowText;
+  readonly label = rowLabel;
+  readonly number = rowNumber;
+  readonly numbers = rowNumbers;
+  readonly modes = rowModes;
   @Input() set document(value: DeaStructureDocument | null) {
     this.source.set(value ? structuredClone(value) : null);
-    this.editing.set(false);
-    this.validationError.set('');
+    this.draft.set(null);
   }
   @Input() set lastUpdatedAt(value: string | null) { this.updatedAt.set(value ?? ''); }
-
-  selectSection(section: DeaSection): void {
-    this.activeSection.set(section);
-    this.editing.set(false);
-    this.validationError.set('');
-  }
+  count(section: DeaSection): number { return rowsOf(this.displayed(), section).length; }
+  selectSection(section: DeaSection): void { this.activeSection.set(section); }
+  private editable(): boolean { return this.isDraft && this.canManage && !this.busy && this.loadState === 'ready'; }
   startEdit(): void {
-    if (!this.isDraft || !this.canManage || !this.source() || this.busy) return;
-    this.editor.set(JSON.stringify(this.sectionRows(), null, 2));
-    this.validationError.set('');
-    this.editing.set(true);
+    if (!this.editable() || !this.source() || this.editing()) return;
+    this.draft.set(structuredClone(this.source()!));
+    this.editingChange.emit(true);
   }
-  cancel(): void { this.editing.set(false); this.validationError.set(''); }
+  cancel(): void {
+    if (this.busy) return;
+    this.draft.set(null);
+    this.editingChange.emit(false);
+  }
+  addRow(): void {
+    const doc = this.draft(), section = this.activeSection();
+    if (!this.editable() || !doc || this.count(section) >= DEA_LIMITS[section]) return;
+    const key = deaSectionProperty(section);
+    this.draft.set({ ...doc, [key]: [...doc[key], newDeaRow(section)] });
+  }
+  removeRow(index: number): void {
+    const doc = this.draft();
+    if (!this.editable() || !doc) return;
+    const key = deaSectionProperty(this.activeSection());
+    this.draft.set({ ...doc, [key]: doc[key].filter((_, i) => i !== index) });
+  }
+  patch(index: number, patch: DeaRow): void {
+    const doc = this.draft();
+    if (!this.editable() || !doc) return;
+    this.draft.set(patchDeaRow(doc, this.activeSection(), index, patch));
+  }
+  setLabel(index: number, row: DeaRow, value: string): void {
+    this.patch(index, this.activeSection() === 'stages' ? { label: value } : setDeaLabel(row, value));
+  }
+  setNumber(index: number, key: string, value: number | null): void { this.patch(index, { [key]: value }); }
+  toggleReference(index: number, row: DeaRow, value: number, checked: boolean): void {
+    const values = rowNumbers(row, 'competencyNumbers');
+    this.patch(index, { competencyNumbers: checked ? [...new Set([...values, value])] : values.filter(n => n !== value) });
+  }
+  missingReferences(row: DeaRow): number[] {
+    const available = this.competencies().map(c => rowNumber(c, 'number'));
+    return rowNumbers(row, 'competencyNumbers').filter(n => !available.includes(n));
+  }
+  setMode(index: number, row: DeaRow, modeIndex: number, value: string): void {
+    this.patch(index, { modes: rowModes(row).map((m, i) => i === modeIndex ? value : m) });
+  }
+  addMode(index: number, row: DeaRow): void { this.patch(index, { modes: [...rowModes(row), ''] }); }
+  removeMode(index: number, row: DeaRow, modeIndex: number): void { this.patch(index, { modes: rowModes(row).filter((_, i) => i !== modeIndex) }); }
   submit(): void {
-    const source = this.source();
-    if (!source || !this.editing() || !this.isDraft || !this.canManage || this.busy) return;
-    try {
-      const rows: unknown = JSON.parse(this.editor());
-      if (!Array.isArray(rows) || rows.some(row => row === null || typeof row !== 'object' || Array.isArray(row))) {
-        this.validationError.set('qa41b4.errors.invalidArray');
-        return;
-      }
-      // The backend validates the entire document, including cross-section references.
-      const proposed: DeaStructureDocument = structuredClone(source);
-      const key = deaSectionProperty(this.activeSection());
-      proposed[key] = rows;
-      this.validationError.set('');
-      this.saveRequested.emit(proposed);
-    } catch {
-      this.validationError.set('qa41b4.errors.invalidJson');
-    }
+    const doc = this.draft();
+    if (!this.editable() || !doc || this.errors().length) return;
+    // Send the whole document, including all untouched fields, through the existing PUT.
+    this.saveRequested.emit(structuredClone(doc));
   }
-  readonly trackRow = (index: number): number => index;
-  stringify(row: unknown): string { return JSON.stringify(row, null, 2); }
 }

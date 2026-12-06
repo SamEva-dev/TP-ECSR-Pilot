@@ -147,7 +147,7 @@
         class="rounded-[14px] border border-[#cfe0f0] bg-[#edf5fc] p-4 text-[11.5px] leading-[1.55] text-[#49657f]"
       >
         <i class="ph ph-info mr-1 text-[#2a64a2]" aria-hidden="true"></i
-        >{{ (requiresDraft() ? "referentials.versionDrawer.deaDraftHint" : "referentials.versionDrawer.info") | t }}
+        >{{ (isDea() ? "referentials.versionDrawer.deaDraftHint" : "referentials.versionDrawer.info") | t }}
       </div>
     </div>
     <footer

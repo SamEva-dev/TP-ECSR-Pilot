@@ -1,6 +1,6 @@
 import { Injectable, effect, inject, signal, untracked } from "@angular/core";
 import { firstValueFrom } from "rxjs";
-import { measuredCertificationRate } from "../models/organization-dashboard.models";
+import { aggregateCertificationRate, measuredCertificationRate } from "../models/organization-dashboard.models";
 import type {
   OrganizationActivity,
   OrganizationAlert,
@@ -48,7 +48,7 @@ const EMPTY_KPIS: OrganizationKpis = {
   sites: 0,
   activePrograms: 0,
   students: 0,
-  trainers: 0,
+  trainers: null,
   activeCohorts: 0,
   successRate: null,
   attendanceRate: 0,
@@ -98,7 +98,7 @@ export class OrganizationDashboardApiStoreService {
       const event = this.realtime.lastEvent();
       if (
         !event ||
-        !/^(pedagora\.(organization\.|catalog\.|training\.|certification\.|learning\.|workplace\.|document\.))/.test(
+        !/^(pedagora\.(organization\.|access\.|catalog\.|training\.|certification\.|learning\.|workplace\.|document\.))/.test(
           event.typeKey,
         )
       )
@@ -211,7 +211,7 @@ export class OrganizationDashboardApiStoreService {
       const sessions =
         sessionResult.status === "fulfilled" &&
         Array.isArray(sessionResult.value)
-          ? sessionResult.value.map((row) => this.session(row))
+          ? sessionResult.value.map((row) => this.session(row)).filter((row) => row.organizationId === organizationApiId)
           : [];
       const audit =
         auditSettled.status === "fulfilled" &&
@@ -240,11 +240,6 @@ export class OrganizationDashboardApiStoreService {
       const completedMinutes = sessions
         .filter((row) => row.status === "completed")
         .reduce((sum, row) => sum + this.number(row.plannedMinutes), 0);
-      const trainerNames = new Set(
-        sessions
-          .map((row) => this.text(row.trainerDisplayName).trim().toLowerCase())
-          .filter(Boolean),
-      );
 
       const siteDashboards = siteRows
         .map((row) => row.dashboard)
@@ -275,10 +270,9 @@ export class OrganizationDashboardApiStoreService {
         sites: org ? this.number(org.sites) : sites.length,
         activePrograms: org
           ? this.number(org.activePrograms)
-          : uniquePrograms.filter((row) => row.active !== false).length,
+          : uniquePrograms.filter((row) => row.active === true).length,
         students: org ? this.number(org.learners) : siteLearners,
-        trainers: sessionResult.status === "rejected" && sameOrganization
-          ? previousKpis.trainers : trainerNames.size,
+        trainers: typeof org?.activeTrainers === "number" ? org.activeTrainers : null,
         activeCohorts: org
           ? this.number(org.activeCohorts)
           : uniqueCohorts.filter((row) => row.status === "active").length,
@@ -293,12 +287,12 @@ export class OrganizationDashboardApiStoreService {
       this.sitesSignal.set(
         siteRows.map(({ site, dashboard }) => {
           const siteSessions = sessions.filter(
-            (row) => this.text(row.siteId) === this.text(site.apiId),
+            (row) => this.text(row.siteId) === this.text(site.apiId) && row.status !== "cancelled",
           );
           const siteTrainers = new Set(
             siteSessions
               .map((row) =>
-                this.text(row.trainerDisplayName).trim().toLowerCase(),
+                this.text(row.trainerAuthGateUserId).trim().toLowerCase(),
               )
               .filter(Boolean),
           );
@@ -309,10 +303,10 @@ export class OrganizationDashboardApiStoreService {
             city: this.text(site.city),
             students: this.number(dashboard?.learners),
             trainers: siteTrainers.size,
-            programs: this.workspace.sitePrograms(this.text(site.id)).length,
+            programs: this.workspace.sitePrograms(this.text(site.id)).filter((program) => program.active === true).length,
             activeCohorts: this.number(dashboard?.activeCohorts),
             attendanceRate: this.number(dashboard?.attendanceRate),
-            successRate: this.number(dashboard?.certificationSuccessRate),
+            successRate: measuredCertificationRate(dashboard?.certificationSuccessRate, dashboard?.certificationDecisionCount),
             alerts: 0,
           };
         }),
@@ -340,14 +334,6 @@ export class OrganizationDashboardApiStoreService {
               sum + this.number(row.attendanceRate) * this.number(row.learners),
             0,
           );
-          const eligible = dashboards.reduce(
-            (sum, row) => sum + this.number(row.certificationEligible),
-            0,
-          );
-          const obtained = dashboards.reduce(
-            (sum, row) => sum + this.number(row.certificationObtained),
-            0,
-          );
           return {
             organizationId,
             programId: this.text(program.id),
@@ -361,7 +347,7 @@ export class OrganizationDashboardApiStoreService {
               attendanceWeight > 0
                 ? Math.round(weightedAttendance / attendanceWeight)
                 : 0,
-            successRate: this.percent(obtained, eligible),
+            successRate: aggregateCertificationRate(dashboards, related.length),
             icon: this.text(program.icon) || "ph-books",
           };
         }),
@@ -502,12 +488,6 @@ export class OrganizationDashboardApiStoreService {
 
   private text(value: unknown): string {
     return typeof value === "string" ? value : "";
-  }
-
-  private percent(part: number, total: number): number {
-    return total > 0
-      ? Math.max(0, Math.min(100, Math.round((part / total) * 100)))
-      : 0;
   }
 
   private round1(value: number): number {

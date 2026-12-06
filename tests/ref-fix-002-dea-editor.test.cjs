@@ -1,0 +1,46 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const os = require('node:os');
+const cp = require('node:child_process');
+const root = path.resolve(__dirname, '..');
+const dir = path.join(root, 'src/app/features/referentials/dea-structure');
+const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'ref-fix-002-'));
+cp.execFileSync('tsc', ['--strict','--target','ES2022','--module','commonjs','--outDir',temp,path.join(dir,'dea-structure-editor.ts'),path.join(dir,'dea-structure.models.ts')]);
+const e = require(path.join(temp,'dea-structure-editor.js'));
+process.on('exit',()=>fs.rmSync(temp,{recursive:true,force:true}));
+// Synthetic structural test data only. This is not a DEA curriculum or production seed.
+const empty = () => ({blocks:[],competencies:[],modules:[],stages:[],assessmentByBlock:[],totalHours:801,instituteHours:556,internshipHours:245,pedagogicalFollowupHours:3});
+function full() {
+  const d = empty();
+  d.competencies = Array.from({length:11}, (_,i)=>({number:i+1,code:`C${i+1}`,label:`Fixture competency ${i+1}`,kind:'Professional'}));
+  d.blocks = Array.from({length:5}, (_,i)=>({code:`B${i+1}`,label:`Fixture block ${i+1}`,competencyNumbers:d.competencies.filter(c=>(c.number-1)%5===i).map(c=>c.number)}));
+  d.modules = Array.from({length:10}, (_,i)=>({number:i+1,code:`M${i+1}`,label:`Fixture module ${i+1}`,hours:i===9?58:55}));
+  d.stages = [80,80,85].map((hours,i)=>({label:`Fixture placement ${i+1}`,hours}));
+  d.assessmentByBlock = d.blocks.map(b=>({block:b.code,modes:['Fixture assessment']}));
+  return d;
+}
+test('empty initialized draft is persistable but not publishable',()=>{assert.deepEqual(e.validateDeaDraft(empty()),[]);assert.equal(e.isDeaComplete(empty()),false)});
+test('complete synthetic structure satisfies counts and totals',()=>{const d=full();assert.deepEqual(e.validateDeaDraft(d),[]);assert.equal(e.sumDeaHours(d,'modules'),553);assert.equal(e.sumDeaHours(d,'stages'),245);assert.equal(e.isDeaComplete(d),true)});
+test('partially completed draft can be saved',()=>{const d=empty();d.competencies.push({number:1,code:'C1',label:'Fixture',kind:'Professional'});assert.deepEqual(e.validateDeaDraft(d),[]);assert.equal(e.isDeaComplete(d),false)});
+test('three placements totaling under 245h remain draft only',()=>{const d=full();d.stages[0].hours=79;assert.deepEqual(e.validateDeaDraft(d),[]);assert.equal(e.isDeaComplete(d),false)});
+test('stage hours over target rejected',()=>{const d=full();d.stages[0].hours=81;assert.ok(e.validateDeaDraft(d).includes('qa41b4.errors.invalidHours'))});
+test('too many stages rejected',()=>{const d=empty();d.stages=Array.from({length:4},()=>({label:'fixture',hours:1}));assert.ok(e.validateDeaDraft(d).length)});
+test('full module section must total 553h',()=>{const d=full();d.modules[9].hours=57;assert.ok(e.validateDeaDraft(d).includes('qa41b4.errors.invalidHours'))});
+test('module hours missing, fractional, negative or zero rejected',()=>{for(const hours of [null,1.5,-1,0]) {const d=full();d.modules[0].hours=hours;assert.ok(e.validateDeaDraft(d).includes('qa41b4.errors.moduleHoursRequired'))}});
+test('duplicate competency numbers rejected',()=>{const d=full();d.competencies[1].number=1;assert.ok(e.validateDeaDraft(d).length)});
+test('duplicate codes are case insensitive',()=>{const d=full();d.modules[1].code='m1';assert.ok(e.validateDeaDraft(d).length)});
+test('missing competency reference rejected',()=>{const d=full();d.blocks[0].competencyNumbers=[999];assert.ok(e.validateDeaDraft(d).includes('qa41b4.errors.invalidCompetencyReference'))});
+test('one competency cannot belong to two blocks',()=>{const d=full();d.blocks[1].competencyNumbers.push(1);assert.ok(e.validateDeaDraft(d).length)});
+test('all 11 competencies must be assigned when all five blocks exist',()=>{const d=full();d.blocks[0].competencyNumbers.pop();assert.ok(e.validateDeaDraft(d).length)});
+test('missing assessment block and empty modes rejected',()=>{const d=full();d.assessmentByBlock[0].block='missing';d.assessmentByBlock[1].modes=[''];assert.ok(e.validateDeaDraft(d).length)});
+test('duplicate assessed block rejected',()=>{const d=full();d.assessmentByBlock[1].block=d.assessmentByBlock[0].block;assert.ok(e.validateDeaDraft(d).length)});
+test('blank title cannot pass UI validation',()=>{const d=full();d.modules[0].label=' ';assert.ok(e.validateDeaDraft(d).includes('deaEditor.errors.labelRequired'))});
+test('fixed totals cannot be changed',()=>{const d=full();d.totalHours=800;assert.ok(e.validateDeaDraft(d).includes('qa41b4.errors.invalidHours'))});
+test('patch preserves unknown properties and does not mutate original document',()=>{const d=full();d.other={future:true};d.modules[0].future='keep';const edited=e.patchDeaRow(d,'modules',0,{label:'New'});assert.equal(edited.modules[0].future,'keep');assert.deepEqual(edited.other,{future:true});assert.equal(d.modules[0].label,'Fixture module 1');assert.equal(edited.modules[0].label,'New');assert.deepEqual(edited.stages,d.stages)});
+test('legacy title convention is preserved',()=>{assert.deepEqual(e.setDeaLabel({title:'Before',extra:true},'After'),{title:'After'})});
+test('new rows do not insert invented educational content',()=>{assert.equal(e.newDeaRow('competencies').label,'');assert.equal(e.newDeaRow('modules').hours,null);assert.deepEqual(e.newDeaRow('blocks').competencyNumbers,[])});
+test('invalid response shape rejected',()=>{assert.equal(e.isDeaDocumentShape({blocks:[]}),false);assert.equal(e.isDeaDocumentShape(empty()),true);assert.equal(e.isDeaDocumentShape(null),false)});
+test('structured editor is wired to normal API, without a JSON input',()=>{const html=fs.readFileSync(path.join(dir,'dea-structure.component.html'),'utf8');const ts=fs.readFileSync(path.join(dir,'dea-structure.component.ts'),'utf8');const api=fs.readFileSync(path.join(dir,'dea-structure-api.service.ts'),'utf8');assert.doesNotMatch(html,/dea-section-editor|jsonLabel|<pre/);assert.match(html,/toggleReference/);assert.match(html,/addMode/);assert.match(ts,/saveRequested\.emit\(structuredClone\(doc\)\)/);assert.match(api,/expectedUpdatedAtUtc/);assert.match(api,/expectEmpty: 'true'/);});
+test('all new static translation keys exist in FR and EN',()=>{const files=['dea-structure.component.html','dea-structure-editor.ts','dea-structure.component.ts'];const strings=files.map(x=>fs.readFileSync(path.join(dir,x),'utf8')).join('\n')+fs.readFileSync(path.join(dir,'../referential-detail/referential-detail.component.html'),'utf8')+fs.readFileSync(path.join(dir,'../referential-detail/referential-detail.component.ts'),'utf8');const keys=new Set([...strings.matchAll(/['"](deaEditor\.[\w.]+)['"]/g)].map(m=>m[1]));for(const lang of ['fr','en']){const dict=JSON.parse(fs.readFileSync(path.join(root,'public/i18n',lang+'.json'),'utf8'));for(const key of keys){assert.ok(key.split('.').reduce((v,k)=>v?.[k],dict),`${lang}: ${key}`)}assert.ok(dict.errors.DEA_STRUCTURE_CHANGED)}});

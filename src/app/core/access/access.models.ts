@@ -11,6 +11,7 @@ export type AppPermission =
   | "programs.delete"
   | "referentials.view"
   | "referentials.manage"
+  | "referentials.publish"
   | "planning.view"
   | "remoteWork.view"
   | "distanceLearning.view"
