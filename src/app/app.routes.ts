@@ -1,7 +1,7 @@
 import { Routes } from "@angular/router";
 import { environment } from "./environments/environment";
 import { authGuard } from "./core/session/auth.guard";
-import { roleGuard, tutorWorkspaceGuard } from "./core/session/role.guard";
+import { roleGuard, studentSelfGuard, tutorWorkspaceGuard } from "./core/session/role.guard";
 
 export const routes: Routes = [
   { path: 'auth/logout', loadComponent: () => import('./core/oidc/oidc-signout.component').then(m => m.OidcSignoutComponent) },
@@ -191,6 +191,15 @@ export const routes: Routes = [
         loadComponent: () =>
           import("./features/distance-learning/distance-learning.component").then(
             (m) => m.DistanceLearningComponent,
+          ),
+      },
+      {
+        path: "mon-dossier",
+        canActivate: [studentSelfGuard, roleGuard],
+        data: { permission: "studentDetail.view" },
+        loadComponent: () =>
+          import("./features/students/student-detail/student-detail.component").then(
+            (m) => m.StudentDetailComponent,
           ),
       },
       {

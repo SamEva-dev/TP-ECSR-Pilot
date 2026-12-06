@@ -50,6 +50,16 @@ export const roleGuard: CanActivateFn = (route) => {
   return router.createUrlTree([access.defaultPath()]);
 };
 
+/** Own learner workspace only; the parent auth guard and roleGuard remain required. */
+export const studentSelfGuard: CanActivateFn = () => {
+  const session = inject(SessionService);
+  const access = inject(AccessPolicyService);
+  const router = inject(Router);
+  return session.session() && session.role() === "stagiaire"
+    ? true
+    : router.createUrlTree([access.defaultPath()]);
+};
+
 /** Route-level separation: internal directors use the supervision workspace. */
 export const tutorWorkspaceGuard: CanActivateFn = () => {
   const access = inject(AccessPolicyService);

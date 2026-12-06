@@ -141,7 +141,8 @@ export class HomeComponent {
   }
 
   studentFileLink(): string[] {
-    return this.sam.id ? ["/stagiaires", this.sam.id] : ["/stagiaires"];
+    // The own dossier API resolves the authenticated learner; no dashboard ID is required.
+    return ["/mon-dossier"];
   }
 
   fullName(s: { firstName: string; lastName: string }) {
