@@ -1,4 +1,4 @@
-import { Injectable, effect, inject, signal, untracked } from "@angular/core";
+import { Injectable, computed, effect, inject, signal, untracked } from "@angular/core";
 import { firstValueFrom } from "rxjs";
 import type {
   AlertLevel,
@@ -25,6 +25,7 @@ import {
 } from "../training-delivery/training-delivery-api.service";
 import { TranslateService } from "../i18n/translate.service";
 import { WorkspaceContextService } from "../workspace/workspace-context.service";
+import { hasStudentSummary, readStudentProgress, type StudentProgressState } from "./home-student-progress";
 
 export interface HomeStudent {
   id: string;
@@ -140,6 +141,18 @@ export class HomeDashboardApiStoreService {
     skills: { ...EMPTY_STUDENT.skills },
   });
   private readonly openAlertsSignal = signal(0);
+  private readonly studentProgressStateSignal = signal<StudentProgressState>("notSelected");
+  private readonly identity = computed(() => {
+    const user = this.session.session();
+    return user?.userId && user.organizationId
+      ? `${user.userId}:${user.organizationId}` : "";
+  });
+
+  private readonly contextKey = computed(() => JSON.stringify([
+    this.identity(), this.session.role(), this.workspace.remoteWorkspaceLoaded(),
+    this.workspace.cohort()?.apiId ?? "", this.workspace.cohort()?.referentialVersionId ?? "",
+    this.translate.locale(),
+  ]));
 
   readonly students = this.studentsSignal.asReadonly();
   readonly metrics = this.metricsSignal.asReadonly();
@@ -152,6 +165,7 @@ export class HomeDashboardApiStoreService {
   readonly loading = signal(false);
   readonly loadError = signal(false);
   readonly metricsAvailable = signal(false);
+  readonly studentProgressState = this.studentProgressStateSignal.asReadonly();
 
   private generation = 0;
   private request = 0;
@@ -161,19 +175,26 @@ export class HomeDashboardApiStoreService {
 
     effect(() => {
       const ready = this.workspace.remoteWorkspaceLoaded();
-      const cohortApiId = this.workspace.cohort()?.apiId ?? "";
+      const cohort = this.workspace.cohort();
+      const cohortApiId = cohort?.apiId ?? "";
+      const identity = this.identity();
+      const workspaceError = this.workspace.remoteWorkspaceError();
       const role = this.session.role();
-      this.translate.locale();
+      this.contextKey();
       const generation = ++this.generation;
       this.reset();
-      if (ready && cohortApiId) void this.reload(generation, cohortApiId, role);
+      if (ready && cohortApiId && identity) {
+        untracked(() => void this.reload(generation, cohortApiId, role));
+      } else if (role === "stagiaire" && identity && !ready) {
+        this.studentProgressStateSignal.set(workspaceError ? "unavailable" : "loading");
+      }
     });
 
     effect(() => {
       const event = this.realtime.lastEvent();
       if (
         !event ||
-        !/^(pedagora\.(training\.(session|attendance|enrollment)\.|learning\.(topic|competency|driving)|certification\.|workplace\.))/.test(
+        !/^(pedagora\.(training\.(session|attendance|enrollment|cohort)\.|catalog\.referential-version\.|learning\.(topic|competency|driving)|certification\.|workplace\.))/.test(
           event.typeKey,
         )
       )
@@ -189,49 +210,62 @@ export class HomeDashboardApiStoreService {
     cohortApiId = this.workspace.cohort()?.apiId ?? "",
     role = this.session.role(),
   ): Promise<boolean> {
-    if (!cohortApiId) {
+    if (!cohortApiId || !this.identity() || !this.workspace.remoteWorkspaceLoaded()) {
+      ++this.request;
       this.reset();
-      return true;
+      return false;
     }
 
     const request = ++this.request;
+    const contextKey = this.contextKey();
     this.loading.set(true);
+    if (role === "stagiaire") this.studentProgressStateSignal.set("loading");
     try {
       if (
         role === "direction" ||
         role === "secretariat" ||
         role === "formateur"
       ) {
-        await this.loadStaff(cohortApiId, generation, request);
+        await this.loadStaff(cohortApiId, generation, request, contextKey);
       } else if (role === "stagiaire") {
-        await this.loadSelf(cohortApiId, generation, request);
+        await this.loadSelf(cohortApiId, generation, request, contextKey);
       } else {
         // Jury and other restricted roles have no learner-self dashboard.
         // Do not preload personal reporting endpoints with their credentials.
         this.resetDataOnly();
       }
-      if (generation !== this.generation || request !== this.request)
+      if (!this.isCurrent(generation, request, contextKey))
         return false;
-      this.loadError.set(false);
-      return true;
+      const unavailable = role === "stagiaire" && this.studentProgressStateSignal() === "unavailable";
+      this.loadError.set(unavailable);
+      return !unavailable;
     } catch {
-      if (generation === this.generation && request === this.request) {
+      if (this.isCurrent(generation, request, contextKey)) {
         // Retain confirmed dashboard values on temporary reporting failures.
         // The context-change effect performs the security reset separately.
         this.loadError.set(true);
+        if (role === "stagiaire") {
+          this.resetDataOnly();
+          this.studentProgressStateSignal.set("unavailable");
+        }
         this.notifications.error("home.api.loadFailed", "/accueil");
       }
       return false;
     } finally {
-      if (generation === this.generation && request === this.request)
+      if (this.isCurrent(generation, request, contextKey))
         this.loading.set(false);
     }
+  }
+
+  private isCurrent(generation: number, request: number, contextKey: string): boolean {
+    return generation === this.generation && request === this.request && contextKey === this.contextKey();
   }
 
   private async loadStaff(
     cohortApiId: string,
     generation: number,
     request: number,
+    contextKey: string,
   ): Promise<void> {
     // Avoid preloading routes forbidden to the current role. Permissions are
     // provided by the authenticated workspace; the API remains authoritative.
@@ -255,7 +289,7 @@ export class HomeDashboardApiStoreService {
           ? firstValueFrom(this.reporting.cohortDrivingObservations(cohortApiId, 12))
           : Promise.resolve([]),
       ]);
-    if (generation !== this.generation || request !== this.request) return;
+    if (!this.isCurrent(generation, request, contextKey)) return;
 
     if (learnerResult.status === "rejected")
       this.notifications.error("home.api.learnersFailed", "/accueil");
@@ -300,6 +334,7 @@ export class HomeDashboardApiStoreService {
     cohortApiId: string,
     generation: number,
     request: number,
+    contextKey: string,
   ): Promise<void> {
     const [summaryResult, sessionsResult] = await Promise.allSettled([
       firstValueFrom(this.reporting.myLearnerDashboard(cohortApiId)),
@@ -308,15 +343,16 @@ export class HomeDashboardApiStoreService {
         ? this.delivery.list(cohortApiId)
         : Promise.resolve([]),
     ]);
-    if (generation !== this.generation || request !== this.request) return;
+    if (!this.isCurrent(generation, request, contextKey)) return;
 
-    if (summaryResult.status === "rejected")
+    const summary = summaryResult.status === "fulfilled" && hasStudentSummary(summaryResult.value)
+      ? summaryResult.value : null;
+    const progressState = readStudentProgress(summary);
+    if (progressState === "unavailable")
       this.notifications.error("home.api.studentFailed", "/accueil");
     if (sessionsResult.status === "rejected")
       this.notifications.error("home.api.sessionsFailed", "/accueil");
 
-    const summary =
-      summaryResult.status === "fulfilled" ? summaryResult.value : null;
     const student = summary
       ? this.student(summary)
       : { ...EMPTY_STUDENT, skills: { ...EMPTY_STUDENT.skills } };
@@ -326,7 +362,8 @@ export class HomeDashboardApiStoreService {
         ? sessionsResult.value.map((row) => this.sessionRow(row))
         : [];
 
-    this.metricsAvailable.set(summaryResult.status === "fulfilled");
+    this.metricsAvailable.set(summary !== null);
+    this.studentProgressStateSignal.set(progressState);
     this.selfStudentSignal.set(student);
     this.studentsSignal.set(student.enrollmentId ? [student] : []);
     this.metricsSignal.set({
@@ -342,16 +379,19 @@ export class HomeDashboardApiStoreService {
       volumeDone: this.percent(student.completedHours, student.plannedHours),
       sheetCount: student.totalSheets,
     });
-    this.nextSessionsSignal.set(
-      this.studentNextSessions(sessions, student.enrollmentId),
-    );
+    this.nextSessionsSignal.set(student.enrollmentId
+      ? this.studentNextSessions(sessions, student.enrollmentId) : []);
 
-    if (!student.enrollmentId) return;
+    if (!student.enrollmentId) {
+      this.observationsSignal.set([]);
+      this.timelineSignal.set([]);
+      return;
+    }
     const [topicsResult, drivingResult] = await Promise.allSettled([
       firstValueFrom(this.profiles.topics(student.enrollmentId)),
       firstValueFrom(this.profiles.driving(student.enrollmentId)),
     ]);
-    if (generation !== this.generation || request !== this.request) return;
+    if (!this.isCurrent(generation, request, contextKey)) return;
 
     if (topicsResult.status === "rejected")
       this.notifications.error("home.api.timelineFailed", "/accueil");
@@ -752,10 +792,12 @@ export class HomeDashboardApiStoreService {
 
   private reset(): void {
     this.resetDataOnly();
+    this.loading.set(false);
     this.loadError.set(false);
   }
 
   private resetDataOnly(): void {
+    this.studentProgressStateSignal.set("notSelected");
     this.studentsSignal.set([]);
     this.metricsAvailable.set(false);
     this.metricsSignal.set({ ...EMPTY_METRICS });

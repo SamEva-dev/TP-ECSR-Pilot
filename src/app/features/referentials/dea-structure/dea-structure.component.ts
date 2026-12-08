@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output, comput
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { type DeaSection, type DeaStructureDocument, deaSectionProperty } from './dea-structure.models';
-import { DEA_LIMITS, DEA_ORDER, type DeaRow, rowsOf, newDeaRow, patchDeaRow, rowText, rowLabel, rowNumber, rowNumbers, rowModes, setDeaLabel, sumDeaHours, validateDeaDraft, isDeaComplete, expectedModuleCompetencies, hasExpectedModuleLinks, canApplyModuleLinks, applyModuleLinks } from './dea-structure-editor';
+import { DEA_LIMITS, DEA_ORDER, type DeaRow, rowsOf, newDeaRow, patchDeaRow, rowText, rowLabel, rowNumber, rowNumbers, rowModes, setDeaLabel, sumDeaHours, validateDeaDraft, publicationDistributionIssues, isDeaComplete, expectedModuleCompetencies, hasExpectedModuleLinks, canApplyModuleLinks, applyModuleLinks } from './dea-structure-editor';
 
 /** Structured draft editor. Parent loads and persists the actual version through the API. */
 @Component({
@@ -41,6 +41,7 @@ export class DeaStructureComponent {
   readonly canApplyLinks = computed(() => canApplyModuleLinks(this.draft()));
   readonly expectedModuleLinks = expectedModuleCompetencies;
   readonly complete = computed(() => isDeaComplete(this.displayed()));
+  readonly publicationIssues = computed(() => publicationDistributionIssues(this.displayed()));
   readonly errors = computed(() => this.editing() ? validateDeaDraft(this.draft()) : []);
   readonly text = rowText;
   readonly label = rowLabel;

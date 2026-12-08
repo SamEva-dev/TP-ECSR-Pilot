@@ -618,7 +618,7 @@
     <app-referential-version-drawer
       [open]="versionDrawerOpen() && canManageDea()"
       [referentials]="store.items()"
-      [defaultSourceId]="current.id"
+      [defaultSourceId]="current.apiId"
       (closed)="versionDrawerOpen.set(false)"
       (saved)="saveVersion($event)"
     />

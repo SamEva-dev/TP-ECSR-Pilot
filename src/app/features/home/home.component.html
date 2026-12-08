@@ -507,7 +507,7 @@
           <p class="text-[11px] uppercase text-[#637083]">
             {{ "home.student.kpi.progress" | t }}
           </p>
-          <p class="mt-2 text-[25px] font-extrabold">{{ sam.progress }} %</p>
+          <p class="mt-2 text-[25px] font-extrabold">{{ studentProgressState() === "ready" ? sam.progress + " %" : "—" }}</p>
           <span
             class="absolute right-4 top-4 grid size-[41px] place-items-center rounded-full bg-[#2a64a2] text-white"
             ><i class="ph ph-trend-up text-[20px]"></i
@@ -520,7 +520,7 @@
             {{ "home.student.kpi.hours" | t }}
           </p>
           <p class="mt-2 text-[25px] font-extrabold">
-            {{ sam.completedHours }} / {{ sam.plannedHours }} h
+            {{ metricsAvailable() ? sam.completedHours + " / " + sam.plannedHours + " h" : "—" }}
           </p>
           <span
             class="absolute right-4 top-4 grid size-[41px] place-items-center rounded-full bg-[#e4f2ff] text-[#2a64a2]"
@@ -534,7 +534,7 @@
             {{ "home.student.kpi.catchup" | t }}
           </p>
           <p class="mt-2 text-[25px] font-extrabold">
-            {{ sam.catchupHours }} h
+            {{ metricsAvailable() ? sam.catchupHours + " h" : "—" }}
           </p>
           <span
             class="absolute right-4 top-4 grid size-[41px] place-items-center rounded-full bg-[#fff0c9] text-[#6f5013]"
@@ -548,7 +548,7 @@
             {{ "home.student.kpi.validatedSheets" | t }}
           </p>
           <p class="mt-2 text-[25px] font-extrabold">
-            {{ sam.validatedSheets }} / {{ sam.totalSheets }}
+            {{ metricsAvailable() ? sam.validatedSheets + " / " + sam.totalSheets : "—" }}
           </p>
           <span
             class="absolute right-4 top-4 grid size-[41px] place-items-center rounded-full bg-[#d9f7df] text-[#22a84b]"
@@ -563,25 +563,35 @@
           <h2 class="text-[16px] font-bold">
             {{ "home.student.progress.title" | t }}
           </h2>
-          <app-progress-bar
-            class="mt-4 block"
-            [value]="sam.progress"
-            heightClass="h-[12px]"
-          />
-          @if ((sam.skills | keyvalue).length === 0) {
-            <p role="status" class="mt-4 text-[12px] text-[#64748b]">{{ "home.student.progress.noCompetencies" | t }}</p>
-          }
-          <div class="mt-4 grid gap-3 sm:grid-cols-2">
-            @for (e of sam.skills | keyvalue; track e.key) {
-              <div class="rounded-[17px] bg-[#f0f3f7] p-3.5">
-                <div class="flex justify-between text-[13px] font-bold">
-                  <span>{{ e.key }}</span
-                  ><span>{{ e.value }} %</span>
+          @if (studentProgressState() === "ready") {
+            <app-progress-bar
+              class="mt-4 block"
+              [value]="sam.progress"
+              heightClass="h-[12px]"
+            />
+            <div class="mt-4 grid gap-3 sm:grid-cols-2">
+              @for (e of sam.skills | keyvalue; track e.key) {
+                <div class="rounded-[17px] bg-[#f0f3f7] p-3.5">
+                  <div class="flex justify-between text-[13px] font-bold">
+                    <span>{{ e.key }}</span
+                    ><span>{{ e.value }} %</span>
+                  </div>
+                  <app-progress-bar class="mt-2 block" [value]="$any(e.value)" />
                 </div>
-                <app-progress-bar class="mt-2 block" [value]="$any(e.value)" />
-              </div>
+              }
+            </div>
+          } @else if (studentProgressState() === "empty") {
+            <p role="status" class="mt-4 text-[12px] text-[#64748b]">{{ "home.student.progress.noCompetencies" | t }}</p>
+          } @else if (studentProgressState() === "loading") {
+            <p role="status" class="mt-4 text-[12px] text-[#64748b]">{{ "home.student.progress.loading" | t }}</p>
+          } @else if (studentProgressState() === "notSelected") {
+            <p role="status" class="mt-4 text-[12px] text-[#64748b]">{{ "home.student.progress.noCohort" | t }}</p>
+          } @else {
+            <p role="status" class="mt-4 text-[12px] text-[#64748b]">{{ "home.student.progress.unavailable" | t }}</p>
+            @if (canRetryStudentProgress()) {
+              <button type="button" class="mt-3 rounded-[11px] border border-[#d9e0e9] px-3 py-2 text-[12px] font-semibold shadow-sm" (click)="retryStudentProgress()">{{ "home.student.progress.retry" | t }}</button>
             }
-          </div>
+          }
         </article>
         <article
           class="min-h-[377px] rounded-[17px] border border-[#dfe5ec] bg-white p-5"

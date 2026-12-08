@@ -1,6 +1,15 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const {isCurrentWorkspaceBinding: check}=require('../.sso-08g-tests/shared-workspace-binding.js');
+// Transpile the real source in memory: no pre-generated JS or hidden directory needed.
+const fs=require('node:fs');
+const path=require('node:path');
+const ts=require('typescript');
+const filename=path.join(__dirname,'../src/app/core/oidc/shared-workspace-binding.ts');
+const compiled=ts.transpileModule(fs.readFileSync(filename,'utf8'),{fileName:filename,reportDiagnostics:true,compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}});
+assert.deepEqual(compiled.diagnostics.filter(d=>d.category===ts.DiagnosticCategory.Error),[]);
+const loaded={exports:{}};
+new Function('exports','module',compiled.outputText)(loaded.exports,loaded);
+const {isCurrentWorkspaceBinding: check}=loaded.exports;
 const a=Object.freeze({status:'ready',workspaceId:'a'});
 const b=Object.freeze({status:'ready',workspaceId:'b'});
 const t='token-a';

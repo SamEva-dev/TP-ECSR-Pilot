@@ -3,7 +3,12 @@ import { Injectable, inject } from "@angular/core";
 import { firstValueFrom } from "rxjs";
 import { environment } from "../../environments/environment";
 import type { AccessPermissionKey } from "./access.models";
-import type { MembershipRole, MembershipScope, WorkspaceMembership } from "../models/workspace.models";
+import type { MembershipRole, WorkspaceMembership } from "../models/workspace.models";
+
+export interface OwnershipTransferStatus {
+  operationId: string; organizationId: string; previousOwnerUserId: string; newOwnerUserId: string;
+  state: "Reserved" | "IamCommitted" | "Completed" | "Cancelled";
+}
 
 export interface ProductPermission { key: AccessPermissionKey; enabled: boolean; }
 export interface ProductAccount {
@@ -14,10 +19,17 @@ export interface ProductAccount {
   status: "Active" | "Suspended" | "Invited";
   /** Canonical role for this PedagoraPilot application membership. */
   primaryRole?: string;
+  pendingRoleChange?: string | null;
+  accessLifecycleState?: "Active" | "Suspending" | "Suspended" | "Reactivating" | "Revoking" | "OwnershipTransferPending" | null;
   roles: string[];
   permissions: ProductPermission[];
   assignments: WorkspaceMembership[];
   isInvitation: boolean;
+  /** Requested cohort is invitation metadata, never a persisted assignment. */
+  invitationCohortId?: string | null;
+  invitationExpiresAtUtc?: string | null;
+  invitationNeedsReview?: boolean;
+  qaRecoveryAvailable?: boolean;
   /** Server-verified owner of the current organization. */
   isOrganizationOwner?: boolean;
 }
@@ -41,13 +53,15 @@ export interface InviteProductAccountRequest {
   birthDate?: string | null;
   enrolledOn?: string | null;
 }
-export interface AddScopeAssignmentRequest {
-  role: MembershipRole;
-  scope: MembershipScope;
-  siteId?: string | null;
-  programId?: string | null;
-  cohortId?: string | null;
-  examSessionId?: string | null;
+/** Product assignments are cohort enrollments or trainer assignments, not IAM scopes. */
+export interface AddBusinessAssignmentRequest {
+  role: "student" | "trainer" | "pedagogical_manager";
+  cohortId: string;
+}
+export interface QaInvitationRecoveryResult {
+  invitationId: string;
+  userId: string;
+  status: "Accepted";
 }
 
 @Injectable({ providedIn: "root" })
@@ -88,19 +102,34 @@ export class PedagoraAccessApiService {
   invite(request: InviteProductAccountRequest) { return this.http.post<ProductAccount>(`${this.url}/invite`, request); }
   revokeInvitation(invitationId: string) { return this.http.delete<void>(`${this.url}/invitations/${encodeURIComponent(invitationId)}`); }
   setRole(userId: string, role: MembershipRole) { return this.http.put<void>(`${this.url}/${encodeURIComponent(userId)}/roles`, { roles: [role] }); }
-  transferOwnership(newOwnerUserId: string) {
-    return this.http.post<{ ownerUserId: string; previousOwnerUserId: string }>(`${this.url}/ownership/transfer`, { newOwnerUserId });
+  /** Read-only B4a preflight. Never use this response as permission to execute a transfer. */
+  ownershipTransferPreflight(newOwnerUserId: string) {
+    return this.http.get<{
+      preflightPassed: boolean; transferEnabled: boolean; organizationId: string;
+      previousOwnerUserId: string; newOwnerUserId: string; expectedTargetRole: string;
+      previousOwnerNextRole: string; newOwnerNextRole: string;
+    }>(`${this.url}/ownership/transfer/preflight/${encodeURIComponent(newOwnerUserId)}`);
+  }
+  transferOwnership(newOwnerUserId: string, operationId: string, expectedTargetRole: string) {
+    return this.http.post<OwnershipTransferStatus>(`${this.url}/ownership/transfer`,
+      { newOwnerUserId, operationId, expectedTargetRole, confirmed: true }, { headers: { "Idempotency-Key": operationId } });
+  }
+  latestOwnershipTransfer() {
+    return this.http.get<OwnershipTransferStatus | null>(`${this.url}/ownership/transfer/latest`);
   }
   setActive(userId: string, active: boolean) { return this.http.put<void>(`${this.url}/${encodeURIComponent(userId)}/status`, { active }); }
   removalImpact(userId: string) {
-    return this.http.get<{ activeTutorAssignments: number; revokedTutorAssignments: number; requiresTutorReassignment: boolean; hasBlockingDependencies: boolean; ownedOrganizations: number; responsiblePrograms: number; managedCohorts: number; activeTrainerAssignments: number; upcomingTrainingSessions: number; openJuryAssignments: number; openLearnerEnrollments: number }>(
+    return this.http.get<{ activeTutorAssignments: number; revokedTutorAssignments: number; requiresTutorReassignment: boolean; hasBlockingDependencies: boolean; ownedOrganizations: number; responsiblePrograms: number; managedCohorts: number; activeTrainerAssignments: number; upcomingTrainingSessions: number; openJuryAssignments: number; openLearnerEnrollments: number; managedSites: number }>(
       `${this.url}/${encodeURIComponent(userId)}/removal-impact`);
   }
   revoke(userId: string) { return this.http.delete<void>(`${this.url}/${encodeURIComponent(userId)}`); }
   setPermission(userId: string, key: AccessPermissionKey, enabled: boolean) {
     return this.http.put<void>(`${this.url}/${encodeURIComponent(userId)}/permissions/${encodeURIComponent(key)}`, { key, enabled });
   }
-  addAssignment(userId: string, request: AddScopeAssignmentRequest) {
+  recoverQaInvitation(invitationId: string) {
+    return this.http.post<QaInvitationRecoveryResult>(`${this.url}/invitations/${encodeURIComponent(invitationId)}/qa-recover`, {});
+  }
+  addAssignment(userId: string, request: AddBusinessAssignmentRequest) {
     return this.http.post<WorkspaceMembership>(`${this.url}/${encodeURIComponent(userId)}/assignments`, request);
   }
   removeAssignment(userId: string, assignmentId: string) {

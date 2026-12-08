@@ -76,4 +76,12 @@ export interface AccessAccount {
   permissions: AccessPermission[];
   assignments: WorkspaceMembership[];
   isInvitation?: boolean;
+  /** Requested cohort is invitation metadata, never a persisted assignment. */
+  invitationCohortId?: string | null;
+  invitationExpiresAtUtc?: string | null;
+  invitationNeedsReview?: boolean;
+  qaRecoveryAvailable?: boolean;
+  isOrganizationOwner?: boolean;
+  pendingRoleChange?: string | null;
+  accessLifecycleState?: "Suspending" | "Suspended" | "Reactivating" | "Revoking" | "OwnershipTransferPending" | null;
 }

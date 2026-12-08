@@ -58,6 +58,13 @@ export class HomeComponent {
   readonly students = computed(() => this.dashboard.students());
   readonly metrics = computed(() => this.dashboard.metrics());
   readonly metricsAvailable = this.dashboard.metricsAvailable;
+  readonly studentProgressState = this.dashboard.studentProgressState;
+  readonly canRetryStudentProgress = computed(() =>
+    this.workspace.remoteWorkspaceLoaded() && !!this.workspace.cohort()?.apiId);
+
+  retryStudentProgress(): void {
+    if (this.canRetryStudentProgress()) void this.dashboard.reload();
+  }
   readonly studentsToWatch = computed(() =>
     [...this.students()]
       .sort((a, b) => b.catchupHours - a.catchupHours)

@@ -93,5 +93,11 @@ test('store resolves exact persisted version/program UUIDs even if an external k
   assert.ok(await store.createVersion(form));assert.equal(calls.length,1);assert.equal(calls[0].id,'correct-ref');assert.equal(calls[0].body.totalHours,120);assert.equal(calls[0].body.sourceVersionId,'target-version');assert.equal(calls[0].body.publish,false);assert.equal(await store.createVersion({...form,status:'active'}),null);assert.equal(calls.length,1);
   assert.equal(await store.createVersion({...form,programId:'program-key'}),null);
   assert.equal(await store.createVersion({...form,sourceReferentialId:'version-key'}),null);
-  assert.equal(calls.length,1);assert.equal(errors.length,2);
+  assert.equal(calls.length,1);
+  // Active cloning is rejected with a dedicated error; two invalid UUIDs also report errors.
+  assert.deepEqual(errors.map(args=>args[0]),[
+    "errors.REFERENTIAL_CLONE_DRAFT_REQUIRED",
+    "referentials.api.saveError",
+    "referentials.api.saveError",
+  ]);
 });

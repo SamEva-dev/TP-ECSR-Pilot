@@ -7,13 +7,16 @@ import { StudentApiStoreService } from "../../core/api-data/student-api-store.se
 import { TranslatePipe } from "../../core/i18n/translate.pipe";
 import { TranslateService } from "../../core/i18n/translate.service";
 import type { AccessAccount, AccessPermissionKey } from "../../core/access/access.models";
-import { PedagoraAccessApiService, type ProductAccount } from "../../core/access/pedagora-access-api.service";
+import { PedagoraAccessApiService, type ProductAccount, type OwnershipTransferStatus } from "../../core/access/pedagora-access-api.service";
 import { AccessPolicyService } from "../../core/access/access-policy.service";
 import { ApplicationNotificationService } from "../../core/notifications/application-notification.service";
 import { RealtimeService } from "../../core/realtime/realtime.service";
 import type { MembershipRole, WorkspaceMembership } from "../../core/models/workspace.models";
 import { WorkspaceContextService } from "../../core/workspace/workspace-context.service";
+import { SessionService } from "../../core/session/session.service";
 import { AccessAssignmentDrawerComponent } from "./access-assignment-drawer/access-assignment-drawer.component";
+import { assignmentBlockReason, assignmentErrorKey, isBusinessAssignmentRole, isAssignmentConfirmed, matchesBusinessAssignment,
+  normalizedEmail, resolveAssignmentAccount, type AssignmentDrawerTarget, type ExpectedBusinessAssignment } from "./assignment-policy";
 
 @Component({
   selector: "app-access",
@@ -29,6 +32,7 @@ export class AccessComponent {
   private readonly notifications = inject(ApplicationNotificationService);
   private readonly accessPolicy = inject(AccessPolicyService);
   private readonly realtime = inject(RealtimeService);
+  private readonly session = inject(SessionService);
   readonly programStore = inject(ProgramApiStoreService);
   readonly workspace = inject(WorkspaceContextService);
 
@@ -39,7 +43,24 @@ export class AccessComponent {
   readonly roleFilter = signal<"all" | MembershipRole>("all");
   readonly selectedId = signal("");
   readonly assignmentDrawerOpen = signal(false);
+  private readonly assignmentDrawerTarget = signal<AssignmentDrawerTarget | null>(null);
+  private readonly assignmentSnapshot = signal<AccessAccount | null>(null);
+  readonly assignmentBusy = signal(false);
+  readonly assignmentNeedsRefresh = signal(false);
+  readonly assignmentFeedback = signal("");
+  private readonly uncertainAssignmentTargets = new Set<string>();
+  private readonly accountListContext = signal("");
+  readonly assignmentDrawerAccount = computed(() => {
+    const target = this.assignmentDrawerTarget();
+    return target && target.context === this.ownershipContext() ? this.assignmentSnapshot() : null;
+  });
   private loadSequence = 0;
+  private readonly ownershipListContext = signal("");
+  private readonly ownershipPreview = signal<{ key: string; state: "checking" | "passed" | "review" | "unavailable";
+    transferEnabled?: boolean; targetRole?: string } | null>(null);
+  readonly ownershipOperation = signal<{ context: string; operationId: string; state: "submitting" | "uncertain" | OwnershipTransferStatus["state"] } | null>(null);
+  private ownershipOperationSequence = 0;
+  private ownershipPreviewSequence = 0;
 
   inviteFirstName = "";
   inviteLastName = "";
@@ -85,13 +106,24 @@ export class AccessComponent {
     void this.realtime.start().catch(() => undefined);
 
     effect(() => {
-      const organizationApiId = this.workspace.organization()?.apiId ?? "";
-      if (!organizationApiId) {
-        this.accounts.set([]);
-        this.selectedId.set("");
-        return;
-      }
-      untracked(() => void this.reload());
+      const context = this.ownershipContext(); // Bind list and drawer to both tenant and actor.
+      untracked(() => {
+        if (context !== this.accountListContext()) {
+          this.accounts.set([]);
+          this.selectedId.set("");
+          this.accountListContext.set("");
+          this.closeAssignments();
+        }
+        if (!context) {
+          this.loadSequence++;
+          this.ownershipListContext.set("");
+          this.ownershipPreview.set(null);
+          this.ownershipOperationSequence++;
+          this.ownershipOperation.set(null);
+          return;
+        }
+        void this.reload();
+      });
     });
 
     effect(() => {
@@ -99,7 +131,9 @@ export class AccessComponent {
       if (!event) return;
       if (event.typeKey === "pedagora.access.invitation.created.v1"
         || event.typeKey === "pedagora.access.invitation.accepted.v1"
-        || event.typeKey.startsWith("pedagora.access.member.")) {
+        || event.typeKey.startsWith("pedagora.access.member.")
+        || event.typeKey.startsWith("pedagora.training.enrollment.")
+        || event.typeKey === "pedagora.organization.ownership-transferred.v1") {
         untracked(() => void this.reload(false));
       }
     });
@@ -126,7 +160,9 @@ export class AccessComponent {
   }
 
   toggleAccessLabelKey(account: AccessAccount): string {
-    return account.access === "active" ? "access.accounts.suspend" : "access.accounts.activate";
+    if (account.isInvitation || account.access === "invited") return "access.assignments.awaitingAcceptance";
+    return account.accessLifecycleState === "Suspending" ? "access.accounts.suspend" :
+      account.access === "active" ? "access.accounts.suspend" : "access.accounts.activate";
   }
 
   responsiblePrograms(account: AccessAccount) {
@@ -165,7 +201,138 @@ export class AccessComponent {
       .filter((part) => !!part).join(" · ");
   }
 
-  select(account: AccessAccount): void { this.selectedId.set(account.id); }
+  select(account: AccessAccount): void {
+    if (account.id !== this.selectedId()) {
+      this.ownershipPreviewSequence++;
+      this.ownershipPreview.set(null);
+    }
+    this.selectedId.set(account.id);
+  }
+
+  private ownershipContext(): string {
+    const user = this.session.session();
+    const org = this.workspace.organization()?.apiId?.toLowerCase();
+    const actor = user?.userId?.toLowerCase();
+    return org && actor && user?.organizationId?.toLowerCase() === org ? `${org}:${actor}` : "";
+  }
+
+  canPreviewOwnership(account: AccessAccount): boolean {
+    const context = this.ownershipContext();
+    const actor = this.session.session()?.userId?.toLowerCase();
+    return !!context && context === this.ownershipListContext() && !!actor && !!account.id &&
+      this.accessPolicy.can("access.manage") && this.accessPolicy.can("access.privileged.manage") &&
+      this.accessPolicy.can("organization.ownership.transfer") &&
+      this.accounts().some(row => row.id.toLowerCase() === actor && row.isOrganizationOwner === true &&
+        row.access === "active" && !row.isInvitation && !row.pendingRoleChange && !row.accessLifecycleState) &&
+      account.id.toLowerCase() !== actor && !account.isInvitation && !account.isOrganizationOwner &&
+      account.access === "active" && !account.pendingRoleChange && !account.accessLifecycleState &&
+      ["organization_direction", "trainer", "pedagogical_manager", "student", "jury", "secretariat", "read_only"].includes(account.role);
+  }
+
+  private ownershipKey(account: AccessAccount): string {
+    return `${this.ownershipContext()}:${account.id.toLowerCase()}:${this.loadSequence}`;
+  }
+
+  ownershipPreviewState(account: AccessAccount): "checking" | "passed" | "review" | "unavailable" | null {
+    const preview = this.ownershipPreview();
+    return preview && this.canPreviewOwnership(account) && preview.key === this.ownershipKey(account) ? preview.state : null;
+  }
+
+  // Read-only preparation. A bound preview does not authorize the POST; the server repeats its checks.
+  async previewOwnershipTransfer(account: AccessAccount): Promise<void> {
+    if (!this.canPreviewOwnership(account) || this.ownershipPreviewState(account) === "checking") return;
+    const key = this.ownershipKey(account);
+    const sequence = ++this.ownershipPreviewSequence;
+    const [organizationId, actorId] = this.ownershipContext().split(":");
+    const stillCurrent = () => sequence === this.ownershipPreviewSequence && key === this.ownershipKey(account) &&
+      this.selectedAccount()?.id === account.id && this.canPreviewOwnership(account);
+    this.ownershipPreview.set({ key, state: "checking" });
+    try {
+      const result = await firstValueFrom(this.api.ownershipTransferPreflight(account.id));
+      if (!stillCurrent()) return;
+      const bound = result?.preflightPassed === true && typeof result.transferEnabled === "boolean" &&
+        typeof result.expectedTargetRole === "string" && !!result.expectedTargetRole &&
+        result.organizationId?.toLowerCase() === organizationId && result.previousOwnerUserId?.toLowerCase() === actorId &&
+        result.newOwnerUserId?.toLowerCase() === account.id.toLowerCase() &&
+        result.previousOwnerNextRole === "PedagoraPilot.OrganizationDirection" &&
+        result.newOwnerNextRole === "PedagoraPilot.OrganizationAdministrator";
+      this.ownershipPreview.set({ key, state: bound ? "passed" : "review",
+        transferEnabled: bound && result.transferEnabled === true, targetRole: bound ? result.expectedTargetRole : undefined });
+    } catch (error: unknown) {
+      if (!stillCurrent()) return;
+      const status = (error as { status?: number })?.status;
+      this.ownershipPreview.set({ key, state: status === 403 || status === 404 || status === 409 ? "review" : "unavailable" });
+    }
+  }
+  ownershipTransferEnabled(account: AccessAccount): boolean {
+    const preview = this.ownershipPreview();
+    return this.ownershipPreviewState(account) === "passed" && preview?.transferEnabled === true && !!preview.targetRole;
+  }
+
+  visibleOwnershipOperation() {
+    const operation = this.ownershipOperation();
+    return operation?.context === this.ownershipContext() ? operation : null;
+  }
+
+  canSubmitOwnership(account: AccessAccount): boolean {
+    const operation = this.visibleOwnershipOperation();
+    return this.ownershipTransferEnabled(account) && (!operation || operation.state === "Completed" || operation.state === "Cancelled");
+  }
+
+  private isBoundOwnershipStatus(result: OwnershipTransferStatus | null, context: string, operationId?: string): result is OwnershipTransferStatus {
+    const [org, actor] = context.split(":");
+    return !!result && !!result.operationId && (!operationId || result.operationId.toLowerCase() === operationId.toLowerCase()) &&
+      result.organizationId?.toLowerCase() === org &&
+      (result.previousOwnerUserId?.toLowerCase() === actor || result.newOwnerUserId?.toLowerCase() === actor) &&
+      ["Reserved", "IamCommitted", "Completed", "Cancelled"].includes(result.state);
+  }
+
+  async confirmOwnershipTransfer(account: AccessAccount): Promise<void> {
+    if (!this.canSubmitOwnership(account) || this.selectedAccount()?.id !== account.id) return;
+    const preview = this.ownershipPreview();
+    if (!preview?.targetRole) return;
+    if (typeof globalThis.crypto?.randomUUID !== "function") {
+      this.notifications.error("access.ownership.unavailable", "/acces");
+      return;
+    }
+    const context = this.ownershipContext();
+    const key = this.ownershipKey(account);
+    if (!window.confirm(this.translate.instant("access.ownership.confirm", { name: `${account.firstName} ${account.lastName}`.trim() }))) return;
+    if (context !== this.ownershipContext() || key !== this.ownershipKey(account) || !this.canSubmitOwnership(account)) return;
+    const sequence = ++this.ownershipOperationSequence;
+    const operationId = globalThis.crypto.randomUUID();
+    this.ownershipOperation.set({ context, operationId, state: "submitting" });
+    try {
+      const result = await firstValueFrom(this.api.transferOwnership(account.id, operationId, preview.targetRole));
+      if (sequence !== this.ownershipOperationSequence || context !== this.ownershipContext()) return;
+      if (this.isBoundOwnershipStatus(result, context, operationId) &&
+          result.newOwnerUserId.toLowerCase() === account.id.toLowerCase()) {
+        this.ownershipOperation.set({ context, operationId, state: result.state });
+      } else {
+        this.ownershipOperation.set({ context, operationId, state: "uncertain" });
+      }
+    } catch {
+      if (sequence === this.ownershipOperationSequence && context === this.ownershipContext())
+        this.ownershipOperation.set({ context, operationId, state: "uncertain" });
+    }
+    // No auto retry, no new operation ID and no success notification on an ambiguous response.
+    if (sequence === this.ownershipOperationSequence && context === this.ownershipContext()) void this.refreshOwnershipOperation();
+  }
+
+  async refreshOwnershipOperation(): Promise<void> {
+    const context = this.ownershipContext();
+    if (!context || this.visibleOwnershipOperation()?.state === "submitting") return;
+    const sequence = ++this.ownershipOperationSequence;
+    try {
+      const result = await firstValueFrom(this.api.latestOwnershipTransfer());
+      if (sequence !== this.ownershipOperationSequence || context !== this.ownershipContext()) return;
+      const current = this.visibleOwnershipOperation();
+      // A 204 or an older operation cannot resolve a locally uncertain POST.
+      if (!this.isBoundOwnershipStatus(result, context, current && current.state !== "Completed" && current.state !== "Cancelled" ? current.operationId : undefined)) return;
+      this.ownershipOperation.set({ context, operationId: result.operationId, state: result.state });
+    } catch { /* A reserved or revoked participant may be temporarily denied; do not infer a failure. */ }
+  }
+
   setSearch(value: string): void { this.search.set(value ?? ""); }
   setRoleFilter(value: string): void { this.roleFilter.set((value || "all") as "all" | MembershipRole); }
 
@@ -186,7 +353,8 @@ export class AccessComponent {
   }
 
   canManageAccount(account: AccessAccount): boolean {
-    return account.role !== "organization_admin" || this.accessPolicy.can("access.privileged.manage");
+    return account.accessLifecycleState !== "OwnershipTransferPending" &&
+      (account.role !== "organization_admin" || this.accessPolicy.can("access.privileged.manage"));
   }
 
   async changeRole(account: AccessAccount, role: string): Promise<void> {
@@ -197,16 +365,17 @@ export class AccessComponent {
     try {
       await firstValueFrom(this.api.setRole(account.id, nextRole));
       await this.reload(false);
-    } catch { this.notifications.error("access.api.roleError", "/acces"); }
+    } catch (error: unknown) { this.notifyIdentityWriteError(error, "access.api.roleError"); }
   }
 
   async toggleAccess(account: AccessAccount): Promise<void> {
     if (!this.canManageAccount(account)) return;
     if (account.isInvitation) { this.notifications.error("access.api.pendingActionError", "/acces"); return; }
     try {
-      await firstValueFrom(this.api.setActive(account.id, account.access !== "active"));
+      if (account.accessLifecycleState === "Revoking") { this.notifications.error("access.api.lifecyclePending", "/acces"); return; }
+      await firstValueFrom(this.api.setActive(account.id, account.accessLifecycleState !== "Suspending" && account.access !== "active"));
       await this.reload(false);
-    } catch { this.notifications.error("access.api.updateError", "/acces"); }
+    } catch (error: unknown) { this.notifyIdentityWriteError(error, "access.api.updateError"); }
   }
 
   async deleteAccount(account: AccessAccount): Promise<void> {
@@ -227,6 +396,7 @@ export class AccessComponent {
             ['access.api.impactJury', impact.openJuryAssignments],
             ['access.api.impactEnrollment', impact.openLearnerEnrollments],
             ['access.api.impactTutor', impact.activeTutorAssignments],
+            ['access.api.impactSites', impact.managedSites],
           ] as const;
           const summary = detail.filter(([, count]) => count > 0)
             .map(([key, count]) => `${this.translate.instant(key)}: ${count}`).join('\n');
@@ -237,7 +407,7 @@ export class AccessComponent {
         await firstValueFrom(this.api.revoke(account.id));
       }
       await this.reload(false);
-    } catch { this.notifications.error("access.api.deleteError", "/acces"); }
+    } catch (error: unknown) { this.notifyIdentityWriteError(error, "access.api.deleteError"); }
   }
 
   async togglePermission(permission: AccessPermissionKey): Promise<void> {
@@ -248,83 +418,175 @@ export class AccessComponent {
     try {
       await firstValueFrom(this.api.setPermission(selected.id, permission, !current));
       await this.reload(false);
-    } catch { this.notifications.error("access.api.permissionError", "/acces"); }
+    } catch (error: unknown) { this.notifyIdentityWriteError(error, "access.api.permissionError"); }
   }
 
   openAssignments(account: AccessAccount): void {
-    if (!this.canManageAccount(account)) return;
+    const context = this.ownershipContext();
+    if (!context || this.accountListContext() !== context || !this.accessPolicy.can("access.manage") ||
+        !this.canManageAccount(account) || this.assignmentBusy() || !this.accounts().some(row => row.id === account.id)) return;
     this.selectedId.set(account.id);
+    const target: AssignmentDrawerTarget = { context, id: account.id, email: normalizedEmail(account.email),
+      wasInvitation: account.isInvitation === true || account.access === "invited" };
+    if (!target.email) return;
+    this.assignmentDrawerTarget.set(target);
+    this.assignmentSnapshot.set(account);
+    this.assignmentFeedback.set("");
+    this.assignmentNeedsRefresh.set(this.uncertainAssignmentTargets.has(this.assignmentRefreshKey(target)));
     this.assignmentDrawerOpen.set(true);
   }
 
-  async addAssignment(assignment: WorkspaceMembership): Promise<void> {
-    const selected = this.selectedAccount();
-    if (!selected || !this.canManageAccount(selected)) return;
-    if (selected.isInvitation) { this.notifications.error("access.api.pendingActionError", "/acces"); return; }
-    const org = this.workspace.organizations().find((x) => x.id === assignment.organizationId || x.apiId === assignment.organizationId);
-    let site = this.workspace.sites().find((x) => x.id === assignment.siteId || x.apiId === assignment.siteId) ?? null;
-    let program: any = null;
-    let cohort: any = null;
+  closeAssignments(): void {
+    this.assignmentDrawerOpen.set(false);
+    this.assignmentDrawerTarget.set(null);
+    this.assignmentSnapshot.set(null);
+    this.assignmentFeedback.set("");
+    this.assignmentNeedsRefresh.set(false);
+  }
 
-    // For cohort/exam scopes, the cohort is the authoritative business target.
-    // Derive its owning site + program from the workspace snapshot so we never send
-    // a stale SiteId/ProgramId combination to AuthGate/Pedagora scope validation.
-    if (assignment.cohortId) {
-      for (const candidateSite of this.workspace.sites()) {
-        const candidateCohort = this.workspace.siteCohorts(candidateSite.id)
-          .find((x) => x.id === assignment.cohortId || x.apiId === assignment.cohortId);
-        if (!candidateCohort) continue;
-        cohort = candidateCohort;
-        site = candidateSite;
-        program = this.workspace.sitePrograms(candidateSite.id)
-          .find((x) => x.id === candidateCohort.programId || x.apiId === candidateCohort.programId) ?? null;
-        break;
-      }
-    }
+  canWriteDrawerAccount(account: AccessAccount): boolean {
+    const target = this.assignmentDrawerTarget();
+    return !!target && this.isCurrentDrawer(target) && this.accountListContext() === target.context &&
+      this.assignmentSnapshot()?.id === account.id && this.accessPolicy.can("access.manage") && this.canManageAccount(account);
+  }
 
-    if (!program && assignment.programId && site) {
-      program = this.workspace.sitePrograms(site.id)
-        .find((x) => x.id === assignment.programId || x.apiId === assignment.programId) ?? null;
-    }
-    if (!program && assignment.programId) {
-      for (const candidateSite of this.workspace.sites()) {
-        program = this.workspace.sitePrograms(candidateSite.id)
-          .find((x) => x.id === assignment.programId || x.apiId === assignment.programId) ?? null;
-        if (program) {
-          site ??= candidateSite;
-          break;
-        }
-      }
-    }
+  private isCurrentDrawer(target: AssignmentDrawerTarget): boolean {
+    return this.assignmentDrawerOpen() && this.assignmentDrawerTarget() === target && target.context === this.ownershipContext();
+  }
 
-    const requiresSite = ["site", "program", "cohort", "exam"].includes(assignment.scope);
-    const requiresProgram = ["program", "cohort", "exam"].includes(assignment.scope);
-    const requiresCohort = ["cohort", "exam"].includes(assignment.scope);
-    if (!org?.apiId || (requiresSite && !site?.apiId) || (requiresProgram && !program?.apiId) || (requiresCohort && !cohort?.apiId)) {
-      this.notifications.error("access.api.assignmentError", "/acces");
-      return;
-    }
+  private assignmentRefreshKey(target: AssignmentDrawerTarget): string { return `${target.context}:${target.email}`; }
 
+  private markAssignmentRefresh(target: AssignmentDrawerTarget, required: boolean): void {
+    const key = this.assignmentRefreshKey(target);
+    if (required) this.uncertainAssignmentTargets.add(key);
+    else this.uncertainAssignmentTargets.delete(key);
+    if (this.isCurrentDrawer(target)) this.assignmentNeedsRefresh.set(required);
+  }
+
+  private async readAssignmentAccount(target: AssignmentDrawerTarget): Promise<AccessAccount | null> {
+    if (!this.isCurrentDrawer(target)) return null;
+    // Read the exact identity, even when acceptance changes the ID or the first page no longer contains it.
+    const page = await firstValueFrom(this.api.list(1, target.email, 100));
+    if (!this.isCurrentDrawer(target)) return null;
+    const matching = (page?.items ?? []).map(item => this.mapAccount(item)).filter(row => normalizedEmail(row.email) === target.email);
+    const account = resolveAssignmentAccount(target, matching);
+    ++this.loadSequence; // Prevent a list request started before the mutation from overwriting this verified result.
+    this.accounts.set([...this.accounts().filter(row => normalizedEmail(row.email) !== target.email), ...matching]);
+    if (account) {
+      this.assignmentSnapshot.set(account);
+      this.selectedId.set(account.id);
+    }
+    if (this.ownershipListContext() !== target.context) void this.reload(false);
+    return account;
+  }
+
+  async refreshAssignments(): Promise<void> {
+    const target = this.assignmentDrawerTarget();
+    if (!target || !this.isCurrentDrawer(target) || this.assignmentBusy()) return;
+    this.assignmentBusy.set(true);
     try {
-      await firstValueFrom(this.api.addAssignment(selected.id, {
-        role: assignment.role,
-        scope: assignment.scope,
-        siteId: site?.apiId ?? null,
-        programId: program?.apiId ?? null,
-        cohortId: cohort?.apiId ?? null,
-        examSessionId: assignment.examSessionId?.trim() || null,
-      }));
-      await this.reload(false);
-    } catch { this.notifications.error("access.api.assignmentError", "/acces"); }
+      const account = await this.readAssignmentAccount(target);
+      if (!this.isCurrentDrawer(target)) return;
+      this.markAssignmentRefresh(target, !account);
+      this.assignmentFeedback.set(!account ? "access.assignments.accountUnavailable" :
+        account.isInvitation || account.access === "invited" ? "access.assignments.stillPending" : "access.assignments.refreshed");
+    } catch {
+      if (this.isCurrentDrawer(target)) {
+        this.markAssignmentRefresh(target, true);
+        this.assignmentFeedback.set("access.assignments.refreshFailed");
+      }
+    } finally { this.assignmentBusy.set(false); }
+  }
+
+  async addAssignment(assignment: WorkspaceMembership): Promise<void> {
+    const target = this.assignmentDrawerTarget();
+    const selected = this.assignmentDrawerAccount();
+    if (!target || !selected || !this.canWriteDrawerAccount(selected) || this.assignmentBusy() || this.assignmentNeedsRefresh()) return;
+    const blocked = assignmentBlockReason(selected);
+    if (blocked) { this.assignmentFeedback.set(blocked); return; }
+    if (assignment.userId !== selected.id || assignment.role !== selected.role || assignment.scope !== "cohort" || !isBusinessAssignmentRole(assignment.role)) {
+      this.assignmentFeedback.set("access.assignments.invalidSelection"); return;
+    }
+    const org = this.workspace.organization();
+    const site = this.workspace.sites().find(x => x.id === assignment.siteId || x.apiId === assignment.siteId);
+    const program = site && this.workspace.sitePrograms(site.id).find(x => x.id === assignment.programId || x.apiId === assignment.programId);
+    const cohort = site && this.workspace.siteCohorts(site.id).find(x => (x.id === assignment.cohortId || x.apiId === assignment.cohortId) &&
+      (x.programId === program?.id || x.programId === program?.apiId));
+    if (!org?.apiId || (org.id !== assignment.organizationId && org.apiId !== assignment.organizationId) ||
+        !site?.apiId || !program?.apiId || !cohort?.apiId || cohort.status === "completed" || cohort.status === "cancelled") {
+      this.assignmentFeedback.set("access.assignments.invalidSelection"); return;
+    }
+    const expected: ExpectedBusinessAssignment = { userId: selected.id, organizationId: org.apiId, siteId: site.apiId,
+      programId: program.apiId, cohortId: cohort.apiId, role: assignment.role };
+    if (selected.assignments.some(row => matchesBusinessAssignment(row, expected))) {
+      this.assignmentFeedback.set("access.assignments.alreadyAssigned"); return;
+    }
+    this.assignmentBusy.set(true);
+    this.markAssignmentRefresh(target, true);
+    this.assignmentFeedback.set("");
+    try {
+      const receipt = await firstValueFrom(this.api.addAssignment(selected.id, { role: assignment.role, cohortId: cohort.apiId }));
+      if (!this.isCurrentDrawer(target)) return;
+      const persisted = await this.readAssignmentAccount(target);
+      if (!this.isCurrentDrawer(target)) return;
+      const confirmed = !!persisted && persisted.id === selected.id && !assignmentBlockReason(persisted) &&
+        isAssignmentConfirmed(receipt, persisted.assignments, expected);
+      this.markAssignmentRefresh(target, !confirmed);
+      this.assignmentFeedback.set(confirmed ? "access.assignments.saved" : "access.assignments.unconfirmed");
+      if (confirmed && assignment.role === "student") void this.studentStore.reload();
+    } catch (error: unknown) {
+      if (this.isCurrentDrawer(target)) this.assignmentFeedback.set(assignmentErrorKey(error));
+    } finally { this.assignmentBusy.set(false); }
   }
 
   async removeAssignment(assignmentId: string): Promise<void> {
-    const selected = this.selectedAccount();
-    if (!selected || selected.isInvitation || !this.canManageAccount(selected)) return;
+    const target = this.assignmentDrawerTarget();
+    const selected = this.assignmentDrawerAccount();
+    if (!target || !selected || !this.canWriteDrawerAccount(selected) || assignmentBlockReason(selected) ||
+        this.assignmentBusy() || this.assignmentNeedsRefresh() || !selected.assignments.some(row => row.id === assignmentId)) return;
+    this.assignmentBusy.set(true);
+    this.markAssignmentRefresh(target, true);
+    this.assignmentFeedback.set("");
     try {
       await firstValueFrom(this.api.removeAssignment(selected.id, assignmentId));
-      await this.reload(false);
-    } catch { this.notifications.error("access.api.assignmentError", "/acces"); }
+      if (!this.isCurrentDrawer(target)) return;
+      const persisted = await this.readAssignmentAccount(target);
+      if (!this.isCurrentDrawer(target)) return;
+      const confirmed = !!persisted && persisted.id === selected.id && !assignmentBlockReason(persisted) &&
+        !persisted.assignments.some(row => row.id === assignmentId);
+      this.markAssignmentRefresh(target, !confirmed);
+      this.assignmentFeedback.set(confirmed ? "access.assignments.removed" : "access.assignments.unconfirmed");
+      if (confirmed && selected.role === "student") void this.studentStore.reload();
+    } catch (error: unknown) {
+      if (this.isCurrentDrawer(target)) this.assignmentFeedback.set(assignmentErrorKey(error));
+    } finally { this.assignmentBusy.set(false); }
+  }
+
+  async recoverQaInvitation(): Promise<void> {
+    const target = this.assignmentDrawerTarget();
+    const selected = this.assignmentDrawerAccount();
+    if (!target || !selected || !this.canWriteDrawerAccount(selected) || !selected.isInvitation || !selected.qaRecoveryAvailable ||
+        this.assignmentBusy() || this.assignmentNeedsRefresh() || !selected.invitationCohortId) return;
+    if (!window.confirm(this.translate.instant("access.assignments.qaRecoveryConfirm"))) return;
+    this.assignmentBusy.set(true);
+    this.markAssignmentRefresh(target, true);
+    this.assignmentFeedback.set("");
+    try {
+      const receipt = await firstValueFrom(this.api.recoverQaInvitation(selected.id));
+      if (!this.isCurrentDrawer(target)) return;
+      const persisted = await this.readAssignmentAccount(target);
+      if (!this.isCurrentDrawer(target)) return;
+      const confirmed = receipt?.status === "Accepted" && receipt.invitationId === selected.id && !!receipt.userId &&
+        !!persisted && persisted.id === receipt.userId && !assignmentBlockReason(persisted) && persisted.role === "student" &&
+        persisted.assignments.some(row => row.active && row.role === "student" && row.scope === "cohort" &&
+          row.userId === receipt.userId && row.organizationId === this.workspace.organization()?.apiId &&
+          row.cohortId === selected.invitationCohortId);
+      this.markAssignmentRefresh(target, !confirmed);
+      this.assignmentFeedback.set(confirmed ? "access.assignments.recoveryAccepted" : "access.assignments.unconfirmed");
+      if (confirmed) void this.studentStore.reload();
+    } catch (error: unknown) {
+      if (this.isCurrentDrawer(target)) this.assignmentFeedback.set(assignmentErrorKey(error));
+    } finally { this.assignmentBusy.set(false); }
   }
 
   async invite(): Promise<void> {
@@ -378,17 +640,51 @@ export class AccessComponent {
     finally { this.invitationPending.set(false); }
   }
 
+  private notifyIdentityWriteError(error: unknown, fallback: string): void {
+    const response = error as { error?: { code?: string; error?: string } };
+    const code = response?.error?.code ?? response?.error?.error;
+    const key = code === "AUTHGATE_ACCESS_WRITE_STANDARD_REQUIRED" ? "access.api.standardIdentityWriteRequired"
+      : code === "ACCESS_ROLE_TRANSITION_REVIEW" ? "access.api.roleTransitionReview"
+      : code === "ACCESS_ROLE_TRANSITION_PENDING" ? "access.api.roleTransitionPending"
+      : code === "ACCESS_ROLE_TRANSITION_CONFLICT" ? "access.api.roleTransitionConflict"
+      : code === "ACCESS_LIFECYCLE_REVIEW" ? "access.api.lifecycleReview"
+      : code === "ACCESS_LIFECYCLE_PENDING" ? "access.api.lifecyclePending"
+       : code === "ACCESS_LIFECYCLE_DEPENDENCIES" ? "access.api.lifecycleDependencies"
+      : code === "ACCESS_PERMISSION_REVIEW" ? "access.api.permissionReview"
+      : code === "ACCESS_PERMISSION_CHANGED" ? "access.api.permissionChanged"
+      : code === "AUTHGATE_UPSTREAM_UNAVAILABLE" ? "access.api.permissionServiceUnavailable" : fallback;
+    this.notifications.error(key, "/acces");
+    if (code === "ACCESS_ROLE_TRANSITION_PENDING" || code === "ACCESS_LIFECYCLE_PENDING" || code === "ACCESS_PERMISSION_CHANGED") void this.reload(false);
+  }
+
   private async reload(notify = true): Promise<void> {
     const sequence = ++this.loadSequence;
+    const ownershipContext = this.ownershipContext();
+    this.ownershipListContext.set("");
+    this.ownershipPreviewSequence++;
+    this.ownershipPreview.set(null);
     try {
       const page = await firstValueFrom(this.api.list(1, "", 100));
-      if (sequence !== this.loadSequence) return;
+      if (sequence !== this.loadSequence || !ownershipContext || ownershipContext !== this.ownershipContext()) return;
       const accounts = (page?.items ?? []).map((item) => this.mapAccount(item));
       this.accounts.set(accounts);
+      this.accountListContext.set(ownershipContext);
+      const target = this.assignmentDrawerTarget();
+      if (target && this.isCurrentDrawer(target)) {
+        const account = resolveAssignmentAccount(target, accounts);
+        if (account) this.assignmentSnapshot.set(account);
+        else this.markAssignmentRefresh(target, true);
+      }
+      if (ownershipContext === this.ownershipContext()) {
+        this.ownershipListContext.set(ownershipContext);
+        void this.refreshOwnershipOperation();
+      }
       if (!accounts.some((x) => x.id === this.selectedId())) this.selectedId.set(accounts[0]?.id ?? "");
     } catch {
-      if (sequence !== this.loadSequence) return;
-      this.accounts.set([]); this.selectedId.set("");
+      if (sequence !== this.loadSequence || ownershipContext !== this.ownershipContext()) return;
+      this.accounts.set([]); this.selectedId.set(""); this.accountListContext.set("");
+      const target = this.assignmentDrawerTarget();
+      if (target && this.isCurrentDrawer(target)) this.markAssignmentRefresh(target, true);
       if (notify) this.notifications.error("access.api.loadError", "/acces");
     }
   }
@@ -406,7 +702,10 @@ export class AccessComponent {
         organizationId: x?.organizationId ?? "", siteId: x?.siteId ?? "", programId: x?.programId ?? "",
         cohortId: x?.cohortId ?? "", examSessionId: x?.examSessionId ?? "", active: x?.active ?? false,
       })),
-      isInvitation: !!item?.isInvitation,
+      isInvitation: !!item?.isInvitation, accessLifecycleState: item?.accessLifecycleState === "Active" ? null : item?.accessLifecycleState,
+      invitationCohortId: item?.invitationCohortId, invitationExpiresAtUtc: item?.invitationExpiresAtUtc,
+      invitationNeedsReview: item?.invitationNeedsReview === true, qaRecoveryAvailable: item?.qaRecoveryAvailable === true,
+      isOrganizationOwner: item?.isOrganizationOwner === true, pendingRoleChange: item?.pendingRoleChange,
     };
   }
 

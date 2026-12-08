@@ -35,6 +35,11 @@
       {{ (complete() ? 'deaEditor.complete' : 'deaEditor.incomplete') | t }}
       <p class="mt-1 text-xs text-slate-600">{{ 'deaEditor.reviewNote' | t }}</p>
       <p class="mt-1 text-sm">{{ 'deaEditor.moduleLinksProgress' | t }} : {{ linkedModuleCount() }}/10</p>
+      @if (isDraft) {
+        @for (issue of publicationIssues(); track issue) {
+          <p class="mt-1 text-sm text-amber-800">{{ issue | t }}</p>
+        }
+      }
     </div>
     <div class="mt-4 flex flex-wrap items-center justify-between gap-2">
       <nav class="flex flex-wrap gap-2" [attr.aria-label]="'qa41b4.sections' | t">

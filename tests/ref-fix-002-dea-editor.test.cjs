@@ -15,19 +15,19 @@ const empty = () => ({blocks:[],competencies:[],modules:[],stages:[],assessmentB
 function full() {
   const d = empty();
   d.competencies = Array.from({length:11}, (_,i)=>({number:i+1,code:`C${i+1}`,label:`Fixture competency ${i+1}`,kind:'Professional'}));
-  d.blocks = Array.from({length:5}, (_,i)=>({code:`B${i+1}`,label:`Fixture block ${i+1}`,competencyNumbers:d.competencies.filter(c=>(c.number-1)%5===i).map(c=>c.number)}));
-  d.modules = Array.from({length:10}, (_,i)=>({number:i+1,code:`M${i+1}`,label:`Fixture module ${i+1}`,hours:i===9?58:55,competencyNumbers:i===7?[8,9]:[i>7?i+2:i+1]}));
-  d.stages = [80,80,85].map((hours,i)=>({label:`Fixture placement ${i+1}`,hours}));
+  d.blocks = Array.from({length:5}, (_,i)=>({code:`B${i+1}`,label:`Fixture block ${i+1}`,competencyNumbers:[[1,2,3],[4,5],[6,7],[8,9],[10,11]][i]}));
+  d.modules = Array.from({length:10}, (_,i)=>({number:i+1,code:`M${i+1}`,label:`Fixture module ${i+1}`,hours:[70,70,35,105,105,7,21,35,35,70][i],competencyNumbers:i===7?[8,9]:[i>7?i+2:i+1]}));
+  d.stages = [70,70,105].map((hours,i)=>({label:`Fixture placement ${i+1}`,hours}));
   d.assessmentByBlock = d.blocks.map(b=>({block:b.code,modes:['Fixture assessment']}));
   return d;
 }
 test('empty initialized draft is persistable but not publishable',()=>{assert.deepEqual(e.validateDeaDraft(empty()),[]);assert.equal(e.isDeaComplete(empty()),false)});
 test('complete synthetic structure satisfies counts and totals',()=>{const d=full();assert.deepEqual(e.validateDeaDraft(d),[]);assert.equal(e.sumDeaHours(d,'modules'),553);assert.equal(e.sumDeaHours(d,'stages'),245);assert.equal(e.isDeaComplete(d),true)});
 test('partially completed draft can be saved',()=>{const d=empty();d.competencies.push({number:1,code:'C1',label:'Fixture',kind:'Professional'});assert.deepEqual(e.validateDeaDraft(d),[]);assert.equal(e.isDeaComplete(d),false)});
-test('three placements totaling under 245h remain draft only',()=>{const d=full();d.stages[0].hours=79;assert.deepEqual(e.validateDeaDraft(d),[]);assert.equal(e.isDeaComplete(d),false)});
-test('stage hours over target rejected',()=>{const d=full();d.stages[0].hours=81;assert.ok(e.validateDeaDraft(d).includes('qa41b4.errors.invalidHours'))});
+test('three placements totaling under 245h remain draft only',()=>{const d=full();d.stages[0].hours=69;assert.deepEqual(e.validateDeaDraft(d),[]);assert.equal(e.isDeaComplete(d),false)});
+test('stage hours over target rejected',()=>{const d=full();d.stages[0].hours=71;assert.ok(e.validateDeaDraft(d).includes('qa41b4.errors.invalidHours'))});
 test('too many stages rejected',()=>{const d=empty();d.stages=Array.from({length:4},()=>({label:'fixture',hours:1}));assert.ok(e.validateDeaDraft(d).length)});
-test('full module section must total 553h',()=>{const d=full();d.modules[9].hours=57;assert.ok(e.validateDeaDraft(d).includes('qa41b4.errors.invalidHours'))});
+test('full module section must total 553h',()=>{const d=full();d.modules[9].hours=69;assert.ok(e.validateDeaDraft(d).includes('qa41b4.errors.invalidHours'))});
 test('module hours missing, fractional, negative or zero rejected',()=>{for(const hours of [null,1.5,-1,0]) {const d=full();d.modules[0].hours=hours;assert.ok(e.validateDeaDraft(d).includes('qa41b4.errors.moduleHoursRequired'))}});
 test('duplicate competency numbers rejected',()=>{const d=full();d.competencies[1].number=1;assert.ok(e.validateDeaDraft(d).length)});
 test('duplicate codes are case insensitive',()=>{const d=full();d.modules[1].code='m1';assert.ok(e.validateDeaDraft(d).length)});
@@ -58,3 +58,12 @@ test('explicit mapping preserves all fields and original document',()=>{const d=
 test('mapping not applied with missing or duplicate numbers',()=>{for(const mutate of [d=>d.modules.pop(),d=>d.competencies.pop(),d=>d.modules[0].number=2,d=>d.competencies[0].number=2]){const d=full();mutate(d);assert.equal(e.canApplyModuleLinks(d),false);assert.equal(e.applyModuleLinks(d),d)}});
 test('mapping idempotent and existing links not mutated on original',()=>{const d=full();d.modules[0].competencyNumbers=[2];const m=e.applyModuleLinks(d);assert.deepEqual(m,e.applyModuleLinks(m));assert.deepEqual(d.modules[0].competencyNumbers,[2])});
 test('module checkbox editor and explicit apply action exist',()=>{const html=fs.readFileSync(path.join(dir,'dea-structure.component.html'),'utf8');const ts=fs.readFileSync(path.join(dir,'dea-structure.component.ts'),'utf8');assert.match(html,/activeSection\(\) === 'blocks' \|\| activeSection\(\) === 'modules'/);assert.match(html,/applyExpectedModuleLinks\(\)/);assert.match(ts,/this\.draft\.set\(applyModuleLinks\(doc\)\)/)});
+
+// DEA-VALIDATION-001: equal totals do not prove the correct distribution.
+test('module hours redistributed with correct total remain draft only',()=>{const d=full();d.modules[0].hours=60;d.modules[1].hours=80;assert.deepEqual(e.validateDeaDraft(d),[]);assert.equal(e.sumDeaHours(d,'modules'),553);assert.deepEqual(e.publicationDistributionIssues(d),['deaEditor.publicationModuleHours']);assert.equal(e.isDeaComplete(d),false)});
+test('stage hours redistributed with correct total remain draft only',()=>{const d=full();d.stages[0].hours=60;d.stages[1].hours=80;assert.deepEqual(e.validateDeaDraft(d),[]);assert.equal(e.sumDeaHours(d,'stages'),245);assert.deepEqual(e.publicationDistributionIssues(d),['deaEditor.publicationStageHours']);assert.equal(e.isDeaComplete(d),false)});
+test('competencies assigned once but to wrong groups remain draft only',()=>{const d=full();d.blocks[0].competencyNumbers=[1,2,4];d.blocks[1].competencyNumbers=[3,5];assert.deepEqual(e.validateDeaDraft(d),[]);assert.deepEqual(e.publicationDistributionIssues(d),['deaEditor.publicationBlockLinks']);assert.equal(e.isDeaComplete(d),false)});
+test('publication distributions are independent of row and link order and local code style',()=>{const d=full();d.modules.reverse();d.stages.reverse();d.blocks.reverse();d.blocks.forEach(b=>b.competencyNumbers.reverse());assert.deepEqual(e.publicationDistributionIssues(d),[]);assert.equal(e.isDeaComplete(d),true)});
+test('all three distribution defects are visible together',()=>{const d=full();d.modules[0].hours=69;d.modules[1].hours=71;d.stages[0].hours=69;d.stages[1].hours=71;d.blocks[0].competencyNumbers=[1,2,4];d.blocks[1].competencyNumbers=[3,5];assert.equal(e.publicationDistributionIssues(d).length,3);assert.equal(e.isDeaComplete(d),false)});
+test('incomplete drafts are not treated as incorrect full distributions',()=>{const d=empty();assert.deepEqual(e.publicationDistributionIssues(d),[]);assert.equal(e.isDeaComplete(d),false)});
+test('distribution diagnostics are surfaced separately from draft errors',()=>{const ts=fs.readFileSync(path.join(dir,'dea-structure.component.ts'),'utf8');const html=fs.readFileSync(path.join(dir,'dea-structure.component.html'),'utf8');assert.match(ts,/publicationIssues = computed\(\(\) => publicationDistributionIssues\(this.displayed\(\)\)\)/);assert.match(html,/@for \(issue of publicationIssues\(\); track issue\)/);});

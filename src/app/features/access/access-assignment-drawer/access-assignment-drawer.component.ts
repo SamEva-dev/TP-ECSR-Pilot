@@ -1,9 +1,10 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject, input, output, signal } from "@angular/core";
+import { ChangeDetectionStrategy, Component, OnInit, effect, inject, input, output, signal } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { TranslatePipe } from "../../../core/i18n/translate.pipe";
 import type { AccessAccount } from "../../../core/access/access.models";
 import type { MembershipRole, MembershipScope, WorkspaceMembership } from "../../../core/models/workspace.models";
 import { WorkspaceContextService } from "../../../core/workspace/workspace-context.service";
+import { assignmentBlockReason, isBusinessAssignmentRole } from "../assignment-policy";
 
 @Component({ selector: "app-access-assignment-drawer", imports: [FormsModule, TranslatePipe], templateUrl: "./access-assignment-drawer.component.html", changeDetection: ChangeDetectionStrategy.OnPush })
 export class AccessAssignmentDrawerComponent implements OnInit {
@@ -12,12 +13,18 @@ export class AccessAssignmentDrawerComponent implements OnInit {
   readonly closed = output<void>();
   readonly assignmentAdded = output<WorkspaceMembership>();
   readonly assignmentRemoved = output<string>();
+  readonly refreshRequested = output<void>();
+  readonly qaRecoveryRequested = output<void>();
+  readonly busy = input(false);
+  readonly needsRefresh = input(false);
+  readonly feedback = input("");
+  readonly writeAllowed = input(false);
 
   get organizations() {
     const current = this.workspace.organization();
     return current ? [current] : [];
   }
-  scope: MembershipScope = "program";
+  scope: MembershipScope = "cohort";
   organizationId = this.workspace.organization()?.id ?? "";
   siteId = this.workspace.site()?.id ?? "";
   programId = this.workspace.program()?.id ?? "";
@@ -25,26 +32,24 @@ export class AccessAssignmentDrawerComponent implements OnInit {
   examSessionId = "";
   readonly showCreate = signal(false);
 
-  ngOnInit(): void {
-    this.scope = this.defaultScope(this.account().role);
-    this.initializeSelection();
+  constructor() {
+    effect(() => {
+      // Do not clear the form until the parent confirms persistence by reading the API.
+      if (this.feedback() === "access.assignments.saved" || this.blockReason()) this.showCreate.set(false);
+    });
   }
+
+  ngOnInit(): void { this.initializeSelection(); }
 
   scopeOptions(): readonly MembershipScope[] {
-    const role = this.account().role;
-    if (role === "organization_admin" || role === "organization_direction") return ["organization"];
-    if (role === "site_direction") return ["site"];
-    if (role === "student") return ["cohort"];
-    if (role === "jury") return ["exam"];
-    return ["organization", "site", "program", "cohort"];
+    return isBusinessAssignmentRole(this.account().role) ? ["cohort"] : [];
   }
 
-  private defaultScope(role: MembershipRole): MembershipScope {
-    if (role === "organization_admin" || role === "organization_direction") return "organization";
-    if (role === "site_direction") return "site";
-    if (role === "student") return "cohort";
-    if (role === "jury") return "exam";
-    return "organization";
+  blockReason(): string { return assignmentBlockReason(this.account()); }
+  canEdit(): boolean { return this.writeAllowed() && !this.busy() && !this.needsRefresh() && !this.blockReason(); }
+  canRecoverQa(): boolean {
+    return this.writeAllowed() && !this.busy() && !this.needsRefresh() &&
+      this.account().isInvitation === true && this.account().qaRecoveryAvailable === true;
   }
 
   sites() { return this.workspace.sites(); }
@@ -52,8 +57,8 @@ export class AccessAssignmentDrawerComponent implements OnInit {
   cohorts() {
     if (!this.siteId) return [];
     const rows = this.workspace.siteCohorts(this.siteId);
-    if (!this.programId) return rows;
-    return rows.filter((c) => c.programId === this.programId);
+    if (!this.programId) return [];
+    return rows.filter((c) => c.programId === this.programId && !!c.apiId && c.status !== "completed" && c.status !== "cancelled");
   }
   roleKey(role: MembershipRole): string { return `access.assignments.roles.${role}`; }
   scopeKey(scope: MembershipScope): string { return `access.assignments.scopes.${scope}`; }
@@ -84,53 +89,32 @@ export class AccessAssignmentDrawerComponent implements OnInit {
   }
 
   onProgramChange(): void {
-    this.cohortId = this.cohorts()[0]?.id ?? "";
+    this.cohortId = ""; // A new program requires an explicit cohort choice.
+  }
+
+  alreadyAssigned(): boolean {
+    const cohort = this.cohorts().find(row => row.id === this.cohortId);
+    if (!cohort) return false;
+    const role = this.account().role === "pedagogical_manager" ? "trainer" : this.account().role;
+    return this.account().assignments.some(row => row.active && row.role === role &&
+      (row.cohortId === cohort.id || row.cohortId === cohort.apiId));
   }
 
   canAdd(): boolean {
-    if (!this.organizationId) return false;
-    if (this.scope === "organization") return true;
-    if (this.scope === "site") return !!this.siteId;
-    if (this.scope === "program") return !!this.siteId && !!this.programId;
-    if (this.scope === "cohort") return !!this.siteId && !!this.programId && !!this.cohortId;
-    if (this.scope === "exam") return !!this.siteId && !!this.programId && !!this.cohortId && !!this.examSessionId.trim();
-    return false;
+    if (!this.canEdit() || this.scope !== "cohort" || !this.organizationId || this.alreadyAssigned()) return false;
+    return this.organizations.some(row => row.id === this.organizationId && !!row.apiId) &&
+      this.sites().some(row => row.id === this.siteId && !!row.apiId) &&
+      this.availablePrograms().some(row => row.id === this.programId && !!row.apiId) &&
+      this.cohorts().some(row => row.id === this.cohortId && !!row.apiId);
   }
 
   private initializeSelection(): void {
-    this.organizationId = this.workspace.organization()?.id ?? this.organizations[0]?.id ?? "";
-
-    if (this.scope === "organization") {
-      this.siteId = "";
-      this.programId = "";
-      this.cohortId = "";
-      this.examSessionId = "";
-      return;
-    }
-
-    if (!this.siteId || !this.sites().some((x) => x.id === this.siteId))
-      this.siteId = this.workspace.site()?.id ?? this.sites()[0]?.id ?? "";
-
-    if (this.scope === "site") {
-      this.programId = "";
-      this.cohortId = "";
-      this.examSessionId = "";
-      return;
-    }
-
-    if (!this.programId || !this.availablePrograms().some((x) => x.id === this.programId))
-      this.programId = this.workspace.program()?.id ?? this.availablePrograms()[0]?.id ?? "";
-
-    if (this.scope === "program") {
-      this.cohortId = "";
-      this.examSessionId = "";
-      return;
-    }
-
-    if (!this.cohortId || !this.cohorts().some((x) => x.id === this.cohortId))
-      this.cohortId = this.workspace.cohort()?.id ?? this.cohorts()[0]?.id ?? "";
-
-    if (this.scope !== "exam") this.examSessionId = "";
+    this.organizationId = this.workspace.organization()?.id ?? "";
+    if (!this.sites().some(x => x.id === this.siteId)) this.siteId = this.sites()[0]?.id ?? "";
+    if (!this.availablePrograms().some(x => x.id === this.programId)) this.programId = this.availablePrograms()[0]?.id ?? "";
+    // Only preselect the already selected workspace cohort if it belongs to this site/program.
+    if (!this.cohorts().some(x => x.id === this.cohortId)) this.cohortId = "";
+    this.examSessionId = "";
   }
 
   add(): void {
@@ -144,6 +128,6 @@ export class AccessAssignmentDrawerComponent implements OnInit {
       examSessionId: this.scope === "exam" ? this.examSessionId.trim() : "",
     };
     this.assignmentAdded.emit(membership);
-    this.showCreate.set(false);
+    // Parent owns the asynchronous write and verification; a failed write leaves this form open.
   }
 }
