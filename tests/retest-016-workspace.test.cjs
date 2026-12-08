@@ -1,0 +1,45 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const ts=require('typescript');
+const src=fs.readFileSync(path.join(__dirname,'../src/app/core/workspace/workspace-context.service.ts'),'utf8');
+const compiled=ts.transpileModule(src,{reportDiagnostics:true,compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,experimentalDecorators:true}});
+assert.deepEqual(compiled.diagnostics.filter(d=>d.category===ts.DiagnosticCategory.Error),[]);
+function signal(initial){let v=initial;const f=()=>v;f.set=x=>{v=x};f.update=fn=>f.set(fn(v));f.asReadonly=()=>f;return f;}
+const root={organizationId:'org',siteId:'',programId:'',cohortId:'',level:'organization'};
+const site={...root,siteId:'site',level:'site'};
+const cohort={...site,programId:'program',cohortId:'cohort',level:'cohort'};
+function make({role='stagiaire',restored=root,cohorts=1,broken=false,oidc=false,foreign=false,missingProgram=false}={}){
+ const effects=[],promotions=[],hydrated=[];
+ const map=new Map();const key='tp-ecsr-pilot.workspace-context:user:org-api';if(restored)map.set(key,JSON.stringify(restored));
+ global.localStorage={getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)};
+ const dto={organizations:[{id:'org-api',key:'org',name:'Org'}],sites:[{id:'site-api',key:'site',organizationId:'org-api',organizationKey:'org'}],programs:[{id:'program-api',key:'program',status:'active'}],offerings:[{id:'offer-api',key:'offer',siteId:'site-api',siteKey:'site',programId:'program-api',programKey:'program',active:true}],cohorts:Array.from({length:cohorts},(_,i)=>({id:i?'cohort-api-2':'cohort-api',key:i?'cohort-2':'cohort',programOfferingId:broken?'missing':'offer-api',status:'planned'})),defaultSelection:{organizationId:'org-api',siteId:'site-api',programId:'program-api',cohortId:'cohort-api'}};
+ if(missingProgram)dto.programs=[];
+ if(foreign){dto.sites[0].organizationId='foreign-api';dto.sites[0].organizationKey='foreign';}
+ const user={userId:'user',organizationId:'org-api'};
+ const mods={
+ '../session/auth-token.store':{AuthTokenStore:{isOidc:()=>oidc}},
+ '@angular/core':{Injectable:()=>c=>c,inject:x=>x,signal,computed:f=>f,effect:f=>effects.push(f),untracked:f=>f()},
+ '../realtime/realtime.service':{RealtimeService:{lastEvent:()=>null}},
+ './workspace-api.service':{WorkspaceApiService:{load:async()=>dto}},
+ '../session/session.service':{SessionService:{session:()=>user,role:()=>role,setPromotion:id=>promotions.push(id)}},
+ '../oidc/oidc-application-session.service':{OidcApplicationSessionService:{ready:()=>true,bootstrapResult:()=>({selectedWorkspaceId:'org-api'})}},
+ '../api-data/runtime-data-loader.service':{RuntimeDataLoaderService:{invalidate:()=>{},hydrateWorkspace:async(_d,s)=>hydrated.push(s),hydrateContext:async s=>hydrated.push(s)}},
+ '../api-data/runtime-data.store':{clearRuntimeData:()=>{}},
+ '../notifications/application-notification.service':{ApplicationNotificationService:{error:()=>{}}}
+ };
+ const m={exports:{}};new Function('exports','module','require',compiled.outputText)(m.exports,m,n=>{assert.ok(Object.hasOwn(mods,n),n);return mods[n]});
+ const svc=new m.exports.WorkspaceContextService();effects[1]();
+ return {svc,promotions,hydrated,map,key};
+}
+async function loaded(opts){const f=make(opts);await f.svc.reload();return f;}
+for(const oidc of [false,true])for(const restored of [root,site,null])test(`one authorized cohort ${oidc?'OIDC':'STD'} restored ${restored?.level??'none'}`,async()=>{const {svc,promotions,hydrated,map,key}=await loaded({oidc,restored});assert.deepEqual(svc.selection(),cohort);assert.equal(promotions.at(-1),'cohort');assert.deepEqual(hydrated.at(-1),cohort);assert.deepEqual(JSON.parse(map.get(key)),cohort);});
+test('parent navigation keeps the only authorized learner cohort',async()=>{const {svc}=await loaded();svc.selectOrganization('org');svc.selectSite('site');svc.selectProgram('program');assert.deepEqual(svc.selection(),cohort);});
+test('multiple cohorts preserve a deliberate valid selection',async()=>{const second={...cohort,cohortId:'cohort-2'};const {svc}=await loaded({cohorts:2,restored:second});assert.deepEqual(svc.selection(),second);});
+test('admin retains valid organization selection',async()=>{const {svc}=await loaded({role:'admin'});assert.deepEqual(svc.selection(),root);});
+test('no cohort means no invented selection',async()=>{const {svc}=await loaded({cohorts:0});assert.equal(svc.selection().cohortId,'');});
+test('broken offering never supplies a fallback cohort',async()=>{const {svc}=await loaded({broken:true});assert.equal(svc.selection().cohortId,'');});
+test('foreign site cannot create an authorized cohort',async()=>{const {svc}=await loaded({foreign:true});assert.equal(svc.selection().cohortId,'');});
+
+test("missing program cannot be restored or invented",async()=>{const {svc}=await loaded({missingProgram:true,restored:null});assert.equal(svc.selection().cohortId,'');});

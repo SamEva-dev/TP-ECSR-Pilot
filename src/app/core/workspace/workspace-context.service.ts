@@ -439,18 +439,23 @@ export class WorkspaceContextService {
         : null;
 
       const restored = this.restore(key);
+      // A learner with one authorized enrollment must not remain stranded at
+      // a previously persisted organization/site/program level. Only use the
+      // actual cohort in the server-filtered workspace, never invent a scope.
+      const singleLearnerCohort = this.singleAuthorizedLearnerSelection();
       const selection =
-        restored && this.isSelectionAccessible(restored)
+        singleLearnerCohort ?? (restored && this.isSelectionAccessible(restored)
           ? restored
           : defaultSelection && this.isSelectionAccessible(defaultSelection)
             ? defaultSelection
-            : this.resolveInitialSelection(key);
+            : this.resolveInitialSelection(key));
       // The workspace bootstrap is the authority for the user's accessible
       // organization/site/program/cohort. Optional page data must NOT prevent
       // an authorized trainer from entering the workspace when a secondary
       // reporting or catalog request fails.
       if (sequence !== this.loadSequence || key !== this.sessionKey) return;
       this.selectionSignal.set(selection);
+      this.sessionService.setPromotion(selection.cohortId);
       this.persist(selection);
       this.remoteWorkspaceLoaded.set(true);
       this.remoteWorkspaceError.set(false);
@@ -484,6 +489,8 @@ export class WorkspaceContextService {
   }
 
   selectOrganization(organizationId: string): void {
+    const single = this.singleAuthorizedLearnerSelection();
+    if (single?.organizationId === organizationId) { this.commit(single); return; }
     const organization = this.organizations().find((item) => item.id === organizationId);
     if (!organization) return;
     this.commit({
@@ -496,6 +503,8 @@ export class WorkspaceContextService {
   }
 
   selectSite(siteId: string): void {
+    const single = this.singleAuthorizedLearnerSelection();
+    if (single?.siteId === siteId) { this.commit(single); return; }
     const site = this.sites().find((item) => item.id === siteId);
     if (!site) return;
     this.commit({
@@ -508,6 +517,8 @@ export class WorkspaceContextService {
   }
 
   selectProgram(programId: string): void {
+    const single = this.singleAuthorizedLearnerSelection();
+    if (single && single.programId === programId && single.siteId === this.selectionSignal().siteId) { this.commit(single); return; }
     const siteId = this.selectionSignal().siteId;
     const offering = this.findOffering(siteId, programId);
     if (!offering || !this.canAccessOffering(offering)) return;
@@ -532,7 +543,11 @@ export class WorkspaceContextService {
     // A learner without an enrollment in this organization must not inherit
     // the first arbitrary cohort; the server restricts student cohorts to
     // their actual enrollments.
-    if (this.sessionService.role() === "stagiaire" && !this.cohortsSignal().length) {
+    if (this.sessionService.role() === "stagiaire") {
+      const authorized = this.cohortsSignal()
+        .map(item => this.selectionFromCohort(item.id))
+        .find(selection => selection.level === "cohort" && this.isSelectionAccessible(selection));
+      if (authorized) return authorized;
       const organization = this.organizationsSignal().find(item => this.canAccessOrganization(item.id));
       return { organizationId: organization?.id ?? "", siteId: "", programId: "", cohortId: "", level: "organization" };
     }
@@ -573,20 +588,22 @@ export class WorkspaceContextService {
     };
   }
 
+  private singleAuthorizedLearnerSelection(): WorkspaceSelection | null {
+    if (this.sessionService.role() !== "stagiaire") return null;
+    const candidates = this.cohortsSignal()
+      .map(item => this.selectionFromCohort(item.id))
+      .filter(selection => selection.level === "cohort" && this.isSelectionAccessible(selection));
+    return candidates.length === 1 ? candidates[0] : null;
+  }
+
   private selectionFromCohort(cohortId: string): WorkspaceSelection {
-    const cohort =
-      this.cohortsSignal().find((item) => item.id === cohortId) ??
-      this.cohortsSignal()[0];
+    const cohort = this.cohortsSignal().find((item) => item.id === cohortId);
     if (!cohort)
       return { organizationId: "", siteId: "", programId: "", cohortId: "", level: "organization" };
-    const offering =
-      this.offeringsSignal().find((item) => item.id === cohort.offeringId) ??
-      this.offeringsSignal()[0];
+    const offering = this.offeringsSignal().find((item) => item.id === cohort.offeringId);
     if (!offering)
       return { organizationId: "", siteId: "", programId: "", cohortId: "", level: "organization" };
-    const site =
-      this.sitesSignal().find((item) => item.id === offering.siteId) ??
-      this.sitesSignal()[0];
+    const site = this.sitesSignal().find((item) => item.id === offering.siteId);
     if (!site)
       return { organizationId: "", siteId: "", programId: "", cohortId: "", level: "organization" };
     return {
@@ -609,7 +626,8 @@ export class WorkspaceContextService {
     if (level === "site") return true;
 
     const offering = this.findOffering(selection.siteId, selection.programId);
-    if (!offering || !this.canAccessOffering(offering)) return false;
+    if (!offering || !this.canAccessOffering(offering) ||
+        !this.programsSignal().some(item => item.id === selection.programId)) return false;
     if (level === "program") return true;
 
     return !!selection.cohortId && this.cohortsSignal().some((item) => item.id === selection.cohortId && item.offeringId === offering.id) && this.canAccessCohort(selection.cohortId);
