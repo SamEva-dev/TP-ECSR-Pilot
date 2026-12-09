@@ -97,9 +97,9 @@
     "alreadyAccount": "Already have an account?",
     "signIn": "Sign in",
     "errors": {
-    "ACCESS_LIFECYCLE_REVIEW": "This change requires a review of the member’s roles and status.",
-    "ACCESS_LIFECYCLE_PENDING": "Transition pending. Access remains blocked. Retry the same operation after verification. For a pending removal, use Remove again.",
-    "ACCESS_LIFECYCLE_DEPENDENCIES": "Assignments or invitations must be resolved before this operation.",
+      "ACCESS_LIFECYCLE_REVIEW": "This change requires a review of the member’s roles and status.",
+      "ACCESS_LIFECYCLE_PENDING": "Transition pending. Access remains blocked. Retry the same operation after verification. For a pending removal, use Remove again.",
+      "ACCESS_LIFECYCLE_DEPENDENCIES": "Assignments or invitations must be resolved before this operation.",
       "OIDC_AUTH_ERROR": "SSO sign-in could not be completed. Restart sign-in.",
       "OIDC_MODE_NOT_SELECTED": "No valid SSO sign-in session. Please restart the sign-in process.",
       "OIDC_CALLBACK_SESSION_MISSING": "The SSO session is missing or expired. Restart sign-in.",
@@ -665,7 +665,8 @@
         "remote-live": "Live remote",
         "remote-async": "Self-paced remote",
         "practical": "Practical"
-      }
+      },
+      "trainerScheduleConflict": "This trainer already has a session in this time slot."
     },
     "drawer": {
       "title": "Add to schedule",
@@ -3000,6 +3001,9 @@
         "FinalInterview": "Final interview",
         "Other": "Other"
       }
+    },
+    "qa30": {
+      "noSessionInCohort": "No certification session for this cohort."
     }
   },
   "jury": {
@@ -4411,7 +4415,6 @@
     "LEARNER_CONTACT_SHARED_PROFILE": "This profile is shared across organizations. Contact editing is unavailable here.",
     "LEARNER_CONTACT_BIRTH_DATE_INVALID": "Date of birth cannot be in the future.",
     "LEARNER_CONTACT_PHONE_INVALID": "Phone must contain at most 40 characters.",
-
     "ACCESS_LIFECYCLE_REVIEW": "This change requires a review of the member’s roles and status.",
     "ACCESS_LIFECYCLE_PENDING": "Transition pending. Access remains blocked. Retry the same operation after verification. For a pending removal, use Remove again.",
     "ACCESS_LIFECYCLE_DEPENDENCIES": "Assignments or invitations must be resolved before this operation.",
@@ -5539,5 +5542,35 @@
     "failed": "Result not confirmed. Check your password before retrying.",
     "save": "Save",
     "back": "Back"
+  },
+  "productionQa": {
+    "chooseCohort": "Select a cohort within your authorized scope.",
+    "rosterLoading": "Loading enrollments…",
+    "rosterUnavailable": "Loading incomplete. Refresh the data before continuing.",
+    "rosterEmpty": "No authorized learners returned for this cohort. Check enrollments and access.",
+    "retry": "Refresh enrollments",
+    "stageInvalid": "Check the learner, required fields, dates, hours and length limits.",
+    "attendance": {
+      "ATTENDANCE_TIME_INVALID": "Invalid or ambiguous time.",
+      "ATTENDANCE_TIME_PAIR_REQUIRED": "Enter both times, or leave both blank for a present learner.",
+      "ATTENDANCE_LATE_TIMES_REQUIRED": "Enter arrival and departure times for a late learner.",
+      "ATTENDANCE_ENTRY_INVALID": "Check times for the selected status and comment length (maximum 1,000 characters).",
+      "ATTENDANCE_DURATION_INVALID": "Attendance duration must be positive and within the scheduled duration.",
+      "ATTENDANCE_TIME_RANGE_INVALID": "Departure must be after arrival and within the scheduled duration.",
+      "ATTENDANCE_OUTSIDE_SESSION": "Times must be within the session slot.",
+      "ATTENDANCE_LATE_ARRIVAL_INVALID": "Late arrival must be after the session start.",
+      "ATTENDANCE_ENROLLMENT_INVALID": "Enrollment list changed. Refresh attendance.",
+      "ATTENDANCE_SESSION_INVALID": "Invalid session or duration. Refresh attendance.",
+      "ATTENDANCE_PRESENT_MINUTES_INVALID": "Attendance duration must be positive and within the scheduled duration.",
+      "ATTENDANCE_DURATION_MISMATCH": "The entered duration does not match the times.",
+      "ATTENDANCE_ABSENCE_TIME_INVALID": "An absence cannot have attendance times.",
+      "ATTENDANCE_COMMENT_TOO_LONG": "The comment exceeds 1,000 characters."
+    },
+    "stage": {
+      "WORKPLACE_DATE_RANGE_INVALID": "Dates must be within the cohort period.",
+      "WORKPLACE_PERIOD_OVERLAP": "An existing placement overlaps these dates.",
+      "WORKPLACE_PERIOD_TYPE_INVALID": "This placement type is not configured in the referential version.",
+      "WORKPLACE_ENROLLMENT_NOT_ELIGIBLE": "The learner has no enrollment eligible for this placement."
+    }
   }
 }

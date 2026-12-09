@@ -304,8 +304,8 @@ export class AttendanceComponent {
         return {
           ...student,
           status,
-          arrival: status === "absent" || status === "excused" ? "" : student.arrival,
-          departure: status === "absent" || status === "excused" ? "" : student.departure,
+          arrival: status === "absent" || status === "excused" || (status === "present" && student.status !== "present") ? "" : student.arrival,
+          departure: status === "absent" || status === "excused" || (status === "present" && student.status !== "present") ? "" : student.departure,
           duration: this.roundHours(duration),
           missedHours: this.roundHours(missedHours),
           addToCatchup:
@@ -329,6 +329,7 @@ export class AttendanceComponent {
     this.students.update((students) =>
       students.map((student) => {
         if (student.id !== studentId) return student;
+        if (field !== "comment" && (student.status === "absent" || student.status === "excused")) return student;
         const updated = { ...student, [field]: value };
         if (
           field === "comment" ||

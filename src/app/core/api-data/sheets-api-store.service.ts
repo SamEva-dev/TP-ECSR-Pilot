@@ -60,6 +60,12 @@ export class SheetsApiStoreService {
   private readonly topicsSignal = signal<PedagogicalSheet[]>([]);
   private readonly selectedEnrollmentSignal = signal("");
 
+  readonly selectedCohortId = computed(() => this.text(this.workspace.cohort()?.id));
+  readonly cohortChoices = computed(() => this.workspace.contextCohorts());
+  chooseCohort(id: string): void { this.workspace.selectContextCohort(id); }
+  private readonly reloadRoster = signal(0);
+  retryRoster(): void { this.reloadRoster.update(value => value + 1); }
+
   readonly loading = signal(false);
   readonly topicsLoading = signal(false);
   readonly loadError = signal(false);
@@ -92,6 +98,8 @@ export class SheetsApiStoreService {
       const ready = this.workspace.remoteWorkspaceLoaded();
       const cohortApiIds = this.contextCohortIds();
       const selfOnly = this.session.role() === "stagiaire";
+      this.session.session(); // Identity and grant changes invalidate the roster.
+      this.reloadRoster();
       const generation = ++this.contextGeneration;
 
       this.learnersSignal.set([]);
@@ -100,7 +108,7 @@ export class SheetsApiStoreService {
       this.loadError.set(false);
       this.topicsError.set(false);
 
-      if (!ready || (!selfOnly && !cohortApiIds.length)) return;
+      if (!ready || (!selfOnly && !cohortApiIds.length)) { this.loading.set(false); return; }
       void this.loadLearners(cohortApiIds, selfOnly, generation);
     });
 
@@ -296,7 +304,7 @@ export class SheetsApiStoreService {
             rows.map((row) => {
               const learner = this.normalizeLearner(row);
               return [learner.enrollmentId, learner] as const;
-            }).filter(([id]) => Boolean(id)),
+            }).filter(([id, learner]) => Boolean(id) && (selfOnly || cohortApiIds.includes(learner.cohortId))),
           ).values(),
         ),
       );

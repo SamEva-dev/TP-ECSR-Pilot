@@ -97,9 +97,9 @@
     "alreadyAccount": "Vous avez déjà un compte ?",
     "signIn": "Se connecter",
     "errors": {
-    "ACCESS_LIFECYCLE_REVIEW": "Cette modification nécessite une vérification des rôles et de l’état du membre.",
-    "ACCESS_LIFECYCLE_PENDING": "Transition en attente. L’accès reste bloqué. Relancez la même opération après vérification. Pour un retrait en attente, utilisez de nouveau Retirer.",
-    "ACCESS_LIFECYCLE_DEPENDENCIES": "Des affectations ou invitations doivent être traitées avant cette opération.",
+      "ACCESS_LIFECYCLE_REVIEW": "Cette modification nécessite une vérification des rôles et de l’état du membre.",
+      "ACCESS_LIFECYCLE_PENDING": "Transition en attente. L’accès reste bloqué. Relancez la même opération après vérification. Pour un retrait en attente, utilisez de nouveau Retirer.",
+      "ACCESS_LIFECYCLE_DEPENDENCIES": "Des affectations ou invitations doivent être traitées avant cette opération.",
       "OIDC_AUTH_ERROR": "La connexion SSO n’a pas pu être finalisée. Relancez la connexion.",
       "OIDC_MODE_NOT_SELECTED": "Aucune session de connexion SSO valide. Veuillez relancer votre connexion.",
       "OIDC_CALLBACK_SESSION_MISSING": "La session SSO est absente ou expirée. Relancez la connexion.",
@@ -665,7 +665,8 @@
         "remote-live": "À distance en direct",
         "remote-async": "À distance en autonomie",
         "practical": "Pratique"
-      }
+      },
+      "trainerScheduleConflict": "Ce formateur a déjà une séance sur ce créneau."
     },
     "drawer": {
       "title": "Ajouter au planning",
@@ -3000,6 +3001,9 @@
         "FinalInterview": "Entretien final",
         "Other": "Autre"
       }
+    },
+    "qa30": {
+      "noSessionInCohort": "Aucune session de certification pour cette promotion."
     }
   },
   "jury": {
@@ -4411,7 +4415,6 @@
     "LEARNER_CONTACT_SHARED_PROFILE": "Ce profil est partagé entre plusieurs organisations. La modification des coordonnées est indisponible ici.",
     "LEARNER_CONTACT_BIRTH_DATE_INVALID": "La date de naissance ne peut pas être future.",
     "LEARNER_CONTACT_PHONE_INVALID": "Le téléphone doit contenir au maximum 40 caractères.",
-
     "ACCESS_LIFECYCLE_REVIEW": "Cette modification nécessite une vérification des rôles et de l’état du membre.",
     "ACCESS_LIFECYCLE_PENDING": "Transition en attente. L’accès reste bloqué. Relancez la même opération après vérification. Pour un retrait en attente, utilisez de nouveau Retirer.",
     "ACCESS_LIFECYCLE_DEPENDENCIES": "Des affectations ou invitations doivent être traitées avant cette opération.",
@@ -5539,5 +5542,35 @@
     "failed": "Résultat non confirmé. Vérifiez votre mot de passe avant de réessayer.",
     "save": "Enregistrer",
     "back": "Retour"
+  },
+  "productionQa": {
+    "chooseCohort": "Sélectionnez une promotion dans le périmètre autorisé.",
+    "rosterLoading": "Chargement des inscriptions…",
+    "rosterUnavailable": "Chargement incomplet. Actualisez les données avant de poursuivre.",
+    "rosterEmpty": "Aucun stagiaire autorisé retourné pour cette promotion. Vérifiez les inscriptions et les accès.",
+    "retry": "Actualiser les inscriptions",
+    "stageInvalid": "Vérifiez le stagiaire, les champs obligatoires, les dates, les heures et les limites de longueur.",
+    "attendance": {
+      "ATTENDANCE_TIME_INVALID": "Horaire invalide ou ambigu.",
+      "ATTENDANCE_TIME_PAIR_REQUIRED": "Renseignez les deux horaires ou laissez-les tous deux vides pour un présent.",
+      "ATTENDANCE_LATE_TIMES_REQUIRED": "Pour un retard, renseignez l’arrivée et le départ.",
+      "ATTENDANCE_ENTRY_INVALID": "Vérifiez les horaires du statut choisi et la longueur du commentaire (1 000 caractères maximum).",
+      "ATTENDANCE_DURATION_INVALID": "La durée de présence doit être positive et ne pas dépasser la durée prévue.",
+      "ATTENDANCE_TIME_RANGE_INVALID": "Le départ doit être postérieur à l’arrivée, dans la durée prévue.",
+      "ATTENDANCE_OUTSIDE_SESSION": "Les horaires doivent rester dans le créneau de la séance.",
+      "ATTENDANCE_LATE_ARRIVAL_INVALID": "L’arrivée en retard doit être postérieure au début de la séance.",
+      "ATTENDANCE_ENROLLMENT_INVALID": "La liste des inscriptions a changé. Actualisez le relevé.",
+      "ATTENDANCE_SESSION_INVALID": "La séance ou sa durée est invalide. Actualisez le relevé.",
+      "ATTENDANCE_PRESENT_MINUTES_INVALID": "La durée de présence doit être positive et ne pas dépasser la durée prévue.",
+      "ATTENDANCE_DURATION_MISMATCH": "La durée saisie ne correspond pas aux horaires.",
+      "ATTENDANCE_ABSENCE_TIME_INVALID": "Une absence ne doit comporter aucun horaire de présence.",
+      "ATTENDANCE_COMMENT_TOO_LONG": "Le commentaire dépasse 1 000 caractères."
+    },
+    "stage": {
+      "WORKPLACE_DATE_RANGE_INVALID": "Les dates doivent être comprises dans la période de la promotion.",
+      "WORKPLACE_PERIOD_OVERLAP": "Une période existe déjà sur ces dates.",
+      "WORKPLACE_PERIOD_TYPE_INVALID": "Le type de stage n’est pas défini dans cette version du référentiel.",
+      "WORKPLACE_ENROLLMENT_NOT_ELIGIBLE": "Le stagiaire ne possède pas une inscription éligible à ce stage."
+    }
   }
 }

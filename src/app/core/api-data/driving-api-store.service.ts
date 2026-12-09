@@ -83,6 +83,12 @@ export class DrivingApiStoreService {
   private readonly selectedEnrollmentSignal = signal("");
   private readonly trainersSignal = signal<DrivingTrainerOption[]>([]);
 
+  readonly selectedCohortId = computed(() => this.text(this.workspace.cohort()?.id));
+  readonly cohortChoices = computed(() => this.workspace.contextCohorts());
+  chooseCohort(id: string): void { this.workspace.selectContextCohort(id); }
+  private readonly reloadRoster = signal(0);
+  retryRoster(): void { this.reloadRoster.update(value => value + 1); }
+
   readonly loading = signal(false);
   readonly historyLoading = signal(false);
   readonly loadError = signal(false);
@@ -124,6 +130,8 @@ export class DrivingApiStoreService {
       const cohortApiId = this.text(this.workspace.cohort()?.apiId);
       const referentialVersionId = this.text(this.workspace.cohort()?.referentialVersionId);
       const role = this.session.role();
+      this.session.session(); // Identity and grant changes invalidate the roster.
+      this.reloadRoster();
       const generation = ++this.contextGeneration;
       this.learnersSignal.set([]);
       this.definitionsSignal.set([]);
@@ -135,7 +143,7 @@ export class DrivingApiStoreService {
       if (ready && cohortApiId) {
         void this.loadContext(cohortApiId, referentialVersionId, role === "stagiaire", generation);
         if (role !== "stagiaire") void this.loadEligibleTrainers(generation);
-      }
+      } else this.loading.set(false);
     });
 
     effect(() => {
@@ -293,7 +301,7 @@ export class DrivingApiStoreService {
     if (generation !== this.contextGeneration) return;
 
     if (learnersResult.status === "fulfilled") {
-      this.learnersSignal.set((Array.isArray(learnersResult.value) ? learnersResult.value : []).map((row) => this.normalizeLearner(row)));
+      this.learnersSignal.set((Array.isArray(learnersResult.value) ? learnersResult.value : []).map((row) => this.normalizeLearner(row)).filter(row => !!row.enrollmentId && (selfOnly || row.cohortId === cohortApiId)));
       this.loadError.set(false);
     } else {
       this.learnersSignal.set([]);

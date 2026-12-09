@@ -536,6 +536,13 @@ export class WorkspaceContextService {
     this.commit({ ...this.selectionSignal(), cohortId, level: "cohort" });
   }
 
+  /** Narrow the current authorized context to a cohort, in one validated commit. */
+  selectContextCohort(cohortId: string): void {
+    if (!this.remoteWorkspaceLoaded() || !this.contextCohorts().some(item => item.id === cohortId)) return;
+    const selection = this.selectionFromCohort(cohortId);
+    if (selection.level === "cohort" && this.isSelectionAccessible(selection)) this.commit(selection);
+  }
+
   private resolveInitialSelection(key: string): WorkspaceSelection {
     const restored = this.restore(key);
     if (restored && this.isSelectionAccessible(restored)) return restored;

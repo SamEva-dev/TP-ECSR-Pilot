@@ -82,6 +82,9 @@
                 class="ph ph-caret-down pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[15px] text-[#64748b]"
               ></i>
             </div>
+            @if (showRequired("studentId")) {
+              <p class="mt-1 text-[11px] text-red-600">{{ "internships.drawer.errors.required" | t }}</p>
+            }
             @if (!students.length) {
               <p role="status" class="mt-2 text-[12px] text-[#8b5e00]">{{ "internships.s09.noEnrollments" | t }}</p>
             }
@@ -185,7 +188,7 @@
                     {{ "internships.drawer.errors.email" | t }}
                   </p>
                 }
-                <p class="mt-2 text-[11px] text-[#64748b]">{{ "internships.s10.emailInvitation" | t }}</p>
+                <p class="mt-2 text-[11px] text-[#64748b]">{{ "internships.s09.emailInvitation" | t }}</p>
               </div>
               <div>
                 <label
@@ -337,6 +340,9 @@
           </section>
         </div>
 
+        @if (submitError() || store.createError()) {
+          <p role="alert" class="mx-6 mb-2 rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">{{ (submitError() || store.createError()) | t }}</p>
+        }
         <footer
           class="flex items-center justify-between gap-3 border-t border-[#dfe5ec] bg-white px-6 py-4"
         >
@@ -353,6 +359,7 @@
             </button>
             <button
               type="submit"
+              [disabled]="store.creating() || store.loading()"
               class="inline-flex h-[40px] items-center justify-center gap-2 rounded-[11px] bg-[#2b66a4] px-4 text-[13px] font-semibold text-white shadow-sm transition hover:bg-[#24598f]"
             >
               <i class="ph ph-plus text-[17px]"></i

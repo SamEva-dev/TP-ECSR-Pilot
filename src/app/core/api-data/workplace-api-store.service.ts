@@ -7,6 +7,7 @@ import {
   untracked,
 } from "@angular/core";
 import { firstValueFrom } from "rxjs";
+import { apiErrorCode } from "../errors/api-error-code";
 import type { InternshipPeriod } from "../models/internships.models";
 import { ApplicationNotificationService } from "../notifications/application-notification.service";
 import { RealtimeService } from "../realtime/realtime.service";
@@ -53,8 +54,15 @@ export class WorkplaceApiStoreService {
   private readonly learnersSignal = signal<CohortLearnerDto[]>([]);
   private readonly periodTypesSignal = signal<string[]>([]);
 
+  readonly selectedCohortId = computed(() => this.text(this.workspace.cohort()?.id));
+  readonly cohortChoices = computed(() => this.workspace.contextCohorts());
+  chooseCohort(id: string): void { this.workspace.selectContextCohort(id); }
+  private readonly reloadRoster = signal(0);
+  retryRoster(): void { this.reloadRoster.update(value => value + 1); }
+
   readonly loading = signal(false);
   readonly creating = signal(false);
+  readonly createError = signal("");
   readonly changing = signal(false);
   readonly loadError = signal(false);
   readonly typesError = signal(false);
@@ -91,6 +99,8 @@ export class WorkplaceApiStoreService {
         this.workspace.cohort()?.referentialVersionId,
       );
       const role = this.session.role();
+      this.session.session(); // Identity and grant changes invalidate the roster.
+      this.reloadRoster();
       const generation = ++this.generation;
 
       this.rowsSignal.set([]);
@@ -176,14 +186,25 @@ export class WorkplaceApiStoreService {
     value: CreateWorkplacePeriodValue,
   ): Promise<WorkplacePeriodDto | null> {
     if (this.creating() || !this.canManage()) return null;
+    this.createError.set("");
+    if (this.loading() || this.loadError() || this.typesError()) {
+      this.createError.set("productionQa.rosterUnavailable");
+      this.notifications.error("productionQa.rosterUnavailable", "/stages");
+      return null;
+    }
     const generation = this.generation;
     const scope = this.scopeFingerprint();
 
     const enrollmentId = this.text(value.studentId);
     // Creation requires a selected cohort, otherwise the referential/type is ambiguous.
-    if (!this.text(this.workspace.cohort()?.apiId) ||
-        !this.learnersSignal().some((item) => this.text(item.enrollmentId) === enrollmentId)) {
-      this.notifications.error("internships.real.createError", "/stages");
+    if (!this.text(this.workspace.cohort()?.apiId)) {
+      this.createError.set("productionQa.chooseCohort");
+      this.notifications.error("productionQa.chooseCohort", "/stages");
+      return null;
+    }
+    if (!this.learnersSignal().some((item) => this.text(item.enrollmentId) === enrollmentId)) {
+      this.createError.set("productionQa.rosterEmpty");
+      this.notifications.error("productionQa.rosterEmpty", "/stages");
       return null;
     }
     // A stage period must remain creatable even when the referential has not yet
@@ -197,6 +218,7 @@ export class WorkplaceApiStoreService {
       this.number(value.plannedHours) <= 0 ||
       this.text(value.endDate) < this.text(value.startDate)
     ) {
+      this.createError.set("internships.real.createError");
       this.notifications.error("internships.real.createError", "/stages");
       return null;
     }
@@ -226,8 +248,14 @@ export class WorkplaceApiStoreService {
       ]);
       await this.reload(false);
       return this.isCurrentScope(generation, scope) ? created : null;
-    } catch {
-      this.notifications.error("internships.real.createError", "/stages");
+    } catch (error) {
+      if (this.isCurrentScope(generation, scope)) {
+        const code = apiErrorCode(error);
+        const known = ["WORKPLACE_DATE_RANGE_INVALID", "WORKPLACE_PERIOD_OVERLAP", "WORKPLACE_PERIOD_TYPE_INVALID", "WORKPLACE_ENROLLMENT_NOT_ELIGIBLE"];
+        const key = known.includes(code) ? `productionQa.stage.${code}` : "internships.real.createError";
+        this.createError.set(key);
+        this.notifications.error(key, "/stages");
+      }
       return null;
     } finally {
       this.creating.set(false);
@@ -327,6 +355,7 @@ export class WorkplaceApiStoreService {
           const self = await firstValueFrom(this.learnerApi.self());
           const enrollmentId = this.text(self?.enrollmentId);
           rows = enrollmentId ? await this.api.getMyPeriods(enrollmentId) : [];
+          if (generation !== this.generation || request !== this.request) return;
           this.learnersSignal.set(
             enrollmentId
               ? [
@@ -389,10 +418,10 @@ export class WorkplaceApiStoreService {
 
     const typesTask = (async () => {
       if (
-        !["direction", "secretariat"].includes(role) ||
+        !this.canManage() ||
         !referentialVersionId
       ) {
-        this.periodTypesSignal.set([]);
+        if (generation === this.generation && request === this.request) this.periodTypesSignal.set([]);
         return;
       }
       try {
@@ -419,7 +448,7 @@ export class WorkplaceApiStoreService {
 
     await Promise.all([periodTask, learnersTask, typesTask]);
     if (generation === this.generation && request === this.request)
-      this.loading.set(false);
+      { this.loadError.set(!ok); this.loading.set(false); }
     return ok;
   }
 

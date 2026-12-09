@@ -45,6 +45,8 @@ export class CreateInternshipDrawerComponent {
   readonly periodCreated = output<CreateInternshipPeriodPayload>();
   readonly submitted = signal(false);
   private wasOpen = false;
+  private openedCohort = "";
+  readonly submitError = signal("");
 
   get students() {
     return this.store.students();
@@ -101,7 +103,9 @@ export class CreateInternshipDrawerComponent {
       const students = this.store.students();
       const defaultHours = this.store.defaultPlannedHours();
 
-      if (open && !this.wasOpen) {
+      const cohort = this.store.selectedCohortId();
+      if (open && (!this.wasOpen || cohort !== this.openedCohort)) {
+        this.openedCohort = cohort;
         this.resetForm(defaultHours, "");
       } else if (
         open &&
@@ -124,20 +128,27 @@ export class CreateInternshipDrawerComponent {
 
   requestClose(): void {
     this.submitted.set(false);
+    this.submitError.set("");
     this.closed.emit();
   }
 
   submit(): void {
-    if (this.store.creating() || this.store.loading() || !this.students.length) return;
+    if (this.store.creating()) return;
     this.submitted.set(true);
+    this.submitError.set("");
+    this.store.createError.set("");
+    if (!this.store.selectedCohortId()) { this.submitError.set("productionQa.chooseCohort"); return; }
+    if (this.store.loading() || this.store.loadError() || this.store.typesError()) { this.submitError.set("productionQa.rosterUnavailable"); return; }
+    if (!this.students.length) { this.submitError.set("productionQa.rosterEmpty"); return; }
     if (this.form.invalid || this.dateRangeInvalid()) {
+      this.submitError.set(this.dateRangeInvalid() ? "internships.drawer.errors.cohortDateRange" : "productionQa.stageInvalid");
       this.form.markAllAsTouched();
       return;
     }
 
     const values = this.form.getRawValue();
     const student = this.students.find((item) => item.id === values.studentId);
-    if (!student) return;
+    if (!student) { this.submitError.set("productionQa.rosterEmpty"); return; }
 
     this.periodCreated.emit({
       ...values,
@@ -221,5 +232,6 @@ export class CreateInternshipDrawerComponent {
       notes: "",
     });
     this.submitted.set(false);
+    this.submitError.set("");
   }
 }

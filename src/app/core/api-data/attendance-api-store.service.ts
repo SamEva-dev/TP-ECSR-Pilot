@@ -15,6 +15,7 @@ import {
   type AttendanceSheetApi,
   type TrainingSessionApi,
 } from "../training-delivery/training-delivery-api.service";
+import { apiErrorCode } from "../errors/api-error-code";
 import { PARIS_ZONE, parisInstant } from "../training-delivery/paris-time";
 import { TranslateService } from "../i18n/translate.service";
 import { TrainingSessionApiStoreService } from "./training-session-api-store.service";
@@ -51,6 +52,7 @@ export class AttendanceApiStoreService {
   private readonly sheetSignal = signal<AttendanceSheetApi | null>(null);
   readonly loading = signal(false);
   readonly loadError = signal(false);
+  readonly saveValidation = signal<{ key: string; enrollmentId: string } | null>(null);
   private generation = 0;
   private request = 0;
   private activeSessionId = "";
@@ -95,6 +97,7 @@ export class AttendanceApiStoreService {
       if (sessionId !== this.activeSessionId) {
         this.activeSessionId = sessionId;
         this.sheetSignal.set(null);
+        this.saveValidation.set(null);
         this.loadError.set(false);
       }
       if (sessionId) void this.load(sessionId, generation);
@@ -143,6 +146,8 @@ export class AttendanceApiStoreService {
 
     this.saving = true;
     const generation = this.generation;
+    this.saveValidation.set(null);
+    let failingEnrollmentId = "";
     try {
       // Reject inconsistent local drafts before issuing any HTTP request.
       // The domain remains authoritative and validates session bounds/eligibility.
@@ -157,6 +162,7 @@ export class AttendanceApiStoreService {
       const entries = students
         .filter((student) => student.status !== "pending")
         .map((student) => {
+          failingEnrollmentId = student.id;
           const arrivalAtUtc = student.arrival
             ? parisInstant(localDate, student.arrival)
             : null;
@@ -179,6 +185,11 @@ export class AttendanceApiStoreService {
               (absent && (arrivalAtUtc || departureAtUtc)) ||
               (student.status === "late" && (!arrivalAtUtc || !departureAtUtc)))
             throw new Error("ATTENDANCE_ENTRY_INVALID");
+          if (arrivalAtUtc && departureAtUtc &&
+              (Date.parse(arrivalAtUtc) < Date.parse(row.startsAtUtc) || Date.parse(departureAtUtc) > Date.parse(row.endsAtUtc)))
+            throw new Error("ATTENDANCE_OUTSIDE_SESSION");
+          if (student.status === "late" && arrivalAtUtc && Date.parse(arrivalAtUtc) <= Date.parse(row.startsAtUtc))
+            throw new Error("ATTENDANCE_LATE_ARRIVAL_INVALID");
           const minutesFromClock = arrivalAtUtc && departureAtUtc
             ? Math.round((new Date(departureAtUtc).getTime() - new Date(arrivalAtUtc).getTime()) / 60000)
             : null;
@@ -204,6 +215,7 @@ export class AttendanceApiStoreService {
         this.notifications.error("attendance.real.saveFailed", "/presences");
         return false;
       }
+      failingEnrollmentId = "";
       const saved = await this.api.saveAttendance(row.id, { entries });
       // A late response from another session must never overwrite the active one.
       if (generation !== this.generation || row.id !== (this.selectedSession()?.id ?? ""))
@@ -215,8 +227,14 @@ export class AttendanceApiStoreService {
       // Always re-read canonical server state so dependent metrics and realtime views
       // never depend on client-side approximations or partial response fields.
       return await this.load(row.id, generation, false);
-    } catch {
-      this.notifications.error("attendance.real.saveFailed", "/presences");
+    } catch (error) {
+      if (generation === this.generation && row.id === this.selectedSession()?.id) {
+        const code = apiErrorCode(error) || (error instanceof Error ? error.message : "");
+        const known = ["ATTENDANCE_TIME_INVALID", "ATTENDANCE_TIME_PAIR_REQUIRED", "ATTENDANCE_LATE_TIMES_REQUIRED", "ATTENDANCE_ENTRY_INVALID", "ATTENDANCE_DURATION_INVALID", "ATTENDANCE_TIME_RANGE_INVALID", "ATTENDANCE_OUTSIDE_SESSION", "ATTENDANCE_LATE_ARRIVAL_INVALID", "ATTENDANCE_ENROLLMENT_INVALID", "ATTENDANCE_SESSION_INVALID", "ATTENDANCE_PRESENT_MINUTES_INVALID", "ATTENDANCE_DURATION_MISMATCH", "ATTENDANCE_ABSENCE_TIME_INVALID", "ATTENDANCE_COMMENT_TOO_LONG"];
+        const key = known.includes(code) ? `productionQa.attendance.${code}` : "attendance.real.saveFailed";
+        this.saveValidation.set({ key, enrollmentId: failingEnrollmentId });
+        this.notifications.error(key, "/presences");
+      }
       return false;
     } finally {
       this.saving = false;

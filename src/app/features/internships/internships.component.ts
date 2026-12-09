@@ -111,7 +111,8 @@ export class InternshipsComponent {
   }
 
   openDrawer(): void {
-    if (!this.canCreate()) return;
+    if (!this.canCreate() || !this.store.selectedCohortId() || this.store.loading() || this.store.loadError() || this.store.typesError() || !this.store.students().length) return;
+    this.store.createError.set("");
     this.drawerOpen.set(true);
   }
 

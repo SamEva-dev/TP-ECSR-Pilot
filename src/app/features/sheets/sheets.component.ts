@@ -174,6 +174,7 @@ export class SheetsComponent {
   }
 
   openEvaluation(): void {
+    if (!this.canEvaluate() || this.store.loading() || this.store.loadError() || !this.students().length || this.store.topicsLoading() || this.store.topicsError() || !this.sheetTotal()) return;
     this.evaluationOpen.set(true);
   }
 
