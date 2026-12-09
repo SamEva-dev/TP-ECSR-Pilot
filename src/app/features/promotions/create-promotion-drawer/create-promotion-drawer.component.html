@@ -4,6 +4,7 @@
       type="button"
       class="absolute inset-0 cursor-default bg-[#0f2744]/35 backdrop-blur-[1px]"
       (click)="requestClose()"
+      [disabled]="saving()"
       [attr.aria-label]="'promotions.drawer.close' | t"
     ></button>
 
@@ -35,6 +36,7 @@
         <button
           type="button"
           (click)="requestClose()"
+          [disabled]="saving()"
           class="grid size-10 place-items-center rounded-[11px] border border-[#dce3eb] bg-white text-[#536277] transition hover:bg-[#f1f5f9]"
           [attr.aria-label]="'promotions.drawer.close' | t"
         >
@@ -177,6 +179,8 @@
                 <select
                   id="promotion-manager"
                   formControlName="managerUserId"
+                  [attr.aria-invalid]="showRequired('managerUserId') ? 'true' : null"
+                  [attr.aria-describedby]="showRequired('managerUserId') ? 'promotion-manager-error' : null"
                   class="h-[42px] w-full appearance-none rounded-[11px] border border-[#dce3eb] bg-white pl-3.5 pr-9 text-[13px] text-[#475569] outline-none transition focus:border-[#8bb0d5] focus:ring-2 focus:ring-[#e2eef9]"
                 >
                   <option value="">{{ "promotions.s04.chooseManager" | t }}</option>
@@ -188,6 +192,12 @@
                   class="ph ph-caret-down pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[15px] text-[#64748b]"
                 ></i>
               </div>
+              @if (showRequired("managerUserId")) {
+                <p id="promotion-manager-error" role="alert" class="mt-1 text-[11px] text-red-600">{{ "promotions.drawer.errors.required" | t }}</p>
+              }
+              @if (!teamLoading() && !team().length) {
+                <p class="mt-1 text-[11px] text-amber-700">{{ "promotions.s04.noManagers" | t }}</p>
+              }
             </div>
           </section>
 
@@ -297,6 +307,7 @@
           </section>
         </div>
 
+        @if (saveError()) { <p role="alert" class="px-6 py-2 text-sm text-red-700">{{ saveError() }}</p> }
         <footer
           class="flex items-center justify-between gap-3 border-t border-[#dfe5ec] bg-white px-6 py-4"
         >
@@ -307,12 +318,15 @@
             <button
               type="button"
               (click)="requestClose()"
+              [disabled]="saving()"
               class="inline-flex h-[40px] items-center justify-center rounded-[11px] border border-[#d9e0e9] bg-white px-4 text-[13px] font-semibold text-[#475569] shadow-sm transition hover:bg-[#f8fafc]"
             >
               {{ "promotions.drawer.cancel" | t }}
             </button>
             <button
               type="submit"
+              [disabled]="saving()"
+              [attr.aria-busy]="saving()"
               class="inline-flex h-[40px] items-center justify-center gap-2 rounded-[11px] bg-[#2b66a4] px-4 text-[13px] font-semibold text-white shadow-sm transition hover:bg-[#24598f]"
             >
               <i class="ph ph-plus text-[17px]"></i

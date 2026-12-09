@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from "@angular/core";
+import { apiErrorCode } from "../../core/errors/api-error-code";
 import { FormsModule } from "@angular/forms";
 import { PedagoraAccessApiService } from "../../core/access/pedagora-access-api.service";
 import { TrainingCatalogApiService } from "../../core/training/training-catalog-api.service";
@@ -71,6 +72,8 @@ export class PromotionsComponent {
   readonly drawerOpen = signal(false);
   readonly createdPromotionName = signal("");
   readonly creatingPromotion = signal(false);
+  readonly createError = signal("");
+  private createContext = "";
   readonly statusFilter = signal<PromotionStatusFilter>("all");
 
   readonly siteProgramPromotions = computed(() =>
@@ -208,8 +211,10 @@ export class PromotionsComponent {
       } catch {
         this.copyNotice.set(this.translate.instant("promotions.api.refreshFailed"));
       }
-    } catch {
-      this.copyError.set(this.translate.instant("promotions.copy.failed"));
+    } catch (error: unknown) {
+      const code = apiErrorCode(error);
+      this.copyError.set(this.translate.instant(code === "COHORT_CODE_ALREADY_EXISTS"
+        ? "promotions.api.duplicateCode" : "promotions.copy.failed"));
     } finally {
       this.copying.set(false);
     }
@@ -273,12 +278,16 @@ export class PromotionsComponent {
   }
 
   openCreateDrawer(): void {
-    if (!this.access.can("promotions.manage")) return;
+    if (!this.access.can("promotions.manage") || this.creatingPromotion()) return;
+    this.createContext = this.contextKey();
+    this.createError.set("");
+    this.createdPromotionName.set("");
     void this.referentials.reload();
     this.drawerOpen.set(true);
   }
 
   closeCreateDrawer(): void {
+    if (this.creatingPromotion()) return;
     this.drawerOpen.set(false);
   }
 
@@ -302,23 +311,37 @@ export class PromotionsComponent {
 
   async createPromotion(payload: CreatePromotionPayload): Promise<void> {
     if (this.creatingPromotion() || !this.access.can("promotions.manage")) return;
+    if (this.createContext !== this.contextKey()) {
+      this.createError.set(this.translate.instant("promotions.edit.contextChanged"));
+      return;
+    }
+    this.createError.set("");
     this.creatingPromotion.set(true);
     try {
       const created = await this.store.create({
-      name: payload.name,
-      startDate: payload.startDate,
-      endDate: payload.endDate,
-      capacity: payload.studentCount,
-      referentialVersionId: payload.referentialVersionId,
-      status: payload.status,
-      managerUserId: payload.managerUserId,
-      managerDisplayName: payload.manager,
+        name: payload.name,
+        startDate: payload.startDate,
+        endDate: payload.endDate,
+        capacity: payload.studentCount,
+        referentialVersionId: payload.referentialVersionId,
+        status: payload.status,
+        managerUserId: payload.managerUserId,
+        managerDisplayName: payload.manager,
       });
-      if (!created) return;
-
-      this.createdPromotionName.set(created.name);
+      if (this.createContext !== this.contextKey()) {
+        this.drawerOpen.set(false);
+        return;
+      }
+      if (!created) {
+        this.createError.set(this.translate.instant("promotions.api.createFailed"));
+        return;
+      }
       this.drawerOpen.set(false);
-      setTimeout(() => this.createdPromotionName.set(""), 3500);
+      this.statusFilter.set("all");
+      this.createdPromotionName.set(created.name);
+      setTimeout(() => {
+        if (this.createdPromotionName() === created.name) this.createdPromotionName.set("");
+      }, 8000);
     } finally {
       this.creatingPromotion.set(false);
     }

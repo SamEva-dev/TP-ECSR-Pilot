@@ -20,7 +20,7 @@
     <p role="status" class="mt-4 rounded-lg bg-[#e9f9ed] p-3 text-[#16843b]">{{ "promotions.edit.saved" | t: { name: editedPromotionName() } }}</p>
   }
   @if (createdPromotionName()) {
-    <div class="mt-4 flex items-center gap-3 rounded-[14px] border border-[#bdebc9] bg-[#e9f9ed] px-4 py-3 text-[12px] text-[#16843b]"><i class="ph ph-check-circle text-[18px]"></i><span>{{ "promotions.drawer.created" | t: { name: createdPromotionName() } }}</span></div>
+    <div role="status" class="mt-4 flex items-center gap-3 rounded-[14px] border border-[#bdebc9] bg-[#e9f9ed] px-4 py-3 text-[12px] text-[#16843b]"><i class="ph ph-check-circle text-[18px]"></i><span>{{ "promotions.drawer.created" | t: { name: createdPromotionName() } }}</span></div>
   }
 
   @if (copiedPromotionKey()) {
@@ -150,6 +150,8 @@
 
   <app-create-promotion-drawer
     [open]="drawerOpen()"
+    [saving]="creatingPromotion()"
+    [saveError]="createError()"
     [organizationName]="workspace.organization()?.name ?? ''"
     [siteName]="workspace.site()?.name ?? ''"
     [programId]="workspace.program()?.id ?? ''"

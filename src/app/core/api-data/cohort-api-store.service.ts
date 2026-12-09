@@ -3,6 +3,7 @@ import { firstValueFrom } from "rxjs";
 import { apiErrorCode } from "../errors/api-error-code";
 import type { ContextualPromotionSummary } from "../models/contextual-promotions.models";
 import { ApplicationNotificationService } from "../notifications/application-notification.service";
+import { SessionService } from "../session/session.service";
 import { RealtimeService } from "../realtime/realtime.service";
 import { ReportingApiService } from "../reporting/reporting-api.service";
 import type { CohortDashboard, CohortLearnerDashboard } from "../reporting/reporting.models";
@@ -13,6 +14,7 @@ import { ReferentialApiStoreService } from "./referential-api-store.service";
 @Injectable({ providedIn: "root" })
 export class CohortApiStoreService {
   private readonly api = inject(TrainingCatalogApiService);
+  private readonly session = inject(SessionService);
   private readonly workspace = inject(WorkspaceContextService);
   private readonly referentials = inject(ReferentialApiStoreService);
   private readonly reporting = inject(ReportingApiService);
@@ -172,6 +174,17 @@ export class CohortApiStoreService {
       return null;
     }
 
+    const filters = this.currentFilters();
+    const actor = this.session.session();
+    if (!actor?.userId || !filters.organizationId || !filters.siteId || !filters.programId) return null;
+    const sameContext = () => {
+      const current = this.currentFilters();
+      const session = this.session.session();
+      return session !== null && session.userId === actor.userId && session.organizationId === actor.organizationId &&
+        current.organizationId === filters.organizationId && current.siteId === filters.siteId &&
+        current.programId === filters.programId && this.workspace.activeOfferingForContext()?.apiId === offering.apiId;
+    };
+    let saved: CohortResponse;
     try {
       const response = await this.api.createCohort({
         programOfferingId: offering.apiId,
@@ -186,40 +199,50 @@ export class CohortApiStoreService {
         externalKey: null,
         initialStatus: this.initialStatusFromDates(payload.startDate, payload.endDate),
       });
-      if (!response?.id || !response?.organizationId || !response?.siteId ||
-          response.organizationId !== this.currentFilters().organizationId ||
-          response.siteId !== this.currentFilters().siteId) {
-        this.notifications.error("promotions.api.invalidResponse", "/promotions");
+      if (!response?.id || response.organizationId !== filters.organizationId ||
+          response.siteId !== filters.siteId || response.programOfferingId !== offering.apiId ||
+          response.referentialVersionId !== referential.apiId) {
+        if (sameContext()) this.notifications.error("promotions.api.invalidResponse", "/promotions");
         return null;
       }
-      const saved = this.normalize(response);
-      // A previous server version could commit a different initial status. Do not hide
-      // the committed cohort or encourage another POST; show its actual state and warn.
+      saved = this.normalize(response);
+    } catch (error: unknown) {
+      if (sameContext()) {
+        const code = apiErrorCode(error);
+        this.notifications.error(code === "COHORT_CODE_ALREADY_EXISTS" ? "promotions.api.duplicateCode" : "promotions.api.createFailed", "/promotions");
+      }
+      return null;
+    }
+
+    // Confirm the write immediately, even when workspace/reporting reads are slow.
+    // Never insert a response into a different actor, organization, site or offering.
+    if (sameContext()) {
       if (saved.status !== payload.status)
         this.notifications.error("promotions.api.initialStatusMismatch", "/promotions");
-
-      this.upsert(saved);
-      this.workspace.applySavedCohort(saved);
-      const workspaceReloaded = await this.reloadWorkspaceSafely();
-      // Refresh can be invalidated by a concurrent workspace/context update. Regardless
-      // of read availability, the confirmed POST response is the canonical saved cohort.
-      const refreshed = await this.reload();
-      const sameContext = this.currentFilters().organizationId === saved.organizationId
-        && this.currentFilters().siteId === saved.siteId;
-      const missingFromRead = sameContext && !this.rowsSignal().some((row) => row.id === saved.id);
-      if (missingFromRead) this.upsert(saved);
-      // The POST and returned resource have already been confirmed, and are
-      // retained in the store. A workspace reload may be superseded by a
-      // concurrent context refresh; do not report a failed save in that case.
-      // The user can still refresh the full list independently.
-      if (!workspaceReloaded && !refreshed && !this.rowsSignal().some((row) => row.id === saved.id)) {
+      try {
+        if (this.workspace.applySavedCohort(saved)) {
+          // Invalidate any list GET already in flight before the POST completed.
+          ++this.request;
+          this.upsert(saved);
+        }
+      } catch {
         this.notifications.error("promotions.api.refreshFailed", "/promotions");
       }
-      // Return the committed server resource, independent of reporting or workspace GET availability.
-      return saved;
+      void this.refreshAfterCreate(sameContext);
+    }
+    return saved;
+  }
+
+  private async refreshAfterCreate(sameContext: () => boolean): Promise<void> {
+    // A read failure must never turn a committed POST into a failed creation.
+    try {
+      const workspaceReloaded = await this.reloadWorkspaceSafely();
+      if (!sameContext()) return;
+      const refreshed = await this.reload();
+      if (sameContext() && (!workspaceReloaded || !refreshed))
+        this.notifications.error("promotions.api.refreshFailed", "/promotions");
     } catch {
-      this.notifications.error("promotions.api.createFailed", "/promotions");
-      return null;
+      if (sameContext()) this.notifications.error("promotions.api.refreshFailed", "/promotions");
     }
   }
 

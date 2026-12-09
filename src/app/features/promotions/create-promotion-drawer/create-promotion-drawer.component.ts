@@ -53,6 +53,8 @@ export class CreatePromotionDrawerComponent {
   private readonly realtime = inject(RealtimeService);
 
   readonly open = input(false);
+  readonly saving = input(false);
+  readonly saveError = input("");
   readonly organizationName = input("");
   readonly siteName = input("");
   readonly programId = input("");
@@ -122,11 +124,13 @@ export class CreatePromotionDrawerComponent {
   }
 
   requestClose(): void {
+    if (this.saving()) return;
     this.submitted.set(false);
     this.closed.emit();
   }
 
   submit(): void {
+    if (this.saving()) return;
     this.submitted.set(true);
     if (this.form.invalid || this.hasInvalidDates() ||
         !this.referentials().some((version) => version.id === this.form.controls.referentialVersionId.value) ||

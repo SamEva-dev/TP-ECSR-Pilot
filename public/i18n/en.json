@@ -900,8 +900,9 @@
       "learners": "Enrolled students",
       "invalid": "Complete all fields and check the dates.",
       "invalidContext": "The site, program or curriculum context is invalid.",
-      "createFailed": "The cohort was not saved. Check the code and dates, then try again.",
+      "createFailed": "Creation refused or unconfirmed. Check the message and refresh the list before trying again.",
       "refreshFailed": "The cohort was saved, but the list could not be refreshed. Reload the page.",
+      "duplicateCode": "A cohort already uses this code in this organization. Choose a different code.",
       "conflict": "The code already exists or the program offering is unavailable.",
       "forbidden": "You cannot create cohorts in this organization.",
       "edit": "Edit",
@@ -4074,7 +4075,9 @@
       "forbiddenError": "You do not have permission to change this organization.",
       "refreshError": "Changes were saved, but some data could not be refreshed. Reload the page.",
       "invalidResponse": "The save response was incomplete. Verify the data before continuing.",
-      "legalNameRequired": "The organization legal name is required."
+      "legalNameRequired": "The organization legal name is required.",
+      "postalCodeInvalid": "A French postal code must contain five digits.",
+      "websiteInvalid": "The website must be an HTTP or HTTPS URL with a valid domain name."
     },
     "pedagogicalSheets": {
       "title": "Pedagogical sheets",
@@ -4472,6 +4475,8 @@
     "WORKPLACE_TUTOR_EXISTING_ROLE_INCOMPATIBLE": "The account already exists but its current role is not eligible for direct placement tutor assignment.",
     "WORKPLACE_TUTOR_ALREADY_ASSIGNED": "This tutor is already assigned to the placement.",
     "WORKPLACE_TUTOR_INVITATION_REVOKED": "This invitation was revoked after the placement tutor was reassigned.",
+    "ORGANIZATION_POSTAL_CODE_INVALID": "A French postal code must contain five digits.",
+    "ORGANIZATION_WEBSITE_INVALID": "The website must be an HTTP or HTTPS URL with a valid domain name.",
     "ORGANIZATION_LEGAL_NAME_REQUIRED": "Legal name is required.",
     "ORGANIZATION_LEGAL_NAME_INVALID": "Legal name is too long."
   },
@@ -4780,6 +4785,8 @@
     "CERTIFICATION_SCHEME_INCOMPLETE": "Add at least one unit and one assessment step before publishing.",
     "CERTIFICATION_STEP_KIND_INVALID": "Unknown assessment step type. Select a valid type.",
     "CERTIFICATION_EFFECTIVE_DATE_REQUIRED": "Enter the certification scheme effective start date.",
+    "ORGANIZATION_POSTAL_CODE_INVALID": "A French postal code must contain five digits.",
+    "ORGANIZATION_WEBSITE_INVALID": "The website must be an HTTP or HTTPS URL with a valid domain name.",
     "ORGANIZATION_LEGAL_NAME_REQUIRED": "Legal name is required.",
     "ORGANIZATION_LEGAL_NAME_INVALID": "Legal name is too long.",
     "DEA_REFERENTIAL_STRUCTURE_INCOMPLETE": "Cannot publish: complete the DEA referential with 5 blocks, 11 competencies, 10 modules, 3 placements and 5 assessments, then verify their relationships and hours. In particular, check competency links for all ten modules.",
@@ -5067,6 +5074,8 @@
     "CERTIFICATION_SCHEME_INCOMPLETE": "Add at least one unit and one assessment step before publishing.",
     "CERTIFICATION_STEP_KIND_INVALID": "Unknown assessment step type. Select a valid type.",
     "CERTIFICATION_EFFECTIVE_DATE_REQUIRED": "Enter the certification scheme effective start date.",
+    "ORGANIZATION_POSTAL_CODE_INVALID": "A French postal code must contain five digits.",
+    "ORGANIZATION_WEBSITE_INVALID": "The website must be an HTTP or HTTPS URL with a valid domain name.",
     "ORGANIZATION_LEGAL_NAME_REQUIRED": "Legal name is required.",
     "ORGANIZATION_LEGAL_NAME_INVALID": "Legal name is too long."
   },

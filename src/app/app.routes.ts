@@ -1,6 +1,7 @@
 import { Routes } from "@angular/router";
 import { environment } from "./environments/environment";
 import { authGuard } from "./core/session/auth.guard";
+import { statisticsModuleGuard } from "./core/session/statistics-module.guard";
 import { roleGuard, studentSelfGuard, tutorWorkspaceGuard } from "./core/session/role.guard";
 
 export const routes: Routes = [
@@ -373,7 +374,7 @@ export const routes: Routes = [
       },
       {
         path: "statistiques",
-        canActivate: [roleGuard],
+        canActivate: [roleGuard, statisticsModuleGuard],
         data: { permission: "statistics.view" },
         loadComponent: () =>
           import("./features/statistics/statistics.component").then(
