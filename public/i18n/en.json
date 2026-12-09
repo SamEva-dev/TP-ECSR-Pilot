@@ -649,7 +649,8 @@
     },
     "programmed": {
       "classroomTitle": "Scheduled classroom sessions",
-      "drivingTitle": "Scheduled driving sessions"
+      "drivingTitle": "Scheduled driving sessions",
+      "empty": "No sessions match the selected filters."
     },
     "emptyDay": "No session matches these filters.",
     "real": {
@@ -703,7 +704,8 @@
       "errors": {
         "required": "This field is required.",
         "period": "End time must be after start time.",
-        "weekday": "The session must be scheduled on a valid weekday."
+        "weekday": "The session must be scheduled on a valid weekday.",
+        "titleTooLong": "The title must not exceed 120 characters."
       }
     },
     "workModes": {
@@ -1028,7 +1030,8 @@
       },
       "complete": "Complete",
       "cancel": "Cancel session",
-      "actionError": "Unable to update this session."
+      "actionError": "Unable to update this session.",
+      "attendanceNavigationError": "The session was created, but attendance could not be opened. Open attendance from the session list."
     }
   },
   "sheets": {

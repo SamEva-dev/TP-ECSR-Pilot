@@ -194,7 +194,7 @@ export class PlanningComponent {
   );
 
   readonly drivingProgrammed = computed(() =>
-    this.sessions.drivingProgrammed(),
+    this.filteredEvents().filter((event) => event.type === "driving"),
   );
 
   updatePromotion(event: Event): void {

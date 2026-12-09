@@ -188,10 +188,10 @@
         >
           <i class="ph ph-plus text-[16px]"></i>{{ "sessions.form.create" | t }}
         </button>
-        @if (lastCreatedSessionId()) {
-          <a routerLink="/presences"
-             [queryParams]="{ sessionId: lastCreatedSessionId() }"
-             class="ecsr-secondary-action">{{ "sessions.form.createAndAttendance" | t }}</a>
+        @if (canOpenAttendance()) {
+          <button type="button" (click)="createSession(true)"
+                  [disabled]="store.creating()"
+                  class="ecsr-secondary-action">{{ "sessions.form.createAndAttendance" | t }}</button>
         }
       </div>
     </article>

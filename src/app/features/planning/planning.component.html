@@ -214,6 +214,10 @@
               >{{ typeKey(event.type) | t }}</span
             >
           </div>
+        } @empty {
+          <p class="rounded-[14px] border border-dashed border-[#d8e0e9] p-4 text-center text-[11px] text-[#667085]" role="status">
+            {{ (sessions.loading() ? "planning.real.loading" : sessions.loadError() ? "planning.real.loadError" : "planning.programmed.empty") | t }}
+          </p>
         }
       </div>
     </article>
@@ -244,6 +248,10 @@
               >
             }
           </div>
+        } @empty {
+          <p class="rounded-[14px] border border-dashed border-[#d8e0e9] p-4 text-center text-[11px] text-[#667085]" role="status">
+            {{ (sessions.loading() ? "planning.real.loading" : sessions.loadError() ? "planning.real.loadError" : "planning.programmed.empty") | t }}
+          </p>
         }
       </div>
     </article>

@@ -1,6 +1,6 @@
-import { ChangeDetectionStrategy, Component, effect, inject, signal } from "@angular/core";
+import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, signal } from "@angular/core";
 import { FormsModule } from "@angular/forms";
-import { RouterLink } from "@angular/router";
+import { Router, RouterLink } from "@angular/router";
 import { TrainingSessionApiStoreService } from "../../core/api-data/training-session-api-store.service";
 import { TranslatePipe } from "../../core/i18n/translate.pipe";
 import type {
@@ -8,6 +8,7 @@ import type {
   ProgrammedSession,
   SessionModality,
 } from "../../core/models/sessions.models";
+import { ApplicationNotificationService } from "../../core/notifications/application-notification.service";
 import { AccessPolicyService } from "../../core/access/access-policy.service";
 import { ContextualTrainingDataService } from "../../core/workspace/contextual-training-data.service";
 import { WorkspaceContextService } from "../../core/workspace/workspace-context.service";
@@ -23,6 +24,10 @@ export class SessionsComponent {
   readonly access = inject(AccessPolicyService);
   readonly canManageSessions = () => this.access.can("sessions.manage");
   private readonly workspace = inject(WorkspaceContextService);
+  private readonly router = inject(Router);
+  private readonly notifications = inject(ApplicationNotificationService);
+  private active = true;
+  readonly canOpenAttendance = () => this.access.can("attendance.view");
   readonly store = inject(TrainingSessionApiStoreService);
   readonly types: PedagogicalSessionType[] = [
     "classroom",
@@ -46,7 +51,6 @@ export class SessionsComponent {
   objectives = "";
   supports = "";
   comments = "";
-  readonly lastCreatedSessionId = signal("");
   readonly completing = signal(false);
   readonly validationError = signal<"" | "required" | "trainer" | "time">("");
 
@@ -59,6 +63,7 @@ export class SessionsComponent {
   }
 
   constructor() {
+    inject(DestroyRef).onDestroy(() => { this.active = false; });
     effect(() => {
       const options = this.promotions;
       if (!options.some((item) => item.id === this.promotionId)) {
@@ -123,8 +128,9 @@ export class SessionsComponent {
       : "bg-[#fff0c9] text-[#8b5e00]";
   }
 
-  async createSession(): Promise<void> {
-    if (!this.canManageSessions() || this.store.creating()) return;
+  async createSession(openAttendance = false): Promise<void> {
+    if (!this.active || !this.canManageSessions() || this.store.creating() ||
+        (openAttendance && !this.canOpenAttendance())) return;
     if (!this.theme.trim() || !this.promotions.some((item) => item.id === this.promotionId) || !this.date || !this.start || !this.end) {
       this.validationError.set("required"); return;
     }
@@ -148,12 +154,17 @@ export class SessionsComponent {
       supports: this.supports.trim(),
       comments: this.comments.trim(),
     });
-    if (!created) return;
-    this.lastCreatedSessionId.set(created.id);
+    if (!created || !this.active) return;
     this.theme = "";
     this.objectives = "";
     this.supports = "";
     this.comments = "";
+    if (openAttendance && this.canOpenAttendance()) {
+      const navigated = await this.router.navigate(["/presences"], {
+        queryParams: { sessionId: created.id },
+      }).catch(() => false);
+      if (!navigated && this.active) this.notifications.error("sessions.real.attendanceNavigationError", "/seances");
+    }
   }
 
   async completeSession(session: ProgrammedSession): Promise<void> {

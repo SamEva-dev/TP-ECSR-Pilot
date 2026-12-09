@@ -649,7 +649,8 @@
     },
     "programmed": {
       "classroomTitle": "Séances en salle programmées",
-      "drivingTitle": "Séances de conduite programmées"
+      "drivingTitle": "Séances de conduite programmées",
+      "empty": "Aucune séance ne correspond aux filtres sélectionnés."
     },
     "emptyDay": "Aucune séance avec ces filtres.",
     "real": {
@@ -703,7 +704,8 @@
       "errors": {
         "required": "Ce champ est obligatoire.",
         "period": "L’heure de fin doit être postérieure à l’heure de début.",
-        "weekday": "La séance doit être planifiée sur un jour valide."
+        "weekday": "La séance doit être planifiée sur un jour valide.",
+        "titleTooLong": "Le titre ne doit pas dépasser 120 caractères."
       }
     },
     "workModes": {
@@ -1028,7 +1030,8 @@
       },
       "complete": "Terminer",
       "cancel": "Annuler la séance",
-      "actionError": "Impossible de modifier le statut de cette séance."
+      "actionError": "Impossible de modifier le statut de cette séance.",
+      "attendanceNavigationError": "La séance a été créée, mais l’ouverture de l’appel a échoué. Ouvrez l’appel depuis la liste des séances."
     }
   },
   "sheets": {

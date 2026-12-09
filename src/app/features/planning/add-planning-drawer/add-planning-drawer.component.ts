@@ -191,6 +191,11 @@ export class AddPlanningDrawerComponent {
     );
   }
 
+  showTitleLengthError(): boolean {
+    const control = this.form.controls.title;
+    return (this.submitted() || control.touched || control.dirty) && control.hasError("maxlength");
+  }
+
   typeKey(type: PlanningType): string {
     return `planning.types.${type}`;
   }
