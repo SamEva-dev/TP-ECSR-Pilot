@@ -11,6 +11,7 @@ import type {
   ApiDocumentVisibility,
   DocumentDto,
 } from "../documents/document.models";
+import { verifiedPreview } from "../documents/document-preview";
 import { DocumentApiService } from "../documents/document-api.service";
 import { TranslateService } from "../i18n/translate.service";
 import { ApplicationNotificationService } from "../notifications/application-notification.service";
@@ -35,7 +36,6 @@ export interface DocumentLibraryItem {
   fileName: string;
   format: string;
   version: string;
-  pages: number;
   visibility: DocumentLibraryVisibility;
   descriptionKey: string;
   source: DocumentDto;
@@ -143,13 +143,32 @@ export class DocumentApiStoreService {
     }
   }
 
-  async download(item: DocumentLibraryItem): Promise<boolean> {
+  readonly documentContext = computed(() => this.workspace.remoteWorkspaceLoaded() ? this.scopeFingerprint() : "");
+
+  async preview(item: DocumentLibraryItem): Promise<Blob | null> {
+    const version = item.source.versions[0];
+    if (!version?.id || !this.workspace.remoteWorkspaceLoaded() || !this.hasPermission("documents.view")) return null;
+    const generation = this.generation;
+    const scope = this.scopeFingerprint();
+    const current = () => this.isCurrentScope(generation, scope) && this.hasPermission("documents.view") &&
+      this.documents().some(row => row.id === item.id && row.source.versions[0]?.id === version.id &&
+        row.source.versions[0]?.sha256 === version.sha256 && row.source.versions[0]?.blobAvailable &&
+        row.source.versions[0]?.securityStatus === "clean");
+    if (!current()) return null;
+    const blob = await this.api.content(item.id, version.id);
+    if (!current()) return null;
+    const verified = await verifiedPreview(blob, version);
+    return current() ? verified : null;
+  }
+
+  async download(item: DocumentLibraryItem, versionId = item.source.versions[0]?.id): Promise<boolean> {
     if (!this.workspace.remoteWorkspaceLoaded() || !this.hasPermission("documents.view") || !this.documents().some(row => row.id === item.id)) return false;
     const generation = this.generation;
     const scope = this.scopeFingerprint();
-    const current = () => this.isCurrentScope(generation, scope) && this.hasPermission("documents.view") && this.documents().some(row => row.id === item.id);
+    const current = () => this.isCurrentScope(generation, scope) && this.hasPermission("documents.view") && this.documents().some(row => row.id === item.id && row.source.versions.some(v => v.id === versionId && v.blobAvailable && v.securityStatus === "clean"));
+    if (!current()) return false;
     try {
-      await this.api.download(item.source, current);
+      await this.api.download(item.source, current, versionId);
       return current();
     } catch {
       this.notifications.error("documents.real.downloadError", "/documents");
@@ -318,7 +337,6 @@ export class DocumentApiStoreService {
       fileName: this.text(version?.fileName),
       format: this.fileFormat(version?.fileName, version?.contentType),
       version: version ? String(version.versionNumber) : "",
-      pages: 0,
       visibility: row.visibility,
       descriptionKey: this.text(row.description),
       source: row,

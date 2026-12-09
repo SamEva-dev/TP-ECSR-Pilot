@@ -3,6 +3,8 @@ import {
   Component,
   HostListener,
   computed,
+  effect,
+  untracked,
   inject,
   signal,
 } from "@angular/core";
@@ -12,8 +14,15 @@ import {
   type DocumentLibraryItem,
   type DocumentLibraryVisibility,
 } from "../../core/api-data/document-api-store.service";
+import { DomSanitizer, type SafeResourceUrl } from "@angular/platform-browser";
+import { previewableTypes } from "../../core/documents/document-preview";
 import { TranslatePipe } from "../../core/i18n/translate.pipe";
 import { SessionService } from "../../core/session/session.service";
+
+type PreviewState = { key: string } & (
+  { state: "loading" | "unsupported" | "error" } |
+  { state: "pdf"; pdf: SafeResourceUrl } |
+  { state: "image"; image: string });
 
 @Component({
   selector: "app-documents",
@@ -24,11 +33,16 @@ import { SessionService } from "../../core/session/session.service";
 export class DocumentsComponent {
   readonly sessionService = inject(SessionService);
   readonly store = inject(DocumentApiStoreService);
+  private readonly sanitizer = inject(DomSanitizer);
   readonly search = signal("");
   readonly category = signal<"all" | DocumentLibraryCategory>("all");
   private readonly selectedDocumentId = signal("");
-  readonly selectedDocument = computed(() =>
-    this.visibleDocuments().find(doc => doc.id === this.selectedDocumentId()) ?? null);
+  private readonly selectedDocumentContext = signal("");
+  readonly selectedDocument = computed(() => {
+    const scope = this.store.documentContext();
+    if (!scope || scope !== this.selectedDocumentContext() || !this.canView()) return null;
+    return this.visibleDocuments().find(doc => doc.id === this.selectedDocumentId()) ?? null;
+  });
 
   readonly role = this.sessionService.role;
   readonly contextualDocuments = computed<DocumentLibraryItem[]>(() =>
@@ -39,6 +53,48 @@ export class DocumentsComponent {
     const permissions = this.sessionService.session()?.permissions ?? [];
     return permissions.some(value => value === code || value === `pedagora.${code}`);
   }
+  readonly canView = computed(() => this.hasPermission("documents.view"));
+  private readonly previewKey = computed(() => {
+    const doc = this.selectedDocument();
+    const version = doc?.source.versions[0];
+    return this.canView() && doc && version?.id ? JSON.stringify([this.store.documentContext(), doc.id, version.id, version.sha256, version.sizeBytes, version.blobAvailable, version.securityStatus, version.contentType]) : "";
+  });
+  private readonly previewState = signal<PreviewState | null>(null);
+  readonly preview = computed(() => {
+    const value = this.previewState();
+    return value?.key === this.previewKey() ? value : null;
+  });
+
+  constructor() {
+    effect((onCleanup) => {
+      const key = this.previewKey();
+      const doc = untracked(() => this.selectedDocument());
+      this.previewState.set(null);
+      if (!key || !doc) return;
+      const version = doc.source.versions[0];
+      if (!previewableTypes.has(version.contentType.toLowerCase())) {
+        this.previewState.set({ key, state: "unsupported" });
+        return;
+      }
+      let cancelled = false;
+      let url = "";
+      onCleanup(() => { cancelled = true; if (url) URL.revokeObjectURL(url); });
+      this.previewState.set({ key, state: "loading" });
+      void this.store.preview(doc).then(blob => {
+        if (cancelled || key !== this.previewKey()) return;
+        if (!blob) { this.previewState.set({ key, state: "error" }); return; }
+        url = URL.createObjectURL(blob);
+        if (blob.type === "application/pdf") {
+          this.previewState.set({ key, state: "pdf", pdf: this.sanitizer.bypassSecurityTrustResourceUrl(url) });
+        } else {
+          this.previewState.set({ key, state: "image", image: url });
+        }
+      }).catch(() => {
+        if (!cancelled && key === this.previewKey()) this.previewState.set({ key, state: "error" });
+      });
+    });
+  }
+
   readonly canImport = computed(() => this.hasPermission("documents.manage"));
   readonly canManageDocument = this.canImport;
   readonly canDeleteDocument = computed(() => this.hasPermission("documents.delete"));
@@ -155,19 +211,23 @@ export class DocumentsComponent {
   }
 
   openPreview(doc: DocumentLibraryItem): void {
-    this.selectedDocumentId.set(this.visibleDocuments().some(item => item.id === doc.id) ? doc.id : "");
+    const scope = this.store.documentContext();
+    if (!scope || !this.canView() || !this.visibleDocuments().some(item => item.id === doc.id)) return;
+    this.selectedDocumentContext.set(scope);
+    this.selectedDocumentId.set(doc.id);
   }
 
   closePreview(): void {
     this.selectedDocumentId.set("");
+    this.selectedDocumentContext.set("");
   }
 
   async importDocument(): Promise<void> {
     if (this.canImport()) await this.store.importFile();
   }
 
-  async downloadDocument(doc: DocumentLibraryItem): Promise<void> {
-    if (this.visibleDocuments().some(item => item.id === doc.id)) await this.store.download(doc);
+  async downloadDocument(doc: DocumentLibraryItem, versionId?: string): Promise<void> {
+    if (this.canView() && this.visibleDocuments().some(item => item.id === doc.id)) await this.store.download(doc, versionId);
   }
 
   async replaceDocument(doc: DocumentLibraryItem): Promise<void> {

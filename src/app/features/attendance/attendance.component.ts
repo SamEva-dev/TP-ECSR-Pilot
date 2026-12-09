@@ -7,6 +7,7 @@ import {
   inject,
   signal,
 } from "@angular/core";
+import { apiErrorCode } from "../../core/errors/api-error-code";
 import { firstValueFrom } from 'rxjs';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -19,6 +20,12 @@ import {
   type AttendanceStatus,
   type AttendanceStudent,
 } from "../../core/models/attendance.models";
+
+export function attendanceSessionFinished(session: { status?: string; endsAtUtc?: string } | null, now: number): boolean {
+  const end = Date.parse(session?.endsAtUtc ?? '');
+  return Number.isFinite(end) && Number.isFinite(now) && end <= now &&
+    (session?.status === 'inprogress' || session?.status === 'completed');
+}
 
 const EMPTY_STUDENT: AttendanceStudent = {
   id: "",
@@ -54,6 +61,7 @@ export class AttendanceComponent {
   readonly sendingSignatures = signal(false);
   readonly signatureBatchResult = signal<{ sent: number; failed: number } | null>(null);
   private signatureLoadGeneration = 0;
+  private readonly signatureClock = signal(Date.now());
   readonly students = signal<AttendanceStudent[]>([]);
   readonly saved = signal(false);
   readonly saving = signal(false);
@@ -118,6 +126,21 @@ export class AttendanceComponent {
         this.saved.set(false);
       });
     });
+    effect((onCleanup) => {
+      const row = this.attendance.selectedSession();
+      const end = Date.parse(row?.endsAtUtc ?? '');
+      this.signatureClock.set(Date.now());
+      if (!Number.isFinite(end) || end <= Date.now()) return;
+      let timer: ReturnType<typeof setTimeout>;
+      const refresh = () => {
+        const now = Date.now();
+        this.signatureClock.set(now);
+        // Bound the timer to detect system clock changes without polling every second for months.
+        if (now < end) timer = setTimeout(refresh, Math.min(end - now, 60_000));
+      };
+      timer = setTimeout(refresh, Math.min(Math.max(0, end - Date.now()), 60_000));
+      onCleanup(() => clearTimeout(timer));
+    });
   }
 
   readonly isStudent = computed(
@@ -174,8 +197,11 @@ export class AttendanceComponent {
     !this.sendingSignatures() && !this.attendance.loading() &&
     !this.attendance.loadError() && this.students().some(s => s.status !== "pending"));
 
+  readonly sessionFinishedForSignature = computed(() =>
+    attendanceSessionFinished(this.attendance.selectedSession(), this.signatureClock()));
+
   readonly readyForSignature = computed(() =>
-    this.canRequestSignature() && !this.saving() && !this.sendingSignatures() &&
+    this.sessionFinishedForSignature() && this.canRequestSignature() && !this.saving() && !this.sendingSignatures() &&
     !this.attendance.loading() && !this.attendance.loadError() &&
     !this.unsavedChanges() && !this.draftConflict() && Boolean(this.session.id));
 
@@ -248,7 +274,7 @@ export class AttendanceComponent {
   }
 
   async sendSignature(enrollmentIds: string[]): Promise<void> {
-    if (!this.readyForSignature()) return;
+    if (!this.readyForSignature() || !attendanceSessionFinished(this.attendance.selectedSession(), Date.now())) return;
     const ids = [...new Set(enrollmentIds)].filter((id) =>
       this.signableStudents().some((s) => s.id === id));
     if (!ids.length) return;
@@ -257,23 +283,31 @@ export class AttendanceComponent {
     this.sendingSignatures.set(true);
     this.signatureBatchResult.set(null);
     let sent = 0, failed = 0;
+    let notFinished = false;
     try {
       for (const enrollmentId of ids) {
         try {
-          if (this.session.id !== sessionId || generation !== this.signatureLoadGeneration) break;
+          if (this.session.id !== sessionId || generation !== this.signatureLoadGeneration || !this.canRequestSignature()) break;
+          if (!attendanceSessionFinished(this.attendance.selectedSession(), Date.now())) { notFinished = true; break; }
           const draft = await firstValueFrom(this.signaturesApi.createDraft({
             sourceType: 'attendance', sourceId: sessionId, enrollmentId,
           }));
           if (!draft?.id) throw new Error('SIGNATURE_DRAFT_ID_MISSING');
+          if (this.session.id !== sessionId || generation !== this.signatureLoadGeneration || !this.canRequestSignature()) break;
+          if (!attendanceSessionFinished(this.attendance.selectedSession(), Date.now())) { notFinished = true; break; }
           await firstValueFrom(this.signaturesApi.requestAttendance(draft.id));
           sent++;
-        } catch { failed++; }
+        } catch (error) {
+          failed++;
+          if (apiErrorCode(error) === 'SIGNATURE_ATTENDANCE_SESSION_NOT_FINISHED') { notFinished = true; break; }
+        }
       }
       if (generation === this.signatureLoadGeneration && sessionId === this.session.id) {
         this.signatureBatchResult.set({ sent, failed });
         this.selectedForSignature.set(new Set<string>());
         await this.loadSignatureHistory(sessionId, generation);
-        if (failed) this.notifications.error('signatures.errors.request', '/presences');
+        if (notFinished) this.notifications.error('signatures.attendance.waitUntilFinished', '/presences');
+        else if (failed) this.notifications.error('signatures.errors.request', '/presences');
       }
     } finally { this.sendingSignatures.set(false); }
   }

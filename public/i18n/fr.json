@@ -1762,6 +1762,10 @@
       "description": "Description",
       "replace": "Remplacer le fichier",
       "delete": "Supprimer le document",
+      "previewUnsupported": "Aperçu non disponible pour ce format. Téléchargez le fichier original.",
+      "previewError": "Aperçu indisponible ou intégrité du fichier non confirmée.",
+      "previewLoading": "Chargement et vérification du document…",
+      "versionHistory": "Historique des versions",
       "generatedPreview": "Aperçu de démonstration",
       "page": "Page {{current}} / {{total}}"
     },
@@ -5194,6 +5198,7 @@
       "contest": "Contester le relevé",
       "staffTitle": "Demandes d’émargement électronique",
       "staffHint": "Envoyer une demande distincte par stagiaire. Les absents ne peuvent pas attester une présence. Le relevé doit être enregistré et la séance terminée.",
+      "waitUntilFinished": "La séance doit être en cours ou clôturée et son heure de fin doit être passée avant l’envoi des demandes.",
       "saveFirst": "Enregistrez d’abord les modifications des présences.",
       "none": "Aucune présence signable enregistrée ou toutes les demandes ont déjà été envoyées.",
       "sendOne": "Demander la signature",

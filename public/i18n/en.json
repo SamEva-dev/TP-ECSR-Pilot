@@ -1762,6 +1762,10 @@
       "description": "Description",
       "replace": "Replace file",
       "delete": "Delete document",
+      "previewUnsupported": "Preview is not available for this format. Download the original file.",
+      "previewError": "Preview unavailable or file integrity could not be verified.",
+      "previewLoading": "Loading and verifying the document…",
+      "versionHistory": "Version history",
       "generatedPreview": "Demo preview",
       "page": "Page {{current}} / {{total}}"
     },
@@ -5194,6 +5198,7 @@
       "contest": "Dispute this record",
       "staffTitle": "Electronic attendance requests",
       "staffHint": "Send a separate request to each learner. Absent learners cannot acknowledge attendance. Attendance must be saved and the session must have ended.",
+      "waitUntilFinished": "The session must be in progress or completed and its scheduled end time must have passed before requests can be sent.",
       "saveFirst": "Save your attendance changes first.",
       "none": "No eligible saved attendance or all requests have been sent.",
       "sendOne": "Request acknowledgement",

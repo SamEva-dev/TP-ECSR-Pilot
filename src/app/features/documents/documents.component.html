@@ -162,83 +162,27 @@
 
       <div class="grid min-h-0 flex-1 lg:grid-cols-[minmax(0,1.55fr)_360px]">
         <div class="min-h-[420px] overflow-auto bg-[#e8edf3] p-4 sm:p-6">
-          <div
-            class="mx-auto flex min-h-[620px] max-w-[660px] flex-col bg-white p-8 shadow-[0_12px_35px_rgba(25,47,77,0.14)] sm:p-12"
-          >
-            <div
-              class="flex items-start justify-between border-b-2 border-[#2a64a2] pb-5"
-            >
-              <div>
-                <p
-                  class="text-[11px] font-bold uppercase tracking-[0.18em] text-[#2a64a2]"
-                >
-                  TP ECSR Pilot
-                </p>
-                <h3
-                  class="mt-2 max-w-[440px] text-[25px] font-extrabold leading-tight text-[#172033]"
-                >
-                  {{ doc.title }}
-                </h3>
-              </div>
-              <span
-                class="grid size-[48px] place-items-center rounded-full bg-[#f8a11a] text-[#172033]"
-                ><i class="ph ph-car text-[23px]"></i
-              ></span>
-            </div>
-
-            <div class="mt-8 rounded-[14px] bg-[#f5f8fc] p-5">
-              <p
-                class="text-[12px] font-bold uppercase tracking-wide text-[#6c788b]"
-              >
-                {{ "documents.details.preview" | t }}
-              </p>
-              <p class="mt-3 text-[14px] leading-6 text-[#3d4b60]">
-                {{ doc.descriptionKey }}
-              </p>
-            </div>
-
-            <div class="mt-8 grid grid-cols-2 gap-4 text-[12px] sm:grid-cols-3">
-              <div>
-                <p class="text-[#8290a3]">
-                  {{ "documents.details.category" | t }}
-                </p>
-                <p class="mt-1 font-semibold text-[#26364a]">
-                  {{ categoryLabelKey(doc.category) | t }}
-                </p>
-              </div>
-              <div>
-                <p class="text-[#8290a3]">{{ "documents.details.date" | t }}</p>
-                <p class="mt-1 font-semibold text-[#26364a]">{{ doc.date }}</p>
-              </div>
-              <div>
-                <p class="text-[#8290a3]">
-                  {{ "documents.details.author" | t }}
-                </p>
-                <p class="mt-1 font-semibold text-[#26364a]">
-                  {{ doc.author }}
-                </p>
-              </div>
-            </div>
-
-            <div class="mt-8 space-y-3">
-              <div class="h-3 w-[92%] rounded-full bg-[#e5eaf0]"></div>
-              <div class="h-3 w-full rounded-full bg-[#edf1f5]"></div>
-              <div class="h-3 w-[88%] rounded-full bg-[#edf1f5]"></div>
-              <div class="h-3 w-[73%] rounded-full bg-[#edf1f5]"></div>
-              <div class="mt-7 h-3 w-[94%] rounded-full bg-[#edf1f5]"></div>
-              <div class="h-3 w-full rounded-full bg-[#edf1f5]"></div>
-              <div class="h-3 w-[81%] rounded-full bg-[#edf1f5]"></div>
-            </div>
-
-            <div
-              class="mt-auto flex items-end justify-between border-t border-[#e2e8ef] pt-5 text-[10px] text-[#8b97a7]"
-            >
-              <span>{{ "documents.details.generatedPreview" | t }}</span>
-              <span>{{
-                "documents.details.page" | t: { current: 1, total: doc.pages }
-              }}</span>
-            </div>
-          </div>
+          @if (preview(); as view) {
+            @switch (view.state) {
+              @case ('pdf') {
+                <iframe class="h-[62vh] min-h-[420px] w-full rounded-lg bg-white" [src]="view.pdf" [title]="'documents.details.preview' | t"></iframe>
+              }
+              @case ('image') {
+                <img class="mx-auto max-h-[62vh] max-w-full object-contain" [src]="view.image" [alt]="doc.title" />
+              }
+              @case ('unsupported') {
+                <p class="rounded-lg bg-white p-5 text-sm">{{ 'documents.details.previewUnsupported' | t }}</p>
+              }
+              @case ('error') {
+                <p role="alert" class="rounded-lg bg-white p-5 text-sm text-[#b45309]">{{ 'documents.details.previewError' | t }}</p>
+              }
+              @default {
+                <p role="status" class="rounded-lg bg-white p-5 text-sm">{{ 'documents.details.previewLoading' | t }}</p>
+              }
+            }
+          } @else {
+            <p role="status" class="rounded-lg bg-white p-5 text-sm">{{ 'documents.details.previewLoading' | t }}</p>
+          }
         </div>
 
         <aside
@@ -288,12 +232,6 @@
             </div>
             <div class="grid grid-cols-[120px_1fr] gap-3 py-3">
               <dt class="text-[#7a8799]">
-                {{ "documents.details.pages" | t }}
-              </dt>
-              <dd class="font-semibold text-[#26364a]">{{ doc.pages }}</dd>
-            </div>
-            <div class="grid grid-cols-[120px_1fr] gap-3 py-3">
-              <dt class="text-[#7a8799]">
                 {{ "documents.details.visibility" | t }}
               </dt>
               <dd>
@@ -324,6 +262,16 @@
             </p>
           </div>
 
+          <div class="mt-6 space-y-2">
+            <h4 class="text-[13px] font-bold">{{ 'documents.details.versionHistory' | t }}</h4>
+            @for (version of doc.source.versions; track version.id) {
+              <div class="rounded-lg border border-[#dfe5ec] p-2 text-xs">
+                <p class="font-semibold">{{ 'documents.details.version' | t }} {{ version.versionNumber }} · {{ version.fileName }}</p>
+                @if (version.sha256) { <p class="mt-1 break-all text-[#66758a]">SHA-256: {{ version.sha256 }}</p> }
+                <button type="button" class="mt-1 text-[#245c97] underline disabled:opacity-50" [disabled]="!canView() || !version.blobAvailable || version.securityStatus !== 'clean'" (click)="downloadDocument(doc, version.id)">{{ 'documents.download' | t }}</button>
+              </div>
+            }
+          </div>
           <div class="mt-6 grid gap-2">
             <button
               type="button"

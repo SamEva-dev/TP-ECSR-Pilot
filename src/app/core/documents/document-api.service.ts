@@ -15,18 +15,20 @@ export class DocumentApiService {
     return firstValueFrom(this.http.get<DocumentDto[]>(this.base, { params }));
   }
 
-  async download(document: DocumentDto, isCurrent: () => boolean = () => true): Promise<void> {
-    const response = await firstValueFrom(
-      this.http.get(`${this.base}/${encodeURIComponent(document.id)}/content`, {
-        observe: "response",
-        responseType: "blob",
-      }),
-    );
+  async content(id: string, versionId: string): Promise<Blob> {
+    if (!id || !versionId) throw new Error("DOCUMENT_VERSION_MISSING");
+    const body = await firstValueFrom(this.http.get(`${this.base}/${encodeURIComponent(id)}/content`, {
+      params: new HttpParams().set("versionId", versionId), responseType: "blob",
+    }));
+    if (!body || !body.size) throw new Error("DOCUMENT_CONTENT_EMPTY");
+    return body;
+  }
 
+  async download(document: DocumentDto, isCurrent: () => boolean = () => true, versionId = document.versions[0]?.id): Promise<void> {
+    const version = document.versions.find(v => v.id === versionId);
+    if (!version?.id) throw new Error("DOCUMENT_VERSION_MISSING");
+    const body = await this.content(document.id, version.id);
     if (!isCurrent()) return;
-    const body = response.body;
-    if (!body) throw new Error("DOCUMENT_CONTENT_EMPTY");
-    const version = document.versions[0];
     const url = URL.createObjectURL(body);
     try {
       const anchor = window.document.createElement("a");
