@@ -605,7 +605,10 @@
       "invitationForbidden": "You cannot invite a learner to this cohort.",
       "invitationFailed": "The invitation could not be saved. Check the details and try again.",
       "invitationReceiptInvalid": "Invalid invitation confirmation. Check Access before trying again.",
-      "alreadyEnrolled": "This learner is already enrolled in this cohort. Check their record before sending another invitation."
+      "alreadyEnrolled": "This learner is already enrolled in this cohort. Check their record before sending another invitation.",
+      "memberAlreadyExists": "A member already uses this email in the organization. Check Access or the learner record before enrolling.",
+      "cohortCapacityReached": "This cohort has reached its maximum capacity.",
+      "invitationConflictGeneric": "This invitation conflicts with an existing access or enrollment. Check the records."
     },
     "enrollmentStatus": {
       "pending": "Pending",
@@ -2197,7 +2200,8 @@
         "program": "Training program",
         "cohort": "Cohort",
         "exam": "Exam session"
-      }
+      },
+      "removeConfirm": "Remove this assignment? This changes the associated training access."
     },
     "real": {
       "subtitle": "Accounts and roles stored in AuthGate for your organization.",
@@ -2406,7 +2410,9 @@
         "catchup": "Catch-up",
         "absence": "Absence",
         "other": "Other"
-      }
+      },
+      "breakdownUnavailable": "Planned, remaining and catch-up hours are available as totals, but are not broken down by category. A dash means no value was provided.",
+      "total": "Overall total"
     },
     "attendance": {
       "absences": "Absences",
@@ -2571,7 +2577,9 @@
     },
     "api": {
       "loadFailed": "Unable to load the learner record.",
-      "documentDownloadFailed": "Unable to download the document."
+      "documentDownloadFailed": "Unable to download the document.",
+      "loading": "Loading learner record…",
+      "retryHint": "Check your connection and try again."
     }
   },
   "sheetConfig": {

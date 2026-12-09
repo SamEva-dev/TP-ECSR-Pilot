@@ -605,7 +605,10 @@
       "invitationForbidden": "Vous n'êtes pas autorisé à inviter un stagiaire dans cette promotion.",
       "invitationFailed": "L'invitation n'a pas pu être enregistrée. Vérifiez les informations et réessayez.",
       "invitationReceiptInvalid": "La confirmation de l'invitation est invalide. Vérifiez l'espace Accès avant de renouveler la demande.",
-      "alreadyEnrolled": "Ce stagiaire possède déjà une inscription dans cette promotion. Consultez son dossier avant toute nouvelle invitation."
+      "alreadyEnrolled": "Ce stagiaire possède déjà une inscription dans cette promotion. Consultez son dossier avant toute nouvelle invitation.",
+      "memberAlreadyExists": "Un membre utilise déjà cette adresse dans l’organisation. Consultez la gestion des accès ou son dossier avant de l’inscrire.",
+      "cohortCapacityReached": "La capacité maximale de cette promotion est atteinte.",
+      "invitationConflictGeneric": "Cette invitation entre en conflit avec un accès ou une inscription existante. Vérifiez les données."
     },
     "enrollmentStatus": {
       "pending": "En attente",
@@ -2197,7 +2200,8 @@
         "program": "Formation",
         "cohort": "Promotion",
         "exam": "Session d’examen"
-      }
+      },
+      "removeConfirm": "Retirer cette affectation ? Cette action modifie les accès pédagogiques associés."
     },
     "real": {
       "subtitle": "Comptes et rôles enregistrés dans AuthGate pour votre organisation.",
@@ -2406,7 +2410,9 @@
         "catchup": "Rattrapage",
         "absence": "Absence",
         "other": "Autre"
-      }
+      },
+      "breakdownUnavailable": "Les heures prévues, restantes et à rattraper sont disponibles au total, mais non ventilées par catégorie. Un tiret indique une valeur non fournie.",
+      "total": "Total global"
     },
     "attendance": {
       "absences": "Absences",
@@ -2571,7 +2577,9 @@
     },
     "api": {
       "loadFailed": "Impossible de charger le dossier du stagiaire.",
-      "documentDownloadFailed": "Impossible de télécharger le document."
+      "documentDownloadFailed": "Impossible de télécharger le document.",
+      "loading": "Chargement du dossier…",
+      "retryHint": "Réessayez après avoir vérifié votre connexion."
     }
   },
   "sheetConfig": {

@@ -1,0 +1,40 @@
+// Actual component methods with deterministic test doubles; not an Angular browser build.
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const ts=require('typescript');
+const root=path.join(__dirname,'..');
+const read=p=>fs.readFileSync(path.join(root,p),'utf8');
+const base='src/app/features/students/';
+const detail=base+'student-detail/student-detail.component';
+const drawer='src/app/features/access/access-assignment-drawer/access-assignment-drawer.component';
+function signal(initial){let v=initial;const f=()=>v;f.set=x=>{v=x};f.update=fn=>f.set(fn(v));return f;}
+const angular={Component:()=>c=>c,ChangeDetectionStrategy:{OnPush:0},inject:x=>x,signal,computed:f=>f,effect:()=>{},untracked:f=>f()};
+function load(file,mods={}){const result=ts.transpileModule(read(file),{reportDiagnostics:true,compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,experimentalDecorators:true}});assert.deepEqual(result.diagnostics.filter(d=>d.category===ts.DiagnosticCategory.Error),[]);const m={exports:{}};new Function('exports','module','require',result.outputText)(m.exports,m,n=>{if(n==='@angular/core')return angular;if(n==='rxjs')return {firstValueFrom:x=>Promise.resolve(x)};if(mods[n])return mods[n];return new Proxy({}, {get:(_,key)=>String(key)});});return m.exports;}
+function deferred(){let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b});return {promise,resolve,reject};}
+const row={learnerProfileId:'learner',enrollmentId:'enrollment',firstName:'QA',lastName:'Learner',summary:{plannedMinutes:6000,completedMinutes:120,classroomMinutes:120,drivingMinutes:0,internshipMinutes:0,catchupMinutes:60}};
+function fixture(){const reads=[],errors=[];let session={userId:'owner',organizationId:'org',role:'admin'};let selection={organizationId:'org',cohortId:'cohort'};let next=()=>Promise.resolve(row);
+ const {StudentDetailComponent}=load(detail+'.ts',{
+ '@angular/router':{ActivatedRoute:{snapshot:{paramMap:{get:()=> 'learner'}}}},
+ '../../../core/session/session.service':{SessionService:{session:()=>session,role:()=>session?.role??'stagiaire'}},
+ '../../../core/workspace/workspace-context.service':{WorkspaceContextService:{organization:()=>({apiId:selection.organizationId}),selection:()=>selection}},
+ '../../../core/reporting/reporting-api.service':{ReportingApiService:{learnerDetail:id=>{reads.push(id);return next()},myLearnerDetail:()=>next()}},
+ '../../../core/notifications/application-notification.service':{ApplicationNotificationService:{error:k=>errors.push(k)}},
+ '../../../core/realtime/realtime.service':{RealtimeService:{start:async()=>{}}},
+ '../../../core/signatures/signature-api.service':{SignatureApiService:{observationHistory:async()=>[],myLearnerHours:async()=>({realizedMinutes:120})}},
+ });
+ const p=new StudentDetailComponent();return {p,reads,errors,setNext:f=>next=f,switchOrg:()=>{selection={organizationId:'foreign',cohortId:'other'};session={...session,organizationId:'foreign'}},logout:()=>session=null};
+}
+test('detail renders only a successfully loaded record and preserves reported totals',async()=>{const f=fixture();assert.equal(f.p.detailAvailable(),false);await f.p.load(false,'');assert.equal(f.p.detailLoadState(),'ready');assert.equal(f.p.detailAvailable(),true);assert.equal(f.p.student.plannedHours,100);assert.equal(f.p.completedHours(),2);assert.equal(f.p.remainingHours(),98);assert.equal(f.p.student.hours[0].completed,2);assert.deepEqual(f.reads,['learner']);});
+test('404 and 403 hide the old record and show the same unavailable state',async()=>{for(const status of [403,404]){const f=fixture();await f.p.load(false,'');f.setNext(async()=>{throw {status}});await f.p.load(false,'');assert.equal(f.p.detailAvailable(),false);assert.equal(f.p.detail(),null);assert.equal(f.p.detailLoadState(),'unavailable');assert.deepEqual(f.errors,[]);}});
+test('a server failure is an error, not a fictional empty dossier',async()=>{const f=fixture();f.setNext(async()=>{throw {status:500}});await f.p.load(false,'');assert.equal(f.p.detailLoadState(),'error');assert.equal(f.p.detailAvailable(),false);assert.deepEqual(f.errors,['studentDetail.api.loadFailed']);});
+test('late result from old organization never becomes visible',async()=>{const f=fixture(),old=deferred();f.setNext(()=>old.promise);const pending=f.p.load(false,'');f.switchOrg();f.setNext(async()=>{throw {status:404}});await f.p.load(false,'');old.resolve(row);await pending;assert.equal(f.p.detailAvailable(),false);assert.equal(f.p.detail(),null);assert.equal(f.p.detailLoadState(),'unavailable');});
+test('logout and changed context immediately hide loaded dossier',async()=>{for(const transition of ['logout','switchOrg']){const f=fixture();await f.p.load(false,'');assert.equal(f.p.detailAvailable(),true);f[transition]();assert.equal(f.p.detailAvailable(),false);}});
+test('missing detail is not rendered as blank record',async()=>{const f=fixture();f.setNext(async()=>null);await f.p.load(false,'');assert.equal(f.p.detailAvailable(),false);assert.equal(f.p.detailLoadState(),'unavailable');});
+test('detail template has separate loading, unavailable and error states',()=>{const h=read(detail+'.html');assert.match(h,/@if \(detailAvailable\(\)\)/);assert.match(h,/@else if \(detailLoadState\(\) === 'loading'\)/);assert.match(h,/studentDetail\.notFound\.title/);assert.match(h,/studentDetail\.api\.loadFailed/);assert.doesNotMatch(h,/@if \(student; as s\)/);});
+test('hour table identifies unprovided breakdown and includes authoritative totals',()=>{const h=read(detail+'.html').split('@case ("hours")')[1].split('@case ("driving")')[0];assert.match(h,/studentDetail\.hours\.breakdownUnavailable/);assert.match(h,/studentDetail\.hours\.total/);assert.match(h,/s\.plannedHours/);assert.match(h,/remainingHours\(\)/);assert.match(h,/row\.completed \+ ' h' : '—'/);assert.doesNotMatch(h,/row\.planned/);});
+test('required promotion error is associated with its select',()=>{const h=read(base+'add-student-drawer/add-student-drawer.component.html');assert.match(h,/@if \(showRequired\("promotionId"\)\)/);assert.match(h,/id="student-promotion-error" role="alert"/);assert.match(h,/aria-describedby.*student-promotion-error/);const s=read(base+'add-student-drawer/add-student-drawer.component.ts');assert.match(s,/promotionId: new FormControl\("", \{ nonNullable: true, validators: \[Validators.required\]/);});
+test('removal confirmation cancels without emitting and accepts only existing authorized assignment',()=>{const {AccessAssignmentDrawerComponent}=load(drawer+'.ts');const d=Object.create(AccessAssignmentDrawerComponent.prototype);const calls=[];let allowed=true;let assignments=[{id:'row'}];d.canEdit=()=>allowed;d.account=()=>({assignments});d.translate={instant:k=>k};d.assignmentRemoved={emit:id=>calls.push(id)};const old=global.window;try{global.window={confirm:()=>false};d.requestRemove('row');assert.deepEqual(calls,[]);global.window.confirm=()=>true;d.requestRemove('foreign');assert.deepEqual(calls,[]);allowed=false;d.requestRemove('row');assert.deepEqual(calls,[]);allowed=true;d.requestRemove('row');assert.deepEqual(calls,['row']);}finally{if(old===undefined)delete global.window;else global.window=old;}});
+test('removal uses confirmation handler rather than immediate emit',()=>{const h=read(drawer+'.html');assert.match(h,/\(click\)="requestRemove\(assignment\.id\)"/);assert.doesNotMatch(h,/\(click\)="assignmentRemoved\.emit\(assignment\.id\)"/);});
+test('all student API messages and new UI keys are translated in both languages',()=>{const store=read('src/app/core/api-data/student-api-store.service.ts');const keys=[...store.matchAll(/"(students\.api\.[A-Za-z]+)"/g)].map(x=>x[1]).concat(['access.assignments.removeConfirm','studentDetail.api.loading','studentDetail.api.retryHint','studentDetail.hours.breakdownUnavailable','studentDetail.hours.total']);for(const lang of ['fr','en']){const d=JSON.parse(read(`public/i18n/${lang}.json`));for(const key of keys)assert.equal(typeof key.split('.').reduce((v,k)=>v?.[k],d),'string',`${lang}: ${key}`);}});

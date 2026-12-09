@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnInit, effect, inject, input, output, signal } from "@angular/core";
 import { FormsModule } from "@angular/forms";
+import { TranslateService } from "../../../core/i18n/translate.service";
 import { TranslatePipe } from "../../../core/i18n/translate.pipe";
 import type { AccessAccount } from "../../../core/access/access.models";
 import type { MembershipRole, MembershipScope, WorkspaceMembership } from "../../../core/models/workspace.models";
@@ -9,6 +10,7 @@ import { assignmentBlockReason, isBusinessAssignmentRole } from "../assignment-p
 @Component({ selector: "app-access-assignment-drawer", imports: [FormsModule, TranslatePipe], templateUrl: "./access-assignment-drawer.component.html", changeDetection: ChangeDetectionStrategy.OnPush })
 export class AccessAssignmentDrawerComponent implements OnInit {
   private readonly workspace = inject(WorkspaceContextService);
+  private readonly translate = inject(TranslateService);
   readonly account = input.required<AccessAccount>();
   readonly closed = output<void>();
   readonly assignmentAdded = output<WorkspaceMembership>();
@@ -47,6 +49,11 @@ export class AccessAssignmentDrawerComponent implements OnInit {
 
   blockReason(): string { return assignmentBlockReason(this.account()); }
   canEdit(): boolean { return this.writeAllowed() && !this.busy() && !this.needsRefresh() && !this.blockReason(); }
+  requestRemove(assignmentId: string): void {
+    if (!this.canEdit() || !this.account().assignments.some(row => row.id === assignmentId)) return;
+    if (!window.confirm(this.translate.instant("access.assignments.removeConfirm"))) return;
+    if (this.canEdit() && this.account().assignments.some(row => row.id === assignmentId)) this.assignmentRemoved.emit(assignmentId);
+  }
   canRecoverQa(): boolean {
     return this.writeAllowed() && !this.busy() && !this.needsRefresh() &&
       this.account().isInvitation === true && this.account().qaRecoveryAvailable === true;

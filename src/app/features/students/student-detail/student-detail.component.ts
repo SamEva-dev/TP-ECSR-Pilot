@@ -147,6 +147,21 @@ export class StudentDetailComponent {
 
 
   private readonly detail = signal<LearnerDetailReport | null>(null);
+  readonly detailLoadState = signal<'loading' | 'ready' | 'unavailable' | 'error'>('loading');
+  private detailLoadGeneration = 0;
+  private loadedDetailContext = '';
+  readonly detailAvailable = computed(() => this.detailLoadState() === 'ready' && this.detail() !== null && this.loadedDetailContext === this.detailContextKey());
+  private detailContextKey(): string {
+    const user = this.sessionService.session();
+    return JSON.stringify([user?.userId, user?.organizationId, user?.role, this.workspace.organization()?.apiId, this.workspace.selection()]);
+  }
+  private clearDetail(): void {
+    this.detail.set(null);
+    this.confirmedAttendance.set(null);
+    ++this.signatureLoadGeneration;
+    this.observationSignatures.set([]);
+    this.checkedObservations.set(new Set());
+  }
   readonly selectedTab = signal<StudentDetailTab>('overview');
   readonly tabs: { id: StudentDetailTab; labelKey: string }[] = [
     { id: 'overview', labelKey: 'studentDetail.tabs.overview' },
@@ -200,7 +215,14 @@ export class StudentDetailComponent {
       const user = this.sessionService.session();
       const self = this.isSelfView();
       const cohortId = self ? this.workspace.cohort()?.apiId ?? '' : '';
-      if (!ready || !user) { this.detail.set(null); return; }
+      this.detailContextKey(); // Track workspace changes, including non-student views.
+      if (!ready || !user) {
+        ++this.detailLoadGeneration;
+        this.loadedDetailContext = '';
+        this.clearDetail();
+        this.detailLoadState.set('loading');
+        return;
+      }
       untracked(() => void this.load(self, cohortId));
     });
     effect(() => {
@@ -211,42 +233,58 @@ export class StudentDetailComponent {
   }
 
   private async load(self: boolean, cohortId: string): Promise<void> {
+    const generation = ++this.detailLoadGeneration;
+    const context = this.detailContextKey();
+    const current = () => generation === this.detailLoadGeneration && context === this.detailContextKey();
+    if (this.loadedDetailContext !== context) this.clearDetail();
+    this.loadedDetailContext = context;
+    ++this.signatureLoadGeneration;
+    if (!this.detail()) this.detailLoadState.set('loading');
     try {
       const result = self
         ? await firstValueFrom(this.reporting.myLearnerDetail(cohortId || undefined))
         : this.requestedId
           ? await firstValueFrom(this.reporting.learnerDetail(this.requestedId))
           : null;
+      if (!current()) return;
       this.detail.set(result ?? null);
       this.confirmedAttendance.set(null);
+      this.detailLoadState.set(result ? 'ready' : 'unavailable');
+      if (!result) { this.clearDetail(); return; }
       if (self && result) {
         try {
-          this.confirmedAttendance.set(await firstValueFrom(this.signatureApi.myLearnerHours()));
+          const hours = await firstValueFrom(this.signatureApi.myLearnerHours());
+          if (!current()) return;
+          this.confirmedAttendance.set(hours);
         } catch {
+          if (!current()) return;
           this.notifications.error('signatures.hours.loadError', '/mon-dossier');
         }
       }
-      const enrollmentId = result?.enrollmentId ?? '';
+      if (!current()) return;
+      const enrollmentId = result.enrollmentId ?? '';
       await this.loadObservationSignatures(enrollmentId);
-    } catch {
-      this.detail.set(null);
-      this.confirmedAttendance.set(null);
-      this.observationSignatures.set([]);
-      this.notifications.error('studentDetail.api.loadFailed', self ? '/accueil' : `/stagiaires/${this.requestedId}`);
+    } catch (error: unknown) {
+      if (!current()) return;
+      this.clearDetail();
+      const status = (typeof error === 'object' && error !== null && 'status' in error) ? error.status : undefined;
+      this.detailLoadState.set(status === 403 || status === 404 ? 'unavailable' : 'error');
+      if (this.detailLoadState() === 'error') this.notifications.error('studentDetail.api.loadFailed', self ? '/accueil' : `/stagiaires/${this.requestedId}`);
     }
   }
 
   private async loadObservationSignatures(enrollmentId: string): Promise<void> {
     const generation = ++this.signatureLoadGeneration;
+    const context = this.detailContextKey();
     this.observationSignatures.set([]);
     this.checkedObservations.set(new Set());
     if (!enrollmentId || /^0{8}-0{4}-0{4}-0{4}-0{12}$/i.test(enrollmentId)) return;
     try {
       const rows = await firstValueFrom(this.signatureApi.observationHistory(enrollmentId));
-      if (generation === this.signatureLoadGeneration && this.student.enrollmentId === enrollmentId)
+      if (generation === this.signatureLoadGeneration && context === this.detailContextKey() && this.student.enrollmentId === enrollmentId)
         this.observationSignatures.set(Array.isArray(rows) ? rows : []);
     } catch {
-      if (generation === this.signatureLoadGeneration)
+      if (generation === this.signatureLoadGeneration && context === this.detailContextKey())
         this.notifications.error('signatures.errors.load', `/stagiaires/${this.requestedId}`);
     }
   }

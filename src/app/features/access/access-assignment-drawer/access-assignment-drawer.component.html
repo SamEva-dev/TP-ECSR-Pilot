@@ -111,7 +111,7 @@
                 @if (assignment.examSessionId) {<i class="ph ph-caret-right text-[#9aa5b5]"></i><span>{{ assignment.examSessionId }}</span>}
               </div>
             </div>
-            <button type="button" (click)="assignmentRemoved.emit(assignment.id)" [disabled]="!canEdit()" class="grid size-8 shrink-0 place-items-center rounded-[9px] text-[#f04438] hover:bg-[#fff1f0]" [attr.aria-label]="'access.assignments.remove' | t"><i class="ph ph-trash text-[16px]"></i></button>
+            <button type="button" (click)="requestRemove(assignment.id)" [disabled]="!canEdit()" class="grid size-8 shrink-0 place-items-center rounded-[9px] text-[#f04438] hover:bg-[#fff1f0]" [attr.aria-label]="'access.assignments.remove' | t"><i class="ph ph-trash text-[16px]"></i></button>
           </div>
         </article>
       } @empty {
