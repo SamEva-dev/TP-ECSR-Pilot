@@ -1,6 +1,7 @@
 import { Routes } from "@angular/router";
 import { environment } from "./environments/environment";
 import { authGuard } from "./core/session/auth.guard";
+import { drivingModuleGuard } from "./core/session/driving-module.guard";
 import { statisticsModuleGuard } from "./core/session/statistics-module.guard";
 import { roleGuard, studentSelfGuard, tutorWorkspaceGuard } from "./core/session/role.guard";
 
@@ -241,7 +242,7 @@ export const routes: Routes = [
       },
       {
         path: "conduite",
-        canActivate: [roleGuard],
+        canActivate: [roleGuard, drivingModuleGuard],
         data: { permission: "driving.view" },
         loadComponent: () =>
           import("./features/driving/driving.component").then(

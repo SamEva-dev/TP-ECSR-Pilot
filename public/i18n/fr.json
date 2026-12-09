@@ -1331,6 +1331,10 @@
     }
   },
   "drivingSession": {
+    "draft": {
+      "confirmDiscard": "Le brouillon non enregistré sera abandonné. Changer de stagiaire ?",
+      "discarded": "Le brouillon non enregistré a été abandonné lors du changement de stagiaire ou de contexte."
+    },
     "title": "Séance de conduite",
     "subtitle": "Interface optimisée pour smartphone et tablette",
     "actions": {

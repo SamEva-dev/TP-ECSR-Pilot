@@ -5,9 +5,11 @@ import {
   effect,
   inject,
   signal,
+  untracked,
   type WritableSignal,
 } from "@angular/core";
 import { DrivingApiStoreService } from "../../core/api-data/driving-api-store.service";
+import { TranslateService } from "../../core/i18n/translate.service";
 import { TranslatePipe } from "../../core/i18n/translate.pipe";
 import type { DrivingHistoryItem, DrivingLevel } from "../../core/models/driving.models";
 import { SessionService } from "../../core/session/session.service";
@@ -42,6 +44,7 @@ export class DrivingComponent {
   readonly accessPolicy = inject(AccessPolicyService);
   private readonly signatureApi = inject(SignatureApiService);
   private readonly notifications = inject(ApplicationNotificationService);
+  private readonly translate = inject(TranslateService);
   readonly dailyCandidates = signal<DailyObservationSignatureCandidate[]>([]);
   readonly selectedForDailySend = signal<ReadonlySet<string>>(new Set());
   readonly dailyDate = signal(new Date().toISOString().slice(0, 10));
@@ -161,6 +164,10 @@ export class DrivingComponent {
   readonly nextGoal = signal("");
   readonly freeObservation = signal("");
   readonly saved = signal(false);
+  readonly draftDirty = signal(false);
+  readonly draftDiscarded = signal(false);
+  private draftRevision = 0;
+  private draftOwner = "";
 
   readonly evaluation = signal<Record<string, DrivingLevel>>({});
 
@@ -190,6 +197,11 @@ export class DrivingComponent {
         : (students[0]?.id ?? "");
       if (selected !== current) this.selectedStudentId.set(selected);
       this.store.selectStudent(selected);
+    });
+
+    effect(() => {
+      const owner = this.currentDraftOwner();
+      untracked(() => this.reconcileDraftOwner(owner));
     });
 
     effect(() => {
@@ -269,17 +281,52 @@ export class DrivingComponent {
   readonly latestHistory = computed(() => this.store.history()[0] ?? EMPTY_HISTORY);
   readonly visibleHistory = computed(() => this.store.history());
 
+  private currentDraftOwner(): string {
+    const session = this.sessionService.session();
+    return JSON.stringify([session?.userId ?? "", session?.organizationId ?? "", this.store.selectedCohortId(), this.selectedStudentId()]);
+  }
+
+  private reconcileDraftOwner(owner: string): void {
+    if (owner === this.draftOwner) return;
+    const discarded = this.draftDirty();
+    this.draftOwner = owner;
+    this.resetEvaluationFields();
+    if (discarded) this.draftDiscarded.set(true);
+  }
+
+  private markDraftDirty(): void {
+    this.draftOwner = this.currentDraftOwner();
+    ++this.draftRevision;
+    this.draftDirty.set(true);
+    this.draftDiscarded.set(false);
+    this.saved.set(false);
+  }
+
   updateStudent(event: Event) {
-    if (this.isStudent()) return;
-    const id = (event.target as HTMLSelectElement).value ?? "";
+    const select = event.target as HTMLSelectElement;
+    const current = this.selectedStudentId();
+    const id = select.value ?? "";
+    if (this.isStudent() || this.saving() || !this.students.some(student => student.id === id)) {
+      select.value = current;
+      return;
+    }
+    if (id === current) return;
+    if (this.draftDirty() && !window.confirm(this.translate.instant("drivingSession.draft.confirmDiscard"))) {
+      select.value = current;
+      return;
+    }
+    const discarded = this.draftDirty();
     this.selectedStudentId.set(id);
     this.store.selectStudent(id);
     this.resetEvaluationFields();
+    this.draftOwner = this.currentDraftOwner();
+    this.draftDiscarded.set(discarded);
   }
 
   updateTrainer(event: Event) {
     if (!this.canAssignTrainer() || this.isStudent()) return;
     this.selectedTrainerId.set((event.target as HTMLSelectElement).value ?? "");
+    this.markDraftDirty();
   }
 
   updateVehicle(event: Event) {
@@ -287,8 +334,9 @@ export class DrivingComponent {
   }
 
   updateText(target: WritableSignal<string>, event: Event) {
+    if (!this.canEdit()) return;
     target.set((event.target as HTMLInputElement | HTMLTextAreaElement).value ?? "");
-    this.saved.set(false);
+    this.markDraftDirty();
   }
 
   selectCompetence(id: string) {
@@ -309,7 +357,7 @@ export class DrivingComponent {
   setLevel(criterionId: string, level: DrivingLevel) {
     if (!this.canEdit() || !criterionId) return;
     this.evaluation.update((current) => ({ ...current, [criterionId]: level }));
-    this.saved.set(false);
+    this.markDraftDirty();
   }
 
   levelClasses(criterionId: string, level: DrivingLevel) {
@@ -341,6 +389,8 @@ export class DrivingComponent {
       return;
     }
     this.saving.set(true);
+    const revision = this.draftRevision;
+    const owner = this.currentDraftOwner();
     try {
     const ok = await this.store.record({
       enrollmentId: this.selectedStudentId(),
@@ -358,8 +408,13 @@ export class DrivingComponent {
       trainerAuthGateUserId: this.selectedTrainer().id,
       trainerDisplayName: this.selectedTrainer().name,
     });
-    this.saved.set(ok);
-    if (ok) setTimeout(() => this.saved.set(false), 1800);
+    if (owner === this.currentDraftOwner() && revision === this.draftRevision) {
+      this.saved.set(ok);
+      if (ok) {
+        this.draftDirty.set(false);
+        setTimeout(() => { if (owner === this.currentDraftOwner() && revision === this.draftRevision) this.saved.set(false); }, 1800);
+      }
+    }
     } finally {
       this.saving.set(false);
     }
@@ -370,6 +425,8 @@ export class DrivingComponent {
   }
 
   private resetEvaluationFields(): void {
+    ++this.draftRevision;
+    this.draftDirty.set(false);
     this.objective.set("");
     this.positive.set("");
     this.difficulties.set("");

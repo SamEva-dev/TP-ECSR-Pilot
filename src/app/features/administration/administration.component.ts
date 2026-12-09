@@ -8,6 +8,8 @@ import {
   untracked,
 } from "@angular/core";
 import { RouterLink } from "@angular/router";
+import { DrivingModuleAvailabilityService } from "../../core/access/driving-module-availability.service";
+import { StatisticsModuleAvailabilityService } from "../../core/access/statistics-module-availability.service";
 import { validBrandColor } from "../../core/branding/branding-api.service";
 import { apiErrorCode } from "../../core/errors/api-error-code";
 import { firstValueFrom } from "rxjs";
@@ -167,6 +169,8 @@ const PREF_META: Omit<OrganizationPreference, "enabled">[] = [
 export class AdministrationComponent {
   readonly workspace = inject(WorkspaceContextService);
   private readonly api = inject(OrganizationAdministrationApiService);
+  private readonly statisticsAvailability = inject(StatisticsModuleAvailabilityService);
+  private readonly drivingAvailability = inject(DrivingModuleAvailabilityService);
   private readonly reporting = inject(ReportingApiService);
   private readonly notifications = inject(ApplicationNotificationService);
   private readonly referentials = inject(ReferentialApiStoreService);
@@ -629,6 +633,8 @@ export class AdministrationComponent {
         if (revisionAtEnqueue === this.editRevision) this.apply(dto);
         // A read-side refresh failure must not turn a committed PUT into a failed save.
         try {
+          await this.statisticsAvailability.refresh(organizationId);
+          await this.drivingAvailability.refresh(organizationId);
           await this.workspace.reload();
         } catch {
           if (this.workspace.organization()?.apiId === organizationId)
@@ -640,6 +646,10 @@ export class AdministrationComponent {
         const status = (error as { status?: number } | null)?.status ?? 0;
         if (status === 400 && apiErrorCode(error) === "ORGANIZATION_LEGAL_NAME_REQUIRED") {
           this.notifications.error("organizationAdmin.api.legalNameRequired", "/administration");
+        } else if (status === 400 && apiErrorCode(error) === "ORGANIZATION_POSTAL_CODE_INVALID") {
+          this.notifications.error("organizationAdmin.api.postalCodeInvalid", "/administration");
+        } else if (status === 400 && apiErrorCode(error) === "ORGANIZATION_WEBSITE_INVALID") {
+          this.notifications.error("organizationAdmin.api.websiteInvalid", "/administration");
         } else if (status === 409) {
           this.conflictOrganizationId = organizationId;
           this.notifications.error("organizationAdmin.api.conflictError", "/administration");

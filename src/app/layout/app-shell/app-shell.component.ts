@@ -20,6 +20,7 @@ import { AccessPolicyService } from "../../core/access/access-policy.service";
 import { AttentionService } from "../../core/attention/attention.service";
 import { TranslatePipe } from "../../core/i18n/translate.pipe";
 import { APP_NAV_ITEMS } from "../../core/navigation/app-navigation.config";
+import { DrivingModuleAvailabilityService } from "../../core/access/driving-module-availability.service";
 import { StatisticsModuleAvailabilityService } from "../../core/access/statistics-module-availability.service";
 import { GlobalSearchService } from "../../core/search/global-search.service";
 import { AuthGateService } from "../../core/session/auth-gate.service";
@@ -61,6 +62,7 @@ export class AppShellComponent {
   readonly publishedTheme = this.publishedBranding.configuration;
   readonly access = inject(AccessPolicyService);
   readonly statisticsAvailability = inject(StatisticsModuleAvailabilityService);
+  readonly drivingAvailability = inject(DrivingModuleAvailabilityService);
   readonly attention = inject(AttentionService);
   private readonly globalSearch = inject(GlobalSearchService);
 
@@ -76,6 +78,7 @@ export class AppShellComponent {
       (item) =>
         this.access.can(item.permission) &&
         (item.path !== "/statistiques" || this.statisticsAvailability.isEnabledForCurrentOrganization()) &&
+        (item.path !== "/conduite" || this.drivingAvailability.isEnabledForCurrentOrganization()) &&
         (item.path !== "/mes-stages-tuteur" || this.access.canOpenTutorWorkspace()) &&
         (!item.requiredRoles?.length ||
           this.access.hasAnyRole(...item.requiredRoles)),

@@ -1331,6 +1331,10 @@
     }
   },
   "drivingSession": {
+    "draft": {
+      "confirmDiscard": "The unsaved draft will be discarded. Change learner?",
+      "discarded": "The unsaved draft was discarded when the learner or context changed."
+    },
     "title": "Driving session",
     "subtitle": "Interface optimised for smartphone and tablet",
     "actions": {
