@@ -3791,6 +3791,9 @@
     },
     "detailLink": "View framework",
     "versionDrawer": {
+      "initializeEcsr": "Initialize RNCP41862 competencies without copying pedagogical content",
+      "ecsrMetadataHint": "The selected version supplies administrative settings only (hours, topic and document counts, modules). Content, schemes and history are not copied.",
+      "ecsrDraftHint": "The server initializes two blocks and eleven competencies. Complete the topics and certification scheme and review the inherited settings before publishing.",
       "eyebrow": "New version",
       "title": "Create a framework version",
       "subtitle": "Create a new version from an accessible source version of the training program.",

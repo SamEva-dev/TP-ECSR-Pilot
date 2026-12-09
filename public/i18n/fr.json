@@ -3791,6 +3791,9 @@
     },
     "detailLink": "Voir le référentiel",
     "versionDrawer": {
+      "initializeEcsr": "Initialiser les compétences RNCP41862 sans copier le contenu pédagogique",
+      "ecsrMetadataHint": "La version choisie sert uniquement de modèle pour les paramètres administratifs (heures, nombre de fiches et documents, modules). Les contenus, schémas et historiques ne sont pas copiés.",
+      "ecsrDraftHint": "Le serveur initialise les deux blocs et les onze compétences. Complétez les fiches et le schéma de certification et vérifiez les paramètres repris avant toute publication.",
       "eyebrow": "Nouvelle version",
       "title": "Créer une version de référentiel",
       "subtitle": "Créez une nouvelle version à partir d’une version source accessible de la formation.",

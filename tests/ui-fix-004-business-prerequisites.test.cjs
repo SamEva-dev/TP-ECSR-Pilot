@@ -101,3 +101,36 @@ test('store resolves exact persisted version/program UUIDs even if an external k
     "referentials.api.saveError",
   ]);
 });
+
+
+test('ECSR initialization is explicit, retains authorized metadata UUID and emits a draft',()=>{
+  const f=fixture();f.open();f.choose('linked-a','ref-a');
+  f.drawer.setInitializeEcsr({target:{checked:true}});
+  assert.equal(f.drawer.code(),'RNCP41862');assert.equal(f.drawer.canCreate(),true);
+  f.drawer.submit();assert.deepEqual(f.drawer.saved.values[0],{programId:'linked-a',sourceReferentialId:'ref-a',initializeEcsr:true,version:'V2',code:'RNCP41862',effectiveFrom:'2027-01-01',status:'draft'});
+  f.drawer.setCode(event('OTHER'));assert.equal(f.drawer.canCreate(),false);
+  f.drawer.setSource(event('ref-a'));assert.equal(f.drawer.initializeEcsr(),false);assert.equal(f.drawer.canCreate(),true);
+});
+test('ECSR seed mode cannot be enabled in a site context or for DEA',()=>{
+  const f=fixture({level:'site',site:{id:'a',apiId:'site-a'}});f.open();f.choose('linked-a','ref-a');f.drawer.setInitializeEcsr({target:{checked:true}});assert.equal(f.drawer.initializeEcsr(),false);
+  const d=fixture({programs:[program('dea',true,'EMERGENCY_MEDICAL')],sites:[]});d.drawer.referentials.set([reference('dea','ref-dea','EMERGENCY_MEDICAL')]);d.open();d.choose('dea','ref-dea');d.drawer.setInitializeEcsr({target:{checked:true}});assert.equal(d.drawer.initializeEcsr(),false);
+});
+test('ECSR seed mode requires the exact source even after context changes',()=>{
+  const f=fixture();f.open();f.choose('linked-a','ref-a');f.drawer.setInitializeEcsr({target:{checked:true}});f.state.level='site';f.state.site={id:'a',apiId:'site-a'};assert.equal(f.drawer.canCreate(),false);f.drawer.submit();assert.equal(f.drawer.saved.values.length,0);
+});
+test('store seeds ECSR with null sourceVersionId, never publishes, rejects other family or code',async()=>{
+  const calls=[],errors=[];const rows=[
+    {id:'ecsr-version',key:'ecsr',programId:'ecsr-program',referentialId:'ecsr-ref',familyCode:'ROAD_EDUCATION',totalHours:120,sheetCount:58,requiredDocumentCount:2,enabledModules:[]},
+    {id:'dea-version',key:'dea',programId:'dea-program',referentialId:'dea-ref',familyCode:'EMERGENCY_MEDICAL'}];
+  const api={list:async()=>rows,details:async()=>({}),createVersion:async(id,body)=>{calls.push({id,body});return {...rows[0],id:'created-version',version:body.version};}};
+  const {ReferentialApiStoreService}=load('src/app/core/api-data/referential-api-store.service.ts',{
+    '../errors/api-error-code':{apiErrorCode:()=>''},'../catalog/referential-api.service':{ReferentialApiService:api},
+    '../notifications/application-notification.service':{ApplicationNotificationService:{error:(...a)=>errors.push(a)}},
+    '../realtime/realtime.service':{RealtimeService:{start:async()=>{},lastEvent:()=>null}},'../session/session.service':{SessionService:{session:()=>({userId:'user-a',organizationId:'org-a'}),hasValidToken:()=>true}}
+  },[]);
+  const store=new ReferentialApiStoreService();await store.reload();
+  const form={sourceReferentialId:'ecsr-version',programId:'ecsr-program',initializeEcsr:true,version:'QA-C027',code:'RNCP41862',effectiveFrom:'2027-01-01',status:'draft'};
+  assert.ok(await store.createVersion(form));assert.equal(calls[0].id,'ecsr-ref');assert.equal(calls[0].body.sourceVersionId,null);assert.equal(calls[0].body.publish,false);assert.equal(calls[0].body.totalHours,120);assert.equal(calls[0].body.sheetCount,58);
+  assert.equal(await store.createVersion({...form,code:'OTHER'}),null);assert.equal(await store.createVersion({...form,sourceReferentialId:'dea-version',programId:'dea-program'}),null);assert.equal(await store.createVersion({...form,status:'active'}),null);assert.equal(calls.length,1);
+  assert.ok(await store.createVersion({...form,initializeEcsr:false}));assert.equal(calls[1].body.sourceVersionId,'ecsr-version');
+});

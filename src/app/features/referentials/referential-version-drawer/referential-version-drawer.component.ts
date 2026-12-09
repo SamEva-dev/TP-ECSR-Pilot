@@ -71,6 +71,7 @@ export class ReferentialVersionDrawerComponent {
 
   readonly programId = signal("");
   readonly sourceId = signal("");
+  readonly initializeEcsr = signal(false);
   readonly version = signal("");
   readonly code = signal("");
   readonly effectiveFrom = signal("");
@@ -90,6 +91,8 @@ export class ReferentialVersionDrawerComponent {
     return selected ? this.referentials().filter(item => item.programApiId === selected && !!item.apiId) : [];
   });
   readonly selectedSource = computed(() => this.sources().find(item => item.apiId === this.sourceId()));
+  readonly canInitializeEcsr = computed(() => this.workspace.activeLevel() === "organization" &&
+    this.selectedSource()?.familyCode?.toUpperCase() === "ROAD_EDUCATION");
   readonly requiresDraft = computed(() => true);
   readonly isDea = computed(() => {
     const program = this.programStore.programs().find(item => item.apiId === this.effectiveProgramId());
@@ -97,7 +100,9 @@ export class ReferentialVersionDrawerComponent {
   });
   readonly canCreate = computed(() => this.open() && this.catalogueState() === "ready" &&
     this.formContextKey() === this.contextKey() && !!this.effectiveProgramId() && !!this.selectedSource() &&
-    !!this.version().trim() && !!this.effectiveFrom() && (this.status() === "draft" || !this.requiresDraft()));
+    !!this.version().trim() && !!this.effectiveFrom() &&
+    (!this.initializeEcsr() || (this.canInitializeEcsr() && this.code().trim().toUpperCase() === "RNCP41862")) &&
+    (this.status() === "draft" || !this.requiresDraft()));
 
   private wasOpen = false;
   private openContextKey = "";
@@ -136,6 +141,7 @@ export class ReferentialVersionDrawerComponent {
     const value = (event.target as HTMLSelectElement).value;
     this.programId.set(this.programs().some(program => program.apiId === value) ? value : "");
     this.sourceId.set("");
+    this.initializeEcsr.set(false);
     this.code.set("");
     this.status.set("draft");
   }
@@ -143,8 +149,15 @@ export class ReferentialVersionDrawerComponent {
     const value = (event.target as HTMLSelectElement).value;
     const source = this.sources().find(item => item.apiId === value);
     this.sourceId.set(source?.apiId ?? "");
+    this.initializeEcsr.set(false);
     this.code.set(source?.certificationCode ?? source?.code ?? "");
     if (this.requiresDraft()) this.status.set("draft");
+  }
+  setInitializeEcsr(event: Event): void {
+    const enabled = (event.target as HTMLInputElement).checked && this.canInitializeEcsr();
+    this.initializeEcsr.set(enabled);
+    const source = this.selectedSource();
+    this.code.set(enabled ? "RNCP41862" : source?.certificationCode ?? source?.code ?? "");
   }
   setVersion(event: Event): void { this.version.set((event.target as HTMLInputElement).value); }
   setCode(event: Event): void { this.code.set((event.target as HTMLInputElement).value); }
@@ -164,6 +177,7 @@ export class ReferentialVersionDrawerComponent {
     this.formContextKey.set("");
     this.programId.set("");
     this.sourceId.set("");
+    this.initializeEcsr.set(false);
     this.version.set("");
     this.code.set("");
     this.effectiveFrom.set("");
@@ -191,6 +205,7 @@ export class ReferentialVersionDrawerComponent {
     this.saved.emit({
       programId: source.programApiId,
       sourceReferentialId: source.apiId,
+      ...(this.initializeEcsr() ? { initializeEcsr: true } : {}),
       version: this.version().trim(),
       code: this.code().trim(),
       effectiveFrom: this.effectiveFrom(),

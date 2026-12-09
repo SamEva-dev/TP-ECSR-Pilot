@@ -71,6 +71,8 @@ export interface TrainingReferential {
   competencies: ReferentialCompetency[];
   volumes: ReferentialVolume[];
   sheetCount: number;
+  /** Declared metadata before enrichment with the actual topic count. */
+  configuredSheetCount?: number;
   stageRequirements: ReferentialStageRequirement[];
   requiredDocumentCount: number;
   certificationSchemeName: string;
@@ -83,6 +85,8 @@ export interface TrainingReferential {
 export interface ReferentialVersionFormValue {
   programId: string;
   sourceReferentialId: string;
+  /** Keep administrative metadata but seed the RNCP41862 content instead of cloning it. */
+  initializeEcsr?: boolean;
   version: string;
   code: string;
   effectiveFrom: string;

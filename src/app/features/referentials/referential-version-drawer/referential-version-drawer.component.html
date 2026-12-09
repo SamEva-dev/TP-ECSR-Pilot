@@ -85,13 +85,19 @@
             </option>
           }</select
         ><span class="mt-1.5 block text-[10.5px] text-[#8490a3]">{{
-          "referentials.versionDrawer.sourceHint" | t
+          (initializeEcsr() ? "referentials.versionDrawer.ecsrMetadataHint" : "referentials.versionDrawer.sourceHint") | t
         }}</span>
         @if (catalogueState() === "ready" && effectiveProgramId() && sources().length === 0) {
           <p role="status" class="mt-2 text-[11px] text-amber-700">{{ "referentials.versionDrawer.noSource" | t }}</p>
         }
       </label
       >
+      @if (canInitializeEcsr()) {
+        <label class="flex items-start gap-2 rounded-[14px] border border-[#cfe0f0] bg-white p-3 text-[12px]">
+          <input type="checkbox" class="mt-1" [checked]="initializeEcsr()" (change)="setInitializeEcsr($event)" />
+          <span>{{ "referentials.versionDrawer.initializeEcsr" | t }}</span>
+        </label>
+      }
       <div class="grid gap-4 sm:grid-cols-2">
         <label class="block"
           ><span class="mb-2 block text-[12px] font-semibold">{{
@@ -147,7 +153,7 @@
         class="rounded-[14px] border border-[#cfe0f0] bg-[#edf5fc] p-4 text-[11.5px] leading-[1.55] text-[#49657f]"
       >
         <i class="ph ph-info mr-1 text-[#2a64a2]" aria-hidden="true"></i
-        >{{ (isDea() ? "referentials.versionDrawer.deaDraftHint" : "referentials.versionDrawer.info") | t }}
+        >{{ (initializeEcsr() ? "referentials.versionDrawer.ecsrDraftHint" : isDea() ? "referentials.versionDrawer.deaDraftHint" : "referentials.versionDrawer.info") | t }}
       </div>
     </div>
     <footer

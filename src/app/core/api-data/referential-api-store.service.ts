@@ -132,15 +132,21 @@ export class ReferentialApiStoreService {
       this.notifications.error("errors.REFERENTIAL_CLONE_DRAFT_REQUIRED", "/referentiels");
       return null;
     }
+    const initialize = value.initializeEcsr === true;
+    if (initialize && (source.familyCode?.toUpperCase() !== "ROAD_EDUCATION" ||
+        this.text(value.code).trim().toUpperCase() !== "RNCP41862")) {
+      this.notifications.error("referentials.api.saveError", "/referentiels");
+      return null;
+    }
     const generation = this.generation;
     try {
       const created = await this.api.createVersion(source.referentialId, {
-        sourceVersionId: source.apiId,
+        sourceVersionId: initialize ? null : source.apiId,
         version: this.text(value.version).trim(),
-        certificationCode: this.text(value.code).trim() || null,
+        certificationCode: initialize ? "RNCP41862" : this.text(value.code).trim() || null,
         effectiveFrom: this.text(value.effectiveFrom),
         totalHours: this.number(source.totalHours),
-        sheetCount: this.number(source.sheetCount),
+        sheetCount: this.number(initialize ? source.configuredSheetCount ?? source.sheetCount : source.sheetCount),
         requiredDocumentCount: this.number(source.requiredDocumentCount),
         enabledModules: Array.isArray(source.enabledModules) ? source.enabledModules : [],
         notesKey: source.notesKey,
@@ -265,6 +271,7 @@ export class ReferentialApiStoreService {
       competencies: [],
       volumes: [],
       sheetCount: this.number(row?.sheetCount),
+      configuredSheetCount: this.number(row?.sheetCount),
       stageRequirements: [],
       requiredDocumentCount: this.number(row?.requiredDocumentCount),
       certificationSchemeName: "",
