@@ -439,12 +439,12 @@ export class WorkspaceContextService {
         : null;
 
       const restored = this.restore(key);
-      // A learner with one authorized enrollment must not remain stranded at
+      // A learner or single-scope trainer must not remain stranded at
       // a previously persisted organization/site/program level. Only use the
       // actual cohort in the server-filtered workspace, never invent a scope.
-      const singleLearnerCohort = this.singleAuthorizedLearnerSelection();
+      const singleScopedCohort = this.singleAuthorizedScopedSelection();
       const selection =
-        singleLearnerCohort ?? (restored && this.isSelectionAccessible(restored)
+        singleScopedCohort ?? (restored && this.isSelectionAccessible(restored)
           ? restored
           : defaultSelection && this.isSelectionAccessible(defaultSelection)
             ? defaultSelection
@@ -489,7 +489,7 @@ export class WorkspaceContextService {
   }
 
   selectOrganization(organizationId: string): void {
-    const single = this.singleAuthorizedLearnerSelection();
+    const single = this.singleAuthorizedScopedSelection();
     if (single?.organizationId === organizationId) { this.commit(single); return; }
     const organization = this.organizations().find((item) => item.id === organizationId);
     if (!organization) return;
@@ -503,7 +503,7 @@ export class WorkspaceContextService {
   }
 
   selectSite(siteId: string): void {
-    const single = this.singleAuthorizedLearnerSelection();
+    const single = this.singleAuthorizedScopedSelection();
     if (single?.siteId === siteId) { this.commit(single); return; }
     const site = this.sites().find((item) => item.id === siteId);
     if (!site) return;
@@ -517,7 +517,7 @@ export class WorkspaceContextService {
   }
 
   selectProgram(programId: string): void {
-    const single = this.singleAuthorizedLearnerSelection();
+    const single = this.singleAuthorizedScopedSelection();
     if (single && single.programId === programId && single.siteId === this.selectionSignal().siteId) { this.commit(single); return; }
     const siteId = this.selectionSignal().siteId;
     const offering = this.findOffering(siteId, programId);
@@ -588,8 +588,17 @@ export class WorkspaceContextService {
     };
   }
 
-  private singleAuthorizedLearnerSelection(): WorkspaceSelection | null {
-    if (this.sessionService.role() !== "stagiaire") return null;
+  private singleAuthorizedScopedSelection(): WorkspaceSelection | null {
+    const role = this.sessionService.role();
+    if (role !== "stagiaire" && role !== "formateur") return null;
+    if (role === "formateur") {
+      // Do not collapse a trainer's broader authorized workspace into a cohort.
+      // Only pin a single complete hierarchy when there is no other authorized
+      // site or active offering in the server-filtered workspace.
+      const sites = this.sitesSignal().filter(site => this.canAccessSite(site.id));
+      const offers = this.offeringsSignal().filter(offer => offer.active && this.canAccessOffering(offer));
+      if (sites.length !== 1 || offers.length !== 1) return null;
+    }
     const candidates = this.cohortsSignal()
       .map(item => this.selectionFromCohort(item.id))
       .filter(selection => selection.level === "cohort" && this.isSelectionAccessible(selection));

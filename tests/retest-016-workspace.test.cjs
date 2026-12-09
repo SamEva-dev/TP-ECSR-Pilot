@@ -10,11 +10,13 @@ function signal(initial){let v=initial;const f=()=>v;f.set=x=>{v=x};f.update=fn=
 const root={organizationId:'org',siteId:'',programId:'',cohortId:'',level:'organization'};
 const site={...root,siteId:'site',level:'site'};
 const cohort={...site,programId:'program',cohortId:'cohort',level:'cohort'};
-function make({role='stagiaire',restored=root,cohorts=1,broken=false,oidc=false,foreign=false,missingProgram=false}={}){
+function make({role='stagiaire',restored=root,cohorts=1,broken=false,oidc=false,foreign=false,missingProgram=false,extraSite=false,extraOffer=false}={}){
  const effects=[],promotions=[],hydrated=[];
  const map=new Map();const key='tp-ecsr-pilot.workspace-context:user:org-api';if(restored)map.set(key,JSON.stringify(restored));
  global.localStorage={getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)};
  const dto={organizations:[{id:'org-api',key:'org',name:'Org'}],sites:[{id:'site-api',key:'site',organizationId:'org-api',organizationKey:'org'}],programs:[{id:'program-api',key:'program',status:'active'}],offerings:[{id:'offer-api',key:'offer',siteId:'site-api',siteKey:'site',programId:'program-api',programKey:'program',active:true}],cohorts:Array.from({length:cohorts},(_,i)=>({id:i?'cohort-api-2':'cohort-api',key:i?'cohort-2':'cohort',programOfferingId:broken?'missing':'offer-api',status:'planned'})),defaultSelection:{organizationId:'org-api',siteId:'site-api',programId:'program-api',cohortId:'cohort-api'}};
+ if(extraSite)dto.sites.push({id:'site-api-2',key:'site-2',organizationId:'org-api',organizationKey:'org'});
+ if(extraOffer)dto.offerings.push({id:'offer-api-2',key:'offer-2',siteId:'site-api',siteKey:'site',programId:'program-api',programKey:'program',active:true});
  if(missingProgram)dto.programs=[];
  if(foreign){dto.sites[0].organizationId='foreign-api';dto.sites[0].organizationKey='foreign';}
  const user={userId:'user',organizationId:'org-api'};
@@ -43,3 +45,8 @@ test('broken offering never supplies a fallback cohort',async()=>{const {svc}=aw
 test('foreign site cannot create an authorized cohort',async()=>{const {svc}=await loaded({foreign:true});assert.equal(svc.selection().cohortId,'');});
 
 test("missing program cannot be restored or invented",async()=>{const {svc}=await loaded({missingProgram:true,restored:null});assert.equal(svc.selection().cohortId,'');});
+
+for(const oidc of [false,true])for(const restored of [root,site,null])test(`trainer unique hierarchy ${oidc?'OIDC':'STD'} restored ${restored?.level??'none'}`,async()=>{const {svc,promotions,hydrated}=await loaded({role:'formateur',oidc,restored});assert.deepEqual(svc.selection(),cohort);assert.equal(promotions.at(-1),'cohort');assert.deepEqual(hydrated.at(-1),cohort);assert.equal(svc.cohorts().length,1);});
+for(const opts of [{cohorts:2},{extraSite:true},{extraOffer:true}])test(`trainer preserves broader workspace ${JSON.stringify(opts)}`,async()=>{const {svc}=await loaded({role:'formateur',...opts});assert.deepEqual(svc.selection(),root);});
+for(const opts of [{cohorts:0},{broken:true},{foreign:true},{missingProgram:true}])test(`trainer cannot invent cohort ${JSON.stringify(opts)}`,async()=>{const {svc}=await loaded({role:'formateur',...opts});assert.equal(svc.selection().cohortId,'');});
+test('trainer retains its single hierarchy through parent selection',async()=>{const {svc}=await loaded({role:'formateur'});svc.selectOrganization('org');svc.selectSite('site');svc.selectProgram('program');assert.deepEqual(svc.selection(),cohort);});

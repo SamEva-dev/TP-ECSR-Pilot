@@ -8,7 +8,7 @@ import type { UserRole } from "../models/app.models";
 import type { MembershipRole } from "../models/workspace.models";
 import { SessionService } from "./session.service";
 
-export const roleGuard: CanActivateFn = (route) => {
+export const roleGuard: CanActivateFn = (route, state) => {
   const oidc = inject(OidcApplicationSessionService);
   if (inject(AuthTokenStore).isOidc()) {
     if (!oidc.ready()) return false;
@@ -20,10 +20,17 @@ export const roleGuard: CanActivateFn = (route) => {
     // grants in OIDC mode (never role templates or implicit platform grants).
     const access = inject(AccessPolicyService);
     const userRole = inject(SessionService).role();
-    if (permission && !access.can(permission as AppPermission)) return false;
+    const router = inject(Router);
+    // Returning false after an OIDC callback leaves the browser on the callback
+    // URL. Redirect to an authorized landing route without granting access.
+    const denied = () => {
+      const fallback = access.defaultPath();
+      return router.createUrlTree([state.url.split(/[?#]/, 1)[0] === fallback ? '/connexion' : fallback]);
+    };
+    if (permission && !access.can(permission as AppPermission)) return denied();
     if (membershipRoles.length && !membershipRoles.some(role =>
-      oidc.hasRole(role) || (role === 'jury' && userRole === 'jury'))) return false;
-    if (roles.length && !roles.includes(userRole)) return false;
+      oidc.hasRole(role) || (role === 'jury' && userRole === 'jury'))) return denied();
+    if (roles.length && !roles.includes(userRole)) return denied();
     return true;
   }
 
