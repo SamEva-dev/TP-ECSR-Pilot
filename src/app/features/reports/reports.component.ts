@@ -23,6 +23,9 @@ export class ReportsComponent {
   readonly selectedReport = signal<ReportType>("individual");
   readonly promotionId = this.store.promotionId;
   readonly hasExportContext = this.store.hasSelectedPromotion;
+  readonly canExportReport = () => this.hasExportContext() && this.store.canExport() &&
+    !this.store.loading() && !this.store.loadError() &&
+    (this.selectedReport() !== "internship" || (!this.store.internshipLoading() && !this.store.internshipLoadError()));
   readonly students = this.store.students;
   readonly totalCompletedHours = this.store.totalCompletedHours;
   readonly totalCatchupHours = this.store.totalCatchupHours;
@@ -68,15 +71,15 @@ export class ReportsComponent {
     return `reports.sections.${this.selectedReport()}.title`;
   }
   print() {
-    if (!this.hasExportContext()) return;
+    if (!this.canExportReport()) return;
     window.print();
   }
   exportPdf() {
-    if (!this.hasExportContext()) return;
+    if (!this.canExportReport()) return;
     window.print();
   }
   exportExcel() {
-    if (!this.hasExportContext()) return;
+    if (!this.canExportReport()) return;
     void this.store.exportExcel();
   }
 }

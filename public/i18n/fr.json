@@ -5431,7 +5431,9 @@
   "qaFixAttendance": {
     "selectSession": "Séance à émarger",
     "chooseSession": "Choisir une séance",
-    "noSession": "Aucune séance disponible pour la sélection actuelle."
+    "noSession": "Aucune séance disponible pour la sélection actuelle.",
+    "draftConflict": "Les présences ont changé sur le serveur. Relisez vos modifications avant de reprendre la version enregistrée.",
+    "discardDraft": "Abandonner mes modifications et charger les présences enregistrées"
   },
   "deaEditor": {
     "publicationModuleHours": "Les durées individuelles doivent correspondre aux modules DEA M01 à M10 : 70, 70, 35, 105, 105, 7, 21, 35, 35 et 70 h.",

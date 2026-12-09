@@ -342,6 +342,8 @@
                 <i class="ph ph-arrows-clockwise text-[17px]"></i
                 >{{ "documents.details.replace" | t }}
               </button>
+            }
+            @if (canDeleteDocument()) {
               <button
                 type="button"
                 (click)="deleteDocument(doc)"

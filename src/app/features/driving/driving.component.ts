@@ -168,7 +168,8 @@ export class DrivingComponent {
   readonly isTrainer = computed(() => this.sessionService.role() === "formateur");
   readonly canAssignTrainer = computed(() => this.accessPolicy.can("driving.assignTrainer"));
   readonly canEdit = computed(
-    () => this.sessionService.role() === "direction" || this.sessionService.role() === "formateur",
+    () => !this.isStudent() && (this.sessionService.session()?.permissions ?? []).some(value =>
+      /^(pedagora\.)?driving\.manage$/i.test(value)),
   );
 
   constructor() {

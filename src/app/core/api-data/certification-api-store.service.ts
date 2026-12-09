@@ -213,8 +213,8 @@ export class CertificationApiStoreService {
     this.candidateLoadSequence++;
     this.candidatesSignal.set([]);
     if (id && this.sessionsSignal().some((item) => this.text(item?.id) === id)) {
-      if (this.session.role() === "jury") await this.loadMyJuryCandidates(id);
-      else await this.loadCandidates(id, true);
+      const loaded = this.session.role() === "jury" ? await this.loadMyJuryCandidates(id) : await this.loadCandidates(id, true);
+      if (this.selectedSessionIdSignal() === id) this.loadError.set(!loaded);
     }
   }
 
@@ -234,8 +234,8 @@ export class CertificationApiStoreService {
       const loaded = await this.loadJuryContext(false);
       return loaded && this.hasSession(id) && this.selectedSessionIdSignal() === id;
     }
-    await this.loadMyJuryCandidates(id);
-    return this.hasSession(id) && this.selectedSessionIdSignal() === id;
+    const candidatesLoaded = await this.loadMyJuryCandidates(id);
+    return candidatesLoaded && this.hasSession(id) && this.selectedSessionIdSignal() === id;
   }
 
   /** Checks a real session loaded from the current API context. */
@@ -405,10 +405,10 @@ export class CertificationApiStoreService {
       const selected = this.sessionsSignal().some(x => x.id === last)
         ? last : (last ? "" : (this.sessionsSignal()[0]?.id ?? ""));
       this.selectedSessionIdSignal.set(selected);
-      await this.loadMyJuryCandidates(selected);
+      const candidatesLoaded = await this.loadMyJuryCandidates(selected);
       if (seq !== this.contextLoadSequence) return false;
-      this.loadError.set(false);
-      return true;
+      this.loadError.set(!candidatesLoaded);
+      return candidatesLoaded;
     } catch {
       if (seq !== this.contextLoadSequence) return false;
       this.loadError.set(true);
@@ -419,20 +419,22 @@ export class CertificationApiStoreService {
     }
   }
 
-  private async loadMyJuryCandidates(sessionId: string): Promise<void> {
+  private async loadMyJuryCandidates(sessionId: string): Promise<boolean> {
     const seq = ++this.candidateLoadSequence;
-    if (!sessionId) { this.candidatesSignal.set([]); return; }
+    if (!sessionId) { this.candidatesSignal.set([]); return true; }
     const organizationId = this.text(this.session.session()?.organizationId);
     try {
       const items = await firstValueFrom(this.api.getMyJuryCandidates(sessionId));
       if (seq !== this.candidateLoadSequence || this.selectedSessionIdSignal() !== sessionId ||
-          organizationId !== this.text(this.session.session()?.organizationId)) return;
+          organizationId !== this.text(this.session.session()?.organizationId)) return false;
       this.candidatesSignal.set((items ?? []).map(x => this.normalizeCandidate(x)));
+      return true;
     } catch {
       if (seq === this.candidateLoadSequence) {
         this.candidatesSignal.set([]);
         this.notifications.error("certification.api.candidatesLoadFailed", "/jury");
       }
+      return false;
     }
   }
 
@@ -471,11 +473,12 @@ export class CertificationApiStoreService {
         ? current
         : this.text(publishedForStudent ?? this.sessionsSignal()[0]?.id);
       this.selectedSessionIdSignal.set(selected);
-      await this.loadCandidates(selected, notify);
+      const candidatesLoaded = await this.loadCandidates(selected, notify);
       if (!isCurrent()) return false;
-      if (this.session.role() === "stagiaire") await this.loadSelfEnrollment(cohortApiId);
+      const selfLoaded = this.session.role() !== "stagiaire" || await this.loadSelfEnrollment(cohortApiId, sequence);
       if (!isCurrent()) return false;
-      this.loadError.set(false);
+      ok = candidatesLoaded && selfLoaded;
+      this.loadError.set(!ok);
     } catch {
       if (!isCurrent()) return false;
       ok = false;
@@ -498,7 +501,7 @@ export class CertificationApiStoreService {
     sessionId: string,
     notify: boolean,
     preserveOnError = false,
-  ): Promise<void> {
+  ): Promise<boolean> {
     const sequence = ++this.candidateLoadSequence;
     const cohortId = this.text(this.workspace.cohort()?.apiId);
     const isCurrent = () => sequence === this.candidateLoadSequence &&
@@ -506,20 +509,21 @@ export class CertificationApiStoreService {
       this.selectedSessionIdSignal() === sessionId;
     if (!sessionId) {
       this.candidatesSignal.set([]);
-      return;
+      return true;
     }
     try {
       const candidates = await firstValueFrom(
         this.api.getCandidates(sessionId),
       );
-      if (!isCurrent()) return;
+      if (!isCurrent()) return false;
       this.candidatesSignal.set(
         (Array.isArray(candidates) ? candidates : []).map((item) =>
           this.normalizeCandidate(item),
         ),
       );
+      return true;
     } catch {
-      if (!isCurrent()) return;
+      if (!isCurrent()) return false;
       if (!preserveOnError) this.candidatesSignal.set([]);
       if (preserveOnError)
         this.notifications.error("certification.api.refreshFailed", "/certification");
@@ -528,21 +532,25 @@ export class CertificationApiStoreService {
           "certification.api.candidatesLoadFailed",
           "/certification",
         );
+      return false;
     }
   }
 
-  private async loadSelfEnrollment(cohortId: string): Promise<void> {
+  private async loadSelfEnrollment(cohortId: string, sequence: number): Promise<boolean> {
+    const isCurrent = () => sequence === this.contextLoadSequence && this.text(this.workspace.cohort()?.apiId) === cohortId;
     try {
       const self = await firstValueFrom(this.studentProfile.self());
-      if (this.text(this.workspace.cohort()?.apiId) !== cohortId) return;
+      if (!isCurrent()) return false;
       this.selfEnrollmentIdSignal.set(this.text(self?.enrollmentId));
+      return Boolean(this.selfEnrollmentIdSignal());
     } catch {
-      if (this.text(this.workspace.cohort()?.apiId) !== cohortId) return;
+      if (!isCurrent()) return false;
       this.selfEnrollmentIdSignal.set("");
       this.notifications.error(
         "certification.api.loadFailed",
         "/certification",
       );
+      return false;
     }
   }
 

@@ -50,6 +50,7 @@ export class TrainingSessionApiStoreService {
   private readonly trainersSignal = signal<TrainerOption[]>([]);
   readonly loading = signal(false);
   readonly loadError = signal(false);
+  readonly creating = signal(false);
   private generation = 0;
   private request = 0;
 
@@ -131,6 +132,7 @@ export class TrainingSessionApiStoreService {
       const generation = ++this.generation;
       ++this.request;
       this.rowsSignal.set([]);
+      this.trainersSignal.set([]);
       this.loadError.set(false);
       if (ready && cohortApiIds.length) {
         void this.reload(generation, cohortApiIds);
@@ -218,6 +220,16 @@ export class TrainingSessionApiStoreService {
   }
 
   async create(value: CreateSessionValue, errorPath = "/seances"): Promise<TrainingSessionApi | null> {
+    if (this.creating() || !this.policy.can("sessions.manage")) return null;
+    const createdInGeneration = this.generation;
+    const selection = JSON.stringify(this.workspace.selection());
+    const user = this.session.session()?.userId;
+    const organization = this.session.session()?.organizationId;
+    const currentScope = () => createdInGeneration === this.generation &&
+      selection === JSON.stringify(this.workspace.selection()) &&
+      user === this.session.session()?.userId && organization === this.session.session()?.organizationId &&
+      this.workspace.remoteWorkspaceLoaded() && this.policy.can("sessions.manage");
+    if (!currentScope()) return null;
     const allowedIds = new Set(this.visibleCohortApiIds());
     const cohort = this.workspace.cohorts().find((item) => item.id === value.cohortId)
       ?? this.workspace.sites().flatMap((site) => this.workspace.siteCohorts(site.id))
@@ -262,6 +274,7 @@ export class TrainingSessionApiStoreService {
       this.notifications.error("sessions.real.saveError", errorPath);
       return null;
     }
+    this.creating.set(true);
     try {
       // Vérifier sur une liste fraîche au moment de l'écriture : le rôle ou le
       // rattachement organisationnel peut avoir changé depuis l'ouverture.
@@ -271,6 +284,7 @@ export class TrainingSessionApiStoreService {
         && !item.isInvitation
         && this.text(item.id).toLowerCase() === selectedTrainerId.toLowerCase()
       );
+      if (!currentScope() || !this.visibleCohortApiIds().includes(cohortApiId)) return null;
       if (!eligible) {
         this.notifications.error("sessions.real.saveError", errorPath);
         return null;
@@ -280,24 +294,24 @@ export class TrainingSessionApiStoreService {
         .filter(Boolean).join(" ").trim();
       // Capture the organization/cohort scope before the asynchronous POST.
       // A user can change workspace while this operation is in flight.
-      const createdInGeneration = this.generation;
       const created = this.normalize(await this.api.create(request));
-      if (createdInGeneration === this.generation && this.visibleCohortApiIds().includes(created.cohortId)) {
+      if (!currentScope() || !this.visibleCohortApiIds().includes(created.cohortId)) return null;
+      if (currentScope() && this.visibleCohortApiIds().includes(created.cohortId)) {
         this.upsert(created);
         // A successful but lagging GET must not hide the just-confirmed POST.
         // Reinsert only while the original organization/cohort remains visible.
         await this.reload();
-        if (createdInGeneration === this.generation && this.visibleCohortApiIds().includes(created.cohortId)) {
+        if (currentScope() && this.visibleCohortApiIds().includes(created.cohortId)) {
           this.upsert(created);
         }
       }
-      return created;
+      return currentScope() && this.visibleCohortApiIds().includes(created.cohortId) ? created : null;
     } catch (error: unknown) {
       const conflict = (error as { status?: number } | null)?.status === 409
         && apiErrorCode(error) === "SESSION_TRAINER_SCHEDULE_CONFLICT";
-      this.notifications.error(conflict ? "planning.real.trainerScheduleConflict" : "sessions.real.saveError", errorPath);
+      if (currentScope()) this.notifications.error(conflict ? "planning.real.trainerScheduleConflict" : "sessions.real.saveError", errorPath);
       return null;
-    }
+    } finally { this.creating.set(false); }
   }
 
 

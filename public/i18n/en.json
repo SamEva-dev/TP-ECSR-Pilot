@@ -5431,7 +5431,9 @@
   "qaFixAttendance": {
     "selectSession": "Attendance session",
     "chooseSession": "Choose a session",
-    "noSession": "No session is available for the current selection."
+    "noSession": "No session is available for the current selection.",
+    "draftConflict": "Attendance has changed on the server. Review your edits before loading the saved version.",
+    "discardDraft": "Discard my edits and load saved attendance"
   },
   "deaEditor": {
     "publicationModuleHours": "Individual hours for DEA modules M01 to M10 must be 70, 70, 35, 105, 105, 7, 21, 35, 35 and 70 h.",

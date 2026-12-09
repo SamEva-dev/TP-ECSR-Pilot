@@ -171,8 +171,10 @@ export class SheetsApiStoreService {
       this.notifications.error("sheets.preparation.invalid", "/fiches");
       return false;
     }
+    const generation = this.contextGeneration;
     try {
       const updated = await firstValueFrom(this.api.saveTopicPreparation(enrollmentId, topicId, content, submit));
+      if (generation !== this.contextGeneration || enrollmentId !== this.selectedEnrollmentSignal()) return false;
       const mapped = this.mapTopic(updated);
       ++this.topicsGeneration;
       this.topicsLoading.set(false);
@@ -193,7 +195,8 @@ export class SheetsApiStoreService {
     value: SaveSheetEvaluationValue,
   ): Promise<PedagogicalSheet | null> {
     const enrollmentId = this.text(value.studentId);
-    if (!this.students().some(item => item.id === enrollmentId) || !this.currentEvaluator()) {
+    if (!(this.session.session()?.permissions ?? []).some(value => /^(pedagora\.)?sheets\.manage$/i.test(value)) ||
+        !this.students().some(item => item.id === enrollmentId) || !this.currentEvaluator()) {
       this.notifications.error("s07.sheets.invalidContext", "/fiches");
       return null;
     }
@@ -234,10 +237,12 @@ export class SheetsApiStoreService {
       evaluationCriteria,
     };
 
+    const generation = this.contextGeneration;
     try {
       const updated = await firstValueFrom(
         this.api.updateTopic(enrollmentId, current.topicId, request),
       );
+      if (generation !== this.contextGeneration || enrollmentId !== this.selectedEnrollmentSignal()) return null;
       const mapped = this.mapTopic(updated);
       // A GET started before this confirmed write must not overwrite the saved evaluation.
       ++this.topicsGeneration;

@@ -226,6 +226,8 @@ export class EvaluateSheetDrawerComponent implements OnInit {
   async save(): Promise<void> {
     if (this.saving()) return;
     if (this.prerequisite() || (this.initialStudentId() && this.studentId() !== this.initialStudentId())) return;
+    const studentId = this.studentId();
+    const sheetNumber = this.sheetNumber();
     this.saving.set(true);
     try {
     const updated = await this.store.saveEvaluation({
@@ -241,7 +243,7 @@ export class EvaluateSheetDrawerComponent implements OnInit {
       decision: this.decision(),
     });
 
-    if (!updated) {
+    if (!updated || this.studentId() !== studentId || this.sheetNumber() !== sheetNumber) {
       this.saved.set(false);
       return;
     }

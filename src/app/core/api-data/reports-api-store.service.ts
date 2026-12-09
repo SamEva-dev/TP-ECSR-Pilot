@@ -240,18 +240,28 @@ export class ReportsApiStoreService {
     }
   }
 
+  canExport(): boolean {
+    return (this.session.session()?.permissions ?? []).some(value => /^(pedagora\.)?reports\.export$/i.test(value));
+  }
+
   async exportExcel(): Promise<boolean> {
     const option = this.promotions().find(
       (row) => row.id === this.promotionId(),
     );
-    if (!option?.apiId) {
+    if (!option?.apiId || !this.workspace.remoteWorkspaceLoaded() || !this.canExport()) {
       this.notifications.error("reports.api.exportFailed", "/rapports");
       return false;
     }
+    const generation = this.generation;
+    const user = this.session.session()?.userId;
+    const organization = this.session.session()?.organizationId;
     try {
       const blob = await firstValueFrom(
         this.reporting.exportCohort(option.apiId),
       );
+      if (generation !== this.generation || !this.workspace.remoteWorkspaceLoaded() || !this.canExport() ||
+          this.session.session()?.userId !== user || this.session.session()?.organizationId !== organization ||
+          this.promotionId() !== option.id || !this.promotions().some(row => row.id === option.id && row.apiId === option.apiId)) return false;
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
       anchor.href = url;

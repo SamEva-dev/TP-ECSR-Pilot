@@ -15,7 +15,7 @@ export class DocumentApiService {
     return firstValueFrom(this.http.get<DocumentDto[]>(this.base, { params }));
   }
 
-  async download(document: DocumentDto): Promise<void> {
+  async download(document: DocumentDto, isCurrent: () => boolean = () => true): Promise<void> {
     const response = await firstValueFrom(
       this.http.get(`${this.base}/${encodeURIComponent(document.id)}/content`, {
         observe: "response",
@@ -23,6 +23,7 @@ export class DocumentApiService {
       }),
     );
 
+    if (!isCurrent()) return;
     const body = response.body;
     if (!body) throw new Error("DOCUMENT_CONTENT_EMPTY");
     const version = document.versions[0];

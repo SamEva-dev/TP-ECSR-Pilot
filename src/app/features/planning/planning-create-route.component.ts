@@ -13,6 +13,7 @@ import {
   imports: [AddPlanningDrawerComponent],
   template: `<app-add-planning-drawer
     [open]="true"
+    [saving]="sessions.creating()"
     (closed)="close()"
     (eventCreated)="create($event)"
   />`,
@@ -21,14 +22,16 @@ import {
 export class PlanningCreateRouteComponent {
   private readonly router = inject(Router);
   private readonly access = inject(AccessPolicyService);
-  private readonly sessions = inject(TrainingSessionApiStoreService);
+  readonly sessions = inject(TrainingSessionApiStoreService);
   private readonly workspace = inject(WorkspaceContextService);
 
   close(): void {
+    if (this.sessions.creating()) return;
     void this.router.navigateByUrl("/planning");
   }
 
   async create(payload: AddPlanningPayload): Promise<void> {
+    if (this.sessions.creating()) return;
     if (!this.access.can("sessions.manage")) {
       void this.router.navigateByUrl("/planning");
       return;

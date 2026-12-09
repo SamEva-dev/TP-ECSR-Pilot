@@ -57,6 +57,9 @@ export class AttendanceComponent {
   readonly students = signal<AttendanceStudent[]>([]);
   readonly saved = signal(false);
   readonly saving = signal(false);
+  readonly draftConflict = signal(false);
+  private draftSessionId = "";
+  private confirmedDraft = "[]";
 
   get session() {
     return this.attendance.session();
@@ -97,10 +100,23 @@ export class AttendanceComponent {
       }
     });
     effect(() => {
-      this.students.set(
-        this.attendance.students().map((student) => ({ ...student })),
-      );
-      this.saved.set(false);
+      const sessionId = this.attendance.session().id;
+      const rows = this.attendance.students();
+      const loadError = this.attendance.loadError();
+      const encoded = JSON.stringify(rows);
+      untracked(() => {
+        const sameSession = Boolean(sessionId) && sessionId === this.draftSessionId;
+        const dirty = JSON.stringify(this.students()) !== this.confirmedDraft;
+        if (sameSession && dirty && !this.saving() && !loadError && this.canEdit()) {
+          if (encoded !== this.confirmedDraft) this.draftConflict.set(true);
+          return;
+        }
+        this.draftSessionId = sessionId;
+        this.confirmedDraft = encoded;
+        this.students.set(rows.map(student => ({ ...student })));
+        this.draftConflict.set(false);
+        this.saved.set(false);
+      });
     });
   }
 
@@ -110,7 +126,9 @@ export class AttendanceComponent {
   readonly isSecretariat = computed(
     () => this.sessionService.role() === "secretariat",
   );
-  readonly canEdit = computed(() => !this.isStudent());
+  readonly canEdit = computed(() => !this.isStudent() &&
+    (this.sessionService.session()?.permissions ?? []).some(value =>
+      /^(pedagora\.)?attendance\.manage$/i.test(value)));
   readonly visibleStudents = computed(() => {
     const students = this.students();
     if (!this.isStudent()) return students;
@@ -144,7 +162,7 @@ export class AttendanceComponent {
 
   readonly canRequestSignature = computed(() => {
     const permissions = this.sessionService.session()?.permissions ?? [];
-    return !this.isStudent() && permissions.some((value) =>
+    return this.canEdit() && permissions.some((value) =>
       /^(pedagora\.)?signatures\.request$/i.test(value));
   });
 
@@ -152,14 +170,14 @@ export class AttendanceComponent {
     JSON.stringify(this.students()) !== JSON.stringify(this.attendance.students()));
 
   readonly canSave = computed(() =>
-    this.canEdit() && !!this.session.id && !this.saving() &&
+    this.canEdit() && !!this.session.id && !this.saving() && !this.draftConflict() &&
     !this.sendingSignatures() && !this.attendance.loading() &&
     !this.attendance.loadError() && this.students().some(s => s.status !== "pending"));
 
   readonly readyForSignature = computed(() =>
     this.canRequestSignature() && !this.saving() && !this.sendingSignatures() &&
     !this.attendance.loading() && !this.attendance.loadError() &&
-    !this.unsavedChanges() && Boolean(this.session.id));
+    !this.unsavedChanges() && !this.draftConflict() && Boolean(this.session.id));
 
   readonly signableStudents = computed(() =>
     this.students().filter((student) => Boolean(student.id) &&
@@ -340,6 +358,15 @@ export class AttendanceComponent {
         };
       }),
     );
+    this.saved.set(false);
+  }
+
+  discardConflictingDraft(): void {
+    if (!this.draftConflict() || this.saving() || this.attendance.loading() || this.attendance.loadError()) return;
+    const rows = this.attendance.students();
+    this.confirmedDraft = JSON.stringify(rows);
+    this.students.set(rows.map(student => ({ ...student })));
+    this.draftConflict.set(false);
     this.saved.set(false);
   }
 

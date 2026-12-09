@@ -76,26 +76,28 @@ export class DocumentApiStoreService {
 
     effect(() => {
       const ready = this.workspace.remoteWorkspaceLoaded();
-      this.workspace.selection();
+      this.scopeFingerprint();
       const generation = ++this.generation;
       this.rowsSignal.set([]);
       this.loadError.set(false);
       if (ready) void this.reload(generation);
+      else this.loading.set(false);
     });
 
     effect(() => {
       const event = this.realtime.lastEvent();
       if (!event || !/^pedagora\.document\./.test(event.typeKey)) return;
-      untracked(() => void this.reload(this.generation, false));
+      untracked(() => { if (this.workspace.remoteWorkspaceLoaded()) void this.reload(this.generation, false); });
     });
   }
 
   async reload(generation = this.generation, notify = true): Promise<boolean> {
     const request = ++this.request;
+    const scope = this.scopeFingerprint();
     this.loading.set(true);
     try {
       const rows = await this.api.list();
-      if (generation !== this.generation || request !== this.request)
+      if (!this.isCurrentScope(generation, scope) || request !== this.request)
         return false;
       this.rowsSignal.set(
         (Array.isArray(rows) ? rows : []).map((row) => this.normalize(row)),
@@ -103,7 +105,7 @@ export class DocumentApiStoreService {
       this.loadError.set(false);
       return true;
     } catch {
-      if (generation === this.generation && request === this.request) {
+      if (this.isCurrentScope(generation, scope) && request === this.request) {
         this.rowsSignal.set([]);
         this.loadError.set(true);
         if (notify)
@@ -117,20 +119,22 @@ export class DocumentApiStoreService {
   }
 
   async importFile(): Promise<boolean> {
-    const file = await this.pickFile();
-    if (!file) return false;
-    if (this.mutating()) return false;
-
-    const form = this.buildUploadForm(file);
+    if (this.mutating() || !this.workspace.remoteWorkspaceLoaded() || !this.hasPermission("documents.manage")) return false;
+    const generation = this.generation;
+    const scope = this.scopeFingerprint();
     this.mutating.set(true);
     try {
+      const file = await this.pickFile();
+      if (!file || !this.isCurrentScope(generation, scope) || !this.hasPermission("documents.manage")) return false;
+      const form = this.buildUploadForm(file);
       const created = this.normalize(await this.api.upload(form));
+      if (!this.isCurrentScope(generation, scope)) return false;
       this.rowsSignal.update((items) => [
         created,
         ...items.filter((item) => item.id !== created.id),
       ]);
-      await this.reload(this.generation, false);
-      return true;
+      await this.reload(generation, false);
+      return this.isCurrentScope(generation, scope);
     } catch {
       this.notifications.error("documents.real.uploadError", "/documents");
       return false;
@@ -140,9 +144,13 @@ export class DocumentApiStoreService {
   }
 
   async download(item: DocumentLibraryItem): Promise<boolean> {
+    if (!this.workspace.remoteWorkspaceLoaded() || !this.hasPermission("documents.view") || !this.documents().some(row => row.id === item.id)) return false;
+    const generation = this.generation;
+    const scope = this.scopeFingerprint();
+    const current = () => this.isCurrentScope(generation, scope) && this.hasPermission("documents.view") && this.documents().some(row => row.id === item.id);
     try {
-      await this.api.download(item.source);
-      return true;
+      await this.api.download(item.source, current);
+      return current();
     } catch {
       this.notifications.error("documents.real.downloadError", "/documents");
       return false;
@@ -152,19 +160,21 @@ export class DocumentApiStoreService {
   async replace(
     item: DocumentLibraryItem,
   ): Promise<DocumentLibraryItem | null> {
-    const file = await this.pickFile();
-    if (!file || this.mutating()) return null;
-
-    const form = new FormData();
-    form.set("AuthorDisplayName", this.currentUserName());
-    form.set("File", file, file.name);
-
+    if (this.mutating() || !this.workspace.remoteWorkspaceLoaded() || !this.hasPermission("documents.manage") || !this.documents().some(row => row.id === item.id)) return null;
+    const generation = this.generation;
+    const scope = this.scopeFingerprint();
     this.mutating.set(true);
     try {
+      const file = await this.pickFile();
+      if (!file || !this.isCurrentScope(generation, scope) || !this.hasPermission("documents.manage") || !this.documents().some(row => row.id === item.id)) return null;
+      const form = new FormData();
+      form.set("AuthorDisplayName", this.currentUserName());
+      form.set("File", file, file.name);
       const updated = this.normalize(await this.api.replace(item.id, form));
+      if (!this.isCurrentScope(generation, scope)) return null;
       this.upsert(updated);
-      await this.reload(this.generation, false);
-      return this.toLibraryItem(updated);
+      await this.reload(generation, false);
+      return this.isCurrentScope(generation, scope) ? this.toLibraryItem(updated) : null;
     } catch {
       this.notifications.error("documents.real.replaceError", "/documents");
       return null;
@@ -174,7 +184,9 @@ export class DocumentApiStoreService {
   }
 
   async delete(item: DocumentLibraryItem): Promise<boolean> {
-    if (this.mutating()) return false;
+    if (this.mutating() || !this.workspace.remoteWorkspaceLoaded() || !this.hasPermission("documents.delete") || !this.documents().some(row => row.id === item.id)) return false;
+    const generation = this.generation;
+    const scope = this.scopeFingerprint();
     if (
       typeof window !== "undefined" &&
       !window.confirm(this.translate.instant("documents.real.confirmDelete"))
@@ -184,6 +196,7 @@ export class DocumentApiStoreService {
     this.mutating.set(true);
     try {
       await this.api.delete(item.id);
+      if (!this.isCurrentScope(generation, scope)) return false;
       this.rowsSignal.update((items) =>
         items.filter((row) => row.id !== item.id),
       );
@@ -194,6 +207,20 @@ export class DocumentApiStoreService {
     } finally {
       this.mutating.set(false);
     }
+  }
+
+  private hasPermission(code: string): boolean {
+    return (this.session.session()?.permissions ?? []).some(value => value === code || value === `pedagora.${code}`);
+  }
+
+  private scopeFingerprint(): string {
+    const user = this.session.session();
+    return JSON.stringify([this.workspace.selection(), user?.userId, user?.organizationId]);
+  }
+
+  private isCurrentScope(generation: number, scope: string): boolean {
+    return generation === this.generation && this.workspace.remoteWorkspaceLoaded() &&
+      scope === this.scopeFingerprint();
   }
 
   private upsert(row: DocumentDto): void {

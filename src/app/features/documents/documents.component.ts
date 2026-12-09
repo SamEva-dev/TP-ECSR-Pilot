@@ -26,17 +26,22 @@ export class DocumentsComponent {
   readonly store = inject(DocumentApiStoreService);
   readonly search = signal("");
   readonly category = signal<"all" | DocumentLibraryCategory>("all");
-  readonly selectedDocument = signal<DocumentLibraryItem | null>(null);
+  private readonly selectedDocumentId = signal("");
+  readonly selectedDocument = computed(() =>
+    this.visibleDocuments().find(doc => doc.id === this.selectedDocumentId()) ?? null);
 
   readonly role = this.sessionService.role;
   readonly contextualDocuments = computed<DocumentLibraryItem[]>(() =>
     this.store.documents(),
   );
 
-  readonly canImport = computed(() => this.role() !== "stagiaire");
-  readonly canManageDocument = computed(
-    () => this.role() === "direction" || this.role() === "secretariat",
-  );
+  private hasPermission(code: string): boolean {
+    const permissions = this.sessionService.session()?.permissions ?? [];
+    return permissions.some(value => value === code || value === `pedagora.${code}`);
+  }
+  readonly canImport = computed(() => this.hasPermission("documents.manage"));
+  readonly canManageDocument = this.canImport;
+  readonly canDeleteDocument = computed(() => this.hasPermission("documents.delete"));
 
   readonly visibleDocuments = computed(() => {
     const role = this.role();
@@ -150,28 +155,29 @@ export class DocumentsComponent {
   }
 
   openPreview(doc: DocumentLibraryItem): void {
-    this.selectedDocument.set(doc);
+    this.selectedDocumentId.set(this.visibleDocuments().some(item => item.id === doc.id) ? doc.id : "");
   }
 
   closePreview(): void {
-    this.selectedDocument.set(null);
+    this.selectedDocumentId.set("");
   }
 
   async importDocument(): Promise<void> {
-    await this.store.importFile();
+    if (this.canImport()) await this.store.importFile();
   }
 
   async downloadDocument(doc: DocumentLibraryItem): Promise<void> {
-    await this.store.download(doc);
+    if (this.visibleDocuments().some(item => item.id === doc.id)) await this.store.download(doc);
   }
 
   async replaceDocument(doc: DocumentLibraryItem): Promise<void> {
-    const updated = await this.store.replace(doc);
-    if (updated) this.selectedDocument.set(updated);
+    if (!this.canManageDocument()) return;
+    await this.store.replace(doc);
   }
 
   async deleteDocument(doc: DocumentLibraryItem): Promise<void> {
-    if (await this.store.delete(doc)) this.closePreview();
+    if (!this.canDeleteDocument()) return;
+    if (await this.store.delete(doc) && this.selectedDocumentId() === doc.id) this.closePreview();
   }
 
   @HostListener("document:keydown.escape")

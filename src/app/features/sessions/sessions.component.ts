@@ -47,6 +47,7 @@ export class SessionsComponent {
   supports = "";
   comments = "";
   readonly lastCreatedSessionId = signal("");
+  readonly completing = signal(false);
   readonly validationError = signal<"" | "required" | "trainer" | "time">("");
 
   get trainers() { return this.store.trainers(); }
@@ -123,7 +124,7 @@ export class SessionsComponent {
   }
 
   async createSession(): Promise<void> {
-    if (!this.canManageSessions()) return;
+    if (!this.canManageSessions() || this.store.creating()) return;
     if (!this.theme.trim() || !this.promotions.some((item) => item.id === this.promotionId) || !this.date || !this.start || !this.end) {
       this.validationError.set("required"); return;
     }
@@ -156,8 +157,10 @@ export class SessionsComponent {
   }
 
   async completeSession(session: ProgrammedSession): Promise<void> {
-    if (!this.canManageSessions() || session.status === "completed" || session.status === "cancelled") return;
-    await this.store.complete(session.id);
+    if (!this.canManageSessions() || this.completing() || session.status === "completed" || session.status === "cancelled") return;
+    this.completing.set(true);
+    try { await this.store.complete(session.id); }
+    finally { this.completing.set(false); }
   }
 
   sessionTitle(session: ProgrammedSession): string | null {

@@ -100,8 +100,8 @@ export class SheetsComponent {
     () => this.sessionService.role() === "stagiaire",
   );
   readonly canEvaluate = computed(() => {
-    const role = this.sessionService.role();
-    return role === "direction" || role === "formateur";
+    return !this.isStudent() && (this.sessionService.session()?.permissions ?? []).some(value =>
+      /^(pedagora\.)?sheets\.manage$/i.test(value));
   });
 
   updateQuery(event: Event): void {

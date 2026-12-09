@@ -55,6 +55,7 @@ export class WorkplaceApiStoreService {
 
   readonly loading = signal(false);
   readonly creating = signal(false);
+  readonly changing = signal(false);
   readonly loadError = signal(false);
   readonly typesError = signal(false);
   private generation = 0;
@@ -107,13 +108,13 @@ export class WorkplaceApiStoreService {
           role,
           generation,
         );
-      }
+      } else this.loading.set(false);
     });
 
     effect(() => {
       const event = this.realtime.lastEvent();
       if (!event || !/^pedagora\.workplace\./.test(event.typeKey)) return;
-      untracked(() => void this.reload(false));
+      untracked(() => { if (this.workspace.remoteWorkspaceLoaded()) void this.reload(false); });
     });
   }
 
@@ -141,30 +142,42 @@ export class WorkplaceApiStoreService {
   }
 
   async changeLifecycle(id: string, action: "cancel" | "archive" | "delete", reason: string | null): Promise<boolean> {
+    if (!this.canManage() || this.changing() || !this.rowsSignal().some(row => row.id === id)) return false;
+    const generation = this.generation;
+    const scope = this.scopeFingerprint();
+    this.changing.set(true);
     try {
       await this.api.changeLifecycle(id, action, reason);
-      await this.reload(false);
-      return true;
+      if (!this.isCurrentScope(generation, scope)) return false;
+      await this.reload(true);
+      return this.isCurrentScope(generation, scope);
     } catch {
       this.notifications.error("internships.lifecycle.error", "/stages");
       return false;
-    }
+    } finally { this.changing.set(false); }
   }
   async reassignTutor(periodId: string, tutorName: string, tutorEmail: string, tutorPhone: string): Promise<boolean> {
+    if (!this.canManage() || this.changing() || !this.rowsSignal().some(row => row.id === periodId)) return false;
+    const generation = this.generation;
+    const scope = this.scopeFingerprint();
+    this.changing.set(true);
     try {
       await this.api.reassignTutor(periodId, tutorName.trim(), tutorEmail.trim(), tutorPhone.trim() || null);
-      await this.reload(false);
-      return true;
+      if (!this.isCurrentScope(generation, scope)) return false;
+      await this.reload(true);
+      return this.isCurrentScope(generation, scope);
     } catch {
       this.notifications.error("internships.tutorReassign.error", "/stages");
       return false;
-    }
+    } finally { this.changing.set(false); }
   }
 
   async create(
     value: CreateWorkplacePeriodValue,
   ): Promise<WorkplacePeriodDto | null> {
-    if (this.creating()) return null;
+    if (this.creating() || !this.canManage()) return null;
+    const generation = this.generation;
+    const scope = this.scopeFingerprint();
 
     const enrollmentId = this.text(value.studentId);
     // Creation requires a selected cohort, otherwise the referential/type is ambiguous.
@@ -206,18 +219,33 @@ export class WorkplaceApiStoreService {
     this.creating.set(true);
     try {
       const created = this.normalize(await this.api.createPeriod(payload));
+      if (!this.isCurrentScope(generation, scope)) return null;
       this.rowsSignal.update((items) => [
         created,
         ...items.filter((item) => item.id !== created.id),
       ]);
       await this.reload(false);
-      return created;
+      return this.isCurrentScope(generation, scope) ? created : null;
     } catch {
       this.notifications.error("internships.real.createError", "/stages");
       return null;
     } finally {
       this.creating.set(false);
     }
+  }
+
+  canManage(): boolean {
+    return this.workspace.remoteWorkspaceLoaded() && (this.session.session()?.permissions ?? []).some(value =>
+      /^(pedagora\.)?internships\.manage$/i.test(value));
+  }
+
+  private scopeFingerprint(): string {
+    const user = this.session.session();
+    return JSON.stringify([this.workspace.selection(), user?.userId, user?.organizationId]);
+  }
+
+  private isCurrentScope(generation: number, scope: string): boolean {
+    return this.canManage() && generation === this.generation && scope === this.scopeFingerprint();
   }
 
   private contextCohortIds(): string[] {

@@ -52,6 +52,8 @@ export class AttendanceApiStoreService {
   readonly loading = signal(false);
   readonly loadError = signal(false);
   private generation = 0;
+  private request = 0;
+  private activeSessionId = "";
   private saving = false;
 
   readonly availableSessions = computed<TrainingSessionApi[]>(() =>
@@ -89,9 +91,14 @@ export class AttendanceApiStoreService {
     effect(() => {
       const sessionId = this.selectedSession()?.id ?? "";
       const generation = ++this.generation;
-      this.sheetSignal.set(null);
-      this.loadError.set(false);
+      ++this.request;
+      if (sessionId !== this.activeSessionId) {
+        this.activeSessionId = sessionId;
+        this.sheetSignal.set(null);
+        this.loadError.set(false);
+      }
       if (sessionId) void this.load(sessionId, generation);
+      else this.loading.set(false);
     });
 
     effect(() => {
@@ -112,14 +119,16 @@ export class AttendanceApiStoreService {
   async reload(): Promise<boolean> {
     const sessionId = this.selectedSession()?.id ?? "";
     if (!sessionId) {
+      ++this.request;
       this.sheetSignal.set(null);
+      this.loading.set(false);
       return true;
     }
     return this.load(sessionId, this.generation);
   }
 
   async save(students: AttendanceStudent[]): Promise<boolean> {
-    if (this.saving) return false;
+    if (this.saving || this.loading() || this.loadError()) return false;
     const row = this.selectedSession();
     if (!row?.id) {
       this.notifications.error("attendance.real.saveFailed", "/presences");
@@ -199,6 +208,8 @@ export class AttendanceApiStoreService {
       // A late response from another session must never overwrite the active one.
       if (generation !== this.generation || row.id !== (this.selectedSession()?.id ?? ""))
         return false;
+      if (saved?.sessionId !== row.id) throw new Error("ATTENDANCE_SESSION_INVALID");
+      ++this.request;
       this.sheetSignal.set(this.normalizeSheet(saved));
       this.loadError.set(false);
       // Always re-read canonical server state so dependent metrics and realtime views
@@ -217,20 +228,22 @@ export class AttendanceApiStoreService {
     generation: number,
     notify = true,
   ): Promise<boolean> {
+    const request = ++this.request;
     this.loading.set(true);
     try {
       const sheet = await this.api.getAttendance(sessionId);
       if (
-        generation !== this.generation ||
+        generation !== this.generation || request !== this.request ||
         sessionId !== (this.selectedSession()?.id ?? "")
       )
         return false;
+      if (sheet?.sessionId !== sessionId) throw new Error("ATTENDANCE_SESSION_INVALID");
       this.sheetSignal.set(this.normalizeSheet(sheet));
       this.loadError.set(false);
       return true;
     } catch {
       if (
-        generation === this.generation &&
+        generation === this.generation && request === this.request &&
         sessionId === (this.selectedSession()?.id ?? "")
       ) {
         this.sheetSignal.set(null);
@@ -240,7 +253,7 @@ export class AttendanceApiStoreService {
       }
       return false;
     } finally {
-      if (generation === this.generation) this.loading.set(false);
+      if (generation === this.generation && request === this.request) this.loading.set(false);
     }
   }
 

@@ -55,7 +55,7 @@ export class InternshipsComponent {
     const id = this.lifecycleId();
     const action = this.lifecycleAction();
     const reason = this.lifecycleReason().trim();
-    if (!id || !action || this.lifecycleSaving() || (action !== "archive" && !reason)) return;
+    if (!this.canCreate() || !id || !action || this.lifecycleSaving() || (action !== "archive" && !reason)) return;
     this.lifecycleSaving.set(true);
     try {
       if (await this.store.changeLifecycle(id, action, action === "archive" ? null : reason)) this.closeLifecycle();
@@ -91,7 +91,7 @@ export class InternshipsComponent {
   });
 
   readonly canCreate = computed(() =>
-    ["direction", "secretariat"].includes(this.sessionService.role()),
+    this.store.canManage(),
   );
 
   titleKey(): string {
@@ -120,6 +120,7 @@ export class InternshipsComponent {
   }
 
   async addPeriod(payload: CreateInternshipPeriodPayload): Promise<void> {
+    if (!this.canCreate()) return;
     const created = await this.store.create(payload);
     if (created) this.closeDrawer();
   }

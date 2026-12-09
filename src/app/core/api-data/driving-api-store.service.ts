@@ -224,7 +224,9 @@ export class DrivingApiStoreService {
     const subSkill = root ? this.definitionByCode(value.subSkillCode, root.id) : null;
     const target = subSkill ?? root;
     const criteria = this.criteria(value.competenceCode, value.subSkillCode);
-    if (!enrollmentId || !target?.id || !criteria.length) {
+    if (!(this.session.session()?.permissions ?? []).some(value => /^(pedagora\.)?driving\.manage$/i.test(value)) ||
+        !enrollmentId || enrollmentId !== this.selectedEnrollmentSignal() ||
+        !this.students().some(item => item.id === enrollmentId) || !target?.id || !criteria.length) {
       this.notifications.error("drivingSession.real.saveError", "/conduite");
       return false;
     }
@@ -264,11 +266,14 @@ export class DrivingApiStoreService {
       })),
     };
 
+    const generation = this.contextGeneration;
+    const currentScope = () => generation === this.contextGeneration && enrollmentId === this.selectedEnrollmentSignal();
     try {
       const created = await firstValueFrom(this.api.recordDriving(enrollmentId, request));
+      if (!currentScope()) return false;
       this.historySignal.update((items) => [this.mapHistory(created, enrollmentId), ...items.filter((item) => item.id !== created.id)]);
       await this.loadHistory(enrollmentId, ++this.historyGeneration, false);
-      return true;
+      return currentScope();
     } catch {
       this.notifications.error("drivingSession.real.saveError", "/conduite");
       return false;

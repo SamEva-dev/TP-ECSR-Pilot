@@ -183,6 +183,7 @@
         <button
           type="button"
           (click)="createSession()"
+          [disabled]="store.creating()"
           class="ecsr-primary-action"
         >
           <i class="ph ph-plus text-[16px]"></i>{{ "sessions.form.create" | t }}
@@ -280,7 +281,7 @@
                 }}</span
               >
               @if (canManageSessions() && session.status !== "completed" && session.status !== "cancelled") {
-              <button type="button" (click)="completeSession(session)" class="ecsr-secondary-action">{{ "qaFix.completeSession" | t }}</button>
+              <button type="button" (click)="completeSession(session)" [disabled]="completing()" class="ecsr-secondary-action">{{ "qaFix.completeSession" | t }}</button>
               }
               <a
                 routerLink="/presences"
