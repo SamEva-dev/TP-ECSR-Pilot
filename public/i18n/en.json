@@ -590,7 +590,8 @@
         "email": "Enter a valid email address."
       },
       "created": "The learner was created.",
-      "invitationRegistered": "Invitation recorded for {name}. An email will be sent automatically. The learner record will appear after acceptance."
+      "refreshDirectory": "Refresh list",
+      "invitationRegistered": "Invitation recorded for {name}. The record appears when acceptance and server processing are complete."
     },
     "api": {
       "createFailed": "Enrollment was not saved. Check the details and try again.",
@@ -722,6 +723,38 @@
     }
   },
   "promotions": {
+    "copy": {
+      "action": "Duplicate",
+      "title": "Duplicate cohort",
+      "cancel": "Cancel",
+      "confirm": "Create copy",
+      "hint": "Create an independent cohort at the same or another authorized site.",
+      "destination": "Destination site",
+      "choose": "Select",
+      "noOffering": "No authorized site offers this program.",
+      "name": "Cohort name",
+      "code": "Unique copy code",
+      "start": "Start date",
+      "end": "End date",
+      "capacity": "Capacity",
+      "manager": "Pedagogical manager",
+      "draftOnly": "The copy is a draft with no learners, sessions or pedagogical history.",
+      "invalid": "Check the fields, active framework and pedagogical manager.",
+      "failed": "Copy rejected or not confirmed. Refresh before retrying.",
+      "unexpectedResponse": "Unexpected creation response. Refresh before retrying.",
+      "managersUnavailable": "Could not load pedagogical managers.",
+      "openCreated": "View duplicated cohort"
+    },
+    "edit": {
+      "action": "Edit",
+      "title": "Edit cohort",
+      "save": "Save",
+      "saved": "Cohort {name} updated.",
+      "failed": "Update rejected or not confirmed. Check the message and refresh before retrying.",
+      "invalid": "Check name, dates and capacity (1 to 500).",
+      "contextChanged": "The context changed. Close and reopen the form.",
+      "draftFilter": "Drafts"
+    },
     "title": "Cohorts",
     "subtitle": "TP ECSR Pilot Grand Ouest Training Centre — Nantes",
     "create": "Create a cohort",
@@ -2296,6 +2329,19 @@
     }
   },
   "studentDetail": {
+    "contact": {
+      "action": "Edit contact details",
+      "title": "Learner contact details",
+      "phone": "Phone",
+      "birthDate": "Date of birth",
+      "identityHint": "Login name and email cannot be changed here.",
+      "working": "Processing…",
+      "saved": "Contact details saved.",
+      "contextChanged": "The context changed. Close and reopen the form.",
+      "loadFailed": "Could not load contact details.",
+      "saveFailed": "Save not confirmed. Refresh before retrying.",
+      "invalid": "Check the phone number."
+    },
     "backStudents": "Back to students",
     "backHome": "Back to home",
     "profile": {
@@ -4361,6 +4407,11 @@
     }
   },
   "backendErrors": {
+    "COHORT_CAPACITY_BELOW_ENROLLMENT_COUNT": "Capacity cannot be lower than the number of occupied seats.",
+    "LEARNER_CONTACT_SHARED_PROFILE": "This profile is shared across organizations. Contact editing is unavailable here.",
+    "LEARNER_CONTACT_BIRTH_DATE_INVALID": "Date of birth cannot be in the future.",
+    "LEARNER_CONTACT_PHONE_INVALID": "Phone must contain at most 40 characters.",
+
     "ACCESS_LIFECYCLE_REVIEW": "This change requires a review of the member’s roles and status.",
     "ACCESS_LIFECYCLE_PENDING": "Transition pending. Access remains blocked. Retry the same operation after verification. For a pending removal, use Remove again.",
     "ACCESS_LIFECYCLE_DEPENDENCIES": "Assignments or invitations must be resolved before this operation.",

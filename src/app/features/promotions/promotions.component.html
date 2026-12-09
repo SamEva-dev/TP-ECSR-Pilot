@@ -11,13 +11,22 @@
       <h1 class="ecsr-page-title mt-2">{{ "promotions.contextual.title" | t }}</h1>
       <p class="ecsr-page-subtitle">{{ "promotions.contextual.subtitle" | t: { site: workspace.site()?.city ?? "", program: workspace.program()?.name ?? "" } }}</p>
     </div>
+    @if (access.can("promotions.manage")) {
     <button type="button" (click)="openCreateDrawer()" class="ecsr-primary-action self-start xl:self-auto"><i class="ph ph-plus text-[17px]"></i>{{ "promotions.create" | t }}</button>
+    }
   </div>
 
+  @if (editedPromotionName()) {
+    <p role="status" class="mt-4 rounded-lg bg-[#e9f9ed] p-3 text-[#16843b]">{{ "promotions.edit.saved" | t: { name: editedPromotionName() } }}</p>
+  }
   @if (createdPromotionName()) {
     <div class="mt-4 flex items-center gap-3 rounded-[14px] border border-[#bdebc9] bg-[#e9f9ed] px-4 py-3 text-[12px] text-[#16843b]"><i class="ph ph-check-circle text-[18px]"></i><span>{{ "promotions.drawer.created" | t: { name: createdPromotionName() } }}</span></div>
   }
 
+  @if (copiedPromotionKey()) {
+    <button type="button" class="mt-2 rounded-lg border bg-white px-3 py-2 text-sm" (click)="openCopiedPromotion()">{{ "promotions.copy.openCreated" | t }}</button>
+  }
+  @if (copyNotice()) { <p role="alert" class="mt-2 text-sm text-amber-700">{{ copyNotice() }}</p> }
   <div class="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
     <article class="rounded-[16px] border border-[#dfe5ec] bg-white p-4 shadow-sm">
       <div class="flex items-center justify-between gap-3"><div><p class="text-[10px] font-semibold uppercase tracking-[0.06em] text-[#7a8698]">{{ "promotions.contextual.kpi.total" | t }}</p><p class="mt-1 text-[24px] font-extrabold text-[#172033]">{{ counts().all }}</p></div><span class="grid size-10 place-items-center rounded-full bg-[#e7f2ff] text-[#2a64a2]"><i class="ph ph-stack text-[20px]"></i></span></div>
@@ -35,7 +44,7 @@
 
   <div class="mt-4 flex flex-col gap-3 rounded-[16px] border border-[#dfe5ec] bg-white p-3 shadow-sm sm:flex-row sm:items-center sm:justify-between">
     <div class="flex flex-wrap gap-1.5">
-      @for (filter of [{id:'all',label:'promotions.contextual.filters.all',count:counts().all},{id:'active',label:'promotions.contextual.filters.active',count:counts().active},{id:'planned',label:'promotions.contextual.filters.planned',count:counts().planned},{id:'completed',label:'promotions.contextual.filters.completed',count:counts().completed}]; track filter.id) {
+      @for (filter of [{id:'all',label:'promotions.contextual.filters.all',count:counts().all},{id:'active',label:'promotions.contextual.filters.active',count:counts().active},{id:'planned',label:'promotions.contextual.filters.planned',count:counts().planned},{id:'completed',label:'promotions.contextual.filters.completed',count:counts().completed},{id:'draft',label:'promotions.edit.draftFilter',count:counts().draft}]; track filter.id) {
         <button type="button" (click)="setStatusFilter($any(filter.id))" [class]="'inline-flex h-8 items-center gap-2 rounded-[10px] px-3 text-[11.5px] font-semibold transition ' + (statusFilter() === filter.id ? 'bg-[#2b66a4] text-white' : 'bg-[#f4f6f9] text-[#5d6878] hover:bg-[#e9eef4]')"><span>{{ filter.label | t }}</span><span [class]="'rounded-full px-1.5 py-0.5 text-[9.5px] ' + (statusFilter() === filter.id ? 'bg-white/20 text-white' : 'bg-white text-[#718096]')">{{ filter.count }}</span></button>
       }
     </div>
@@ -65,7 +74,10 @@
               } @else {
                 <span class="inline-flex h-[34px] items-center gap-1.5 rounded-[10px] bg-[#e8f6ec] px-3 text-[10.5px] font-semibold text-[#178344]"><i class="ph ph-check-circle text-[14px]"></i>{{ "promotions.contextual.currentContext" | t }}</span>
               }
-              @if (access.can("promotions.create")) {
+              @if (canEdit(promotion)) {
+                <button type="button" (click)="openEdit(promotion)" class="inline-flex h-[34px] items-center gap-1.5 rounded-[10px] border border-[#dce3eb] bg-white px-3 text-[10.5px] font-semibold text-[#445269]"><i class="ph ph-pencil-simple"></i>{{ "promotions.edit.action" | t }}</button>
+              }
+              @if (access.can("promotions.manage")) {
                 <button type="button" (click)="openCopy(promotion)" class="inline-flex h-[34px] items-center gap-1.5 rounded-[10px] border border-[#dce3eb] bg-white px-3 text-[10.5px] font-semibold text-[#445269]" [attr.aria-label]="'promotions.copy.action' | t"><i class="ph ph-copy"></i>{{ "promotions.copy.action" | t }}</button>
               }
               @if (access.can("promotions.delete")) {
@@ -132,7 +144,7 @@
         </div>
       </article>
     } @empty {
-      <div class="rounded-[18px] border border-dashed border-[#cad5e1] bg-white px-6 py-12 text-center"><span class="mx-auto grid size-12 place-items-center rounded-full bg-[#eef4fa] text-[#2a64a2]"><i class="ph ph-graduation-cap text-[23px]"></i></span><h2 class="mt-3 text-[15px] font-bold text-[#263143]">{{ "promotions.contextual.empty.title" | t }}</h2><p class="mx-auto mt-1 max-w-[520px] text-[12px] leading-[1.5] text-[#748094]">{{ "promotions.contextual.empty.description" | t }}</p><button type="button" (click)="openCreateDrawer()" class="mt-4 inline-flex h-[38px] items-center gap-2 rounded-[10px] bg-[#2b66a4] px-4 text-[12px] font-semibold text-white"><i class="ph ph-plus"></i>{{ "promotions.create" | t }}</button></div>
+      <div class="rounded-[18px] border border-dashed border-[#cad5e1] bg-white px-6 py-12 text-center"><span class="mx-auto grid size-12 place-items-center rounded-full bg-[#eef4fa] text-[#2a64a2]"><i class="ph ph-graduation-cap text-[23px]"></i></span><h2 class="mt-3 text-[15px] font-bold text-[#263143]">{{ "promotions.contextual.empty.title" | t }}</h2><p class="mx-auto mt-1 max-w-[520px] text-[12px] leading-[1.5] text-[#748094]">{{ "promotions.contextual.empty.description" | t }}</p>@if (access.can("promotions.manage")) { <button type="button" (click)="openCreateDrawer()" class="mt-4 inline-flex h-[38px] items-center gap-2 rounded-[10px] bg-[#2b66a4] px-4 text-[12px] font-semibold text-white"><i class="ph ph-plus"></i>{{ "promotions.create" | t }}</button> }</div>
     }
   </div>
 
@@ -146,6 +158,24 @@
     (promotionCreated)="createPromotion($event)"
   />
 
+  @if (editSource(); as source) {
+    <div class="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/50 p-4">
+      <section role="dialog" aria-modal="true" [attr.aria-label]="'promotions.edit.title' | t" class="w-full max-w-[620px] max-h-[90vh] overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
+        <h2 class="mb-4 text-xl font-bold">{{ "promotions.edit.title" | t }} — {{ source.shortName }}</h2>
+        <form (ngSubmit)="submitEdit()" class="grid gap-4 sm:grid-cols-2">
+          <label class="grid gap-1 text-sm sm:col-span-2">{{ "promotions.copy.name" | t }}<input class="rounded-lg border p-3" name="editName" [(ngModel)]="editName" required maxlength="200" /></label>
+          <label class="grid gap-1 text-sm">{{ "promotions.copy.start" | t }}<input type="date" class="rounded-lg border p-3" name="editStart" [(ngModel)]="editStart" required /></label>
+          <label class="grid gap-1 text-sm">{{ "promotions.copy.end" | t }}<input type="date" class="rounded-lg border p-3" name="editEnd" [(ngModel)]="editEnd" required /></label>
+          <label class="grid gap-1 text-sm">{{ "promotions.copy.capacity" | t }}<input type="number" min="1" max="500" step="1" class="rounded-lg border p-3" name="editCapacity" [(ngModel)]="editCapacity" required /></label>
+          @if (editError()) { <p role="alert" class="text-sm text-red-700 sm:col-span-2">{{ editError() }}</p> }
+          <div class="flex justify-end gap-3 sm:col-span-2">
+            <button type="button" class="rounded-lg border px-4 py-2" [disabled]="savingEdit()" (click)="closeEdit()">{{ "promotions.copy.cancel" | t }}</button>
+            <button type="submit" class="rounded-lg bg-[#2b66a4] px-4 py-2 text-white disabled:opacity-50" [disabled]="savingEdit()">{{ "promotions.edit.save" | t }}</button>
+          </div>
+        </form>
+      </section>
+    </div>
+  }
   @if (copySource(); as source) {
     <div class="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/50 p-4" role="presentation" (click)="closeCopy()">
       <section role="dialog" aria-modal="true" [attr.aria-label]="'promotions.copy.title' | t" class="w-full max-w-[620px] max-h-[90vh] overflow-y-auto rounded-2xl bg-white p-6 shadow-xl" (click)="$event.stopPropagation()">

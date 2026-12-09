@@ -1,6 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { DatePipe } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { AccessPolicyService } from '../../../core/access/access-policy.service';
+import { StudentProfileApiService, type LearnerProfileApi } from '../../../core/students/student-profile-api.service';
+import { apiErrorCode } from '../../../core/errors/api-error-code';
 import { firstValueFrom } from 'rxjs';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { SessionService } from '../../../core/session/session.service';
@@ -50,7 +54,7 @@ interface ExamCandidateView {
 
 @Component({
   selector: 'app-student-detail',
-  imports: [RouterLink, TranslatePipe, DatePipe, ProgressBarComponent],
+  imports: [RouterLink, TranslatePipe, DatePipe, ProgressBarComponent, FormsModule],
   templateUrl: './student-detail.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -63,6 +67,73 @@ export class StudentDetailComponent {
   private readonly realtime = inject(RealtimeService);
   private readonly documentsApi = inject(DocumentApiService);
   private readonly signatureApi = inject(SignatureApiService);
+  private readonly access = inject(AccessPolicyService);
+  private readonly profilesApi = inject(StudentProfileApiService);
+  readonly contact = signal<LearnerProfileApi | null>(null);
+  readonly contactEditor = signal(false);
+  readonly contactBusy = signal(false);
+  readonly contactError = signal("");
+  readonly contactSaved = signal(false);
+  editPhone = "";
+  editBirthDate = "";
+  private contactContext = "";
+  private contactKey(): string {
+    return JSON.stringify([this.workspace.organization()?.apiId, this.sessionService.session()?.userId, this.workspace.selection(), this.detail()?.enrollmentId]);
+  }
+  canEditContact(): boolean {
+    const id = this.detail()?.enrollmentId;
+    return !this.isSelfView() && !!id && id !== "00000000-0000-0000-0000-000000000000" && this.access.can("students.update");
+  }
+  async openContact(): Promise<void> {
+    if (!this.canEditContact() || this.contactBusy()) return;
+    const id = this.detail()?.enrollmentId ?? "";
+    this.contactContext = this.contactKey();
+    this.contactEditor.set(true);
+    this.contactBusy.set(true);
+    this.contact.set(null);
+    this.contactSaved.set(false);
+    this.contactError.set("");
+    try {
+      const result = await firstValueFrom(this.profilesApi.enrollment(id));
+      if (this.contactContext !== this.contactKey() || result.enrollmentId !== id) {
+        this.contactError.set("studentDetail.contact.contextChanged");
+        return;
+      }
+      this.contact.set(result);
+      this.editPhone = result.phone ?? "";
+      this.editBirthDate = result.birthDate ?? "";
+    } catch { this.contactError.set("studentDetail.contact.loadFailed"); }
+    finally { this.contactBusy.set(false); }
+  }
+  closeContact(): void {
+    if (!this.contactBusy()) { this.contactEditor.set(false); this.contact.set(null); }
+  }
+  async saveContact(): Promise<void> {
+    const source = this.contact();
+    if (!source || !this.canEditContact() || this.contactBusy()) return;
+    if (this.contactContext !== this.contactKey()) {
+      this.contactError.set("studentDetail.contact.contextChanged"); return;
+    }
+    if (this.editPhone.trim().length > 40) { this.contactError.set("studentDetail.contact.invalid"); return; }
+    this.contactBusy.set(true);
+    this.contactError.set("");
+    try {
+      const saved = await firstValueFrom(this.profilesApi.updateContact(source.enrollmentId,
+        this.editPhone.trim() || null, this.editBirthDate || null));
+      if (saved.enrollmentId !== source.enrollmentId || saved.learnerProfileId !== source.learnerProfileId) {
+        this.contactError.set("studentDetail.contact.saveFailed"); return;
+      }
+      this.contactEditor.set(false);
+      this.contact.set(null);
+      if (this.contactContext === this.contactKey()) {
+        this.contactSaved.set(true);
+        await this.load(false, "");
+      }
+    } catch (error: unknown) {
+      const code = apiErrorCode(error);
+      this.contactError.set(code ? `backendErrors.${code}` : "studentDetail.contact.saveFailed");
+    } finally { this.contactBusy.set(false); }
+  }
   readonly observationSignatures = signal<SignatureEnvelope[]>([]);
   readonly confirmedAttendance = signal<LearnerAttendanceHours | null>(null);
   hoursFromMinutes(minutes: number): number {
@@ -113,6 +184,16 @@ export class StudentDetailComponent {
   }
 
   constructor() {
+    effect(() => {
+      const key = this.contactKey();
+      untracked(() => {
+        if (this.contactContext && this.contactContext !== key) {
+          this.contactEditor.set(false);
+          this.contact.set(null);
+          this.contactSaved.set(false);
+        }
+      });
+    });
     void this.realtime.start().catch(() => undefined);
     effect(() => {
       const ready = this.workspace.remoteWorkspaceLoaded();

@@ -3,6 +3,7 @@ import { FormsModule } from "@angular/forms";
 import { PedagoraAccessApiService } from "../../core/access/pedagora-access-api.service";
 import { TrainingCatalogApiService } from "../../core/training/training-catalog-api.service";
 import { RouterLink } from "@angular/router";
+import { SessionService } from "../../core/session/session.service";
 import { CohortApiStoreService } from "../../core/api-data/cohort-api-store.service";
 import { AccessPolicyService } from "../../core/access/access-policy.service";
 import { ReferentialApiStoreService } from "../../core/api-data/referential-api-store.service";
@@ -27,11 +28,14 @@ type PromotionStatusFilter = "all" | WorkspaceCohort["status"];
 })
 export class PromotionsComponent {
   readonly workspace = inject(WorkspaceContextService);
+  private readonly session = inject(SessionService);
   private readonly cohortsApi = inject(TrainingCatalogApiService);
   private readonly accessApi = inject(PedagoraAccessApiService);
   readonly copying = signal(false);
   readonly copySource = signal<ContextualPromotionSummary | null>(null);
   readonly copyError = signal("");
+  readonly copyNotice = signal("");
+  readonly copiedPromotionKey = signal("");
   readonly copyManagers = signal<{ id: string; name: string }[]>([]);
   copySiteId = "";
   copyName = "";
@@ -43,13 +47,27 @@ export class PromotionsComponent {
   readonly copyDestinations = computed(() => {
     const source = this.copySource();
     if (!source) return [];
-    return this.workspace.sites().filter(site => site.id !== source.siteId &&
+    return this.workspace.sites().filter(site => site.organizationId === source.organizationId &&
       !!this.workspace.offeringForSiteProgram(site.id, source.programId));
   });
   readonly access = inject(AccessPolicyService);
   private readonly translate = inject(TranslateService);
   readonly store = inject(CohortApiStoreService);
   readonly referentials = inject(ReferentialApiStoreService);
+  readonly editSource = signal<ContextualPromotionSummary | null>(null);
+  readonly savingEdit = signal(false);
+  readonly editError = signal("");
+  readonly editedPromotionName = signal("");
+  editName = "";
+  editStart = "";
+  editEnd = "";
+  editCapacity = 1;
+  private editContext = "";
+  private contextKey(): string {
+    const s = this.workspace.selection();
+    return JSON.stringify([this.session.session()?.userId, s.organizationId, s.siteId, s.programId, s.cohortId]);
+  }
+  private copyContext = "";
   readonly drawerOpen = signal(false);
   readonly createdPromotionName = signal("");
   readonly creatingPromotion = signal(false);
@@ -77,6 +95,7 @@ export class PromotionsComponent {
     active: this.siteProgramPromotions().filter((item) => item.status === "active").length,
     planned: this.siteProgramPromotions().filter((item) => item.status === "planned").length,
     completed: this.siteProgramPromotions().filter((item) => item.status === "completed").length,
+    draft: this.siteProgramPromotions().filter((item) => item.status === "draft").length,
   }));
 
   readonly activeStudents = computed(() =>
@@ -94,10 +113,13 @@ export class PromotionsComponent {
   });
 
   async openCopy(item: ContextualPromotionSummary): Promise<void> {
-    if (!this.access.can("promotions.create")) return;
+    if (!this.access.can("promotions.manage") || this.copying() || this.savingEdit()) return;
+    this.copyNotice.set("");
+    this.copiedPromotionKey.set("");
+    this.copyContext = this.contextKey();
     this.copySource.set(item);
     this.copyError.set("");
-    this.copySiteId = "";
+    this.copySiteId = item.siteId;
     this.copyName = item.name;
     // A different code must always be supplied explicitly for the destination.
     this.copyCode = "";
@@ -108,7 +130,7 @@ export class PromotionsComponent {
     this.copyManagers.set([]);
     try {
       const members = await this.accessApi.membersWithRole("pedagogical_manager");
-      if (this.copySource()?.id !== item.id) return;
+      if (this.copySource()?.id !== item.id || this.copyContext !== this.contextKey()) return;
       this.copyManagers.set((members ?? [])
         .filter(m => m.status === "Active" && !m.isInvitation)
         .map(m => ({ id: m.id, name: `${m.firstName ?? ""} ${m.lastName ?? ""}`.trim() || m.email }))
@@ -126,7 +148,11 @@ export class PromotionsComponent {
 
   async submitCopy(): Promise<void> {
     const source = this.copySource();
-    if (!source || this.copying() || !this.access.can("promotions.create")) return;
+    if (!source || this.copying() || !this.access.can("promotions.manage")) return;
+    if (this.copyContext !== this.contextKey() || !this.copyDestinations().some(site => site.id === this.copySiteId)) {
+      this.copyError.set(this.translate.instant("promotions.edit.contextChanged"));
+      return;
+    }
     const offering = this.workspace.offeringForSiteProgram(this.copySiteId, source.programId);
     const version = this.referentials.items().find(r =>
       r.id === source.referentialVersionId || r.apiId === source.referentialVersionId);
@@ -136,10 +162,11 @@ export class PromotionsComponent {
     if (!offering?.apiId || !version?.apiId || version.status !== "active" ||
         !manager || !name || name.length > 80 || !/^[A-Za-z0-9][A-Za-z0-9_-]{1,39}$/.test(code) ||
         !this.copyStart || !this.copyEnd || this.copyEnd < this.copyStart ||
-        !Number.isInteger(this.copyCapacity) || this.copyCapacity < 1) {
+        !Number.isInteger(this.copyCapacity) || this.copyCapacity < 1 || this.copyCapacity > 500) {
       this.copyError.set(this.translate.instant("promotions.copy.invalid"));
       return;
     }
+    const organizationApiId = this.workspace.organization()?.apiId;
     this.copying.set(true);
     this.copyError.set("");
     try {
@@ -158,13 +185,17 @@ export class PromotionsComponent {
         initialStatus: "draft",
       });
       // Only a committed server resource counts as success.
-      if (!created?.id || created.siteId !== destination?.apiId ||
+      if (!created?.id || created.organizationId !== organizationApiId || created.siteId !== destination?.apiId ||
           created.programOfferingId !== offering.apiId) {
         this.copyError.set(this.translate.instant("promotions.copy.unexpectedResponse"));
         return;
       }
       this.copySource.set(null);
+      if (this.copyContext !== this.contextKey()) return;
       this.createdPromotionName.set(created.name);
+      if (created.siteId === this.workspace.site()?.apiId) {
+        this.copiedPromotionKey.set(this.workspace.applySavedCohort(created) ?? "");
+      }
       // Keep the current source context unchanged. Reload the global workspace so
       // the new destination cohort appears when that site is selected.
       // The POST is committed. Do not report a failed copy (or encourage another POST)
@@ -172,10 +203,10 @@ export class PromotionsComponent {
       try {
         await this.workspace.reload();
         if (this.workspace.remoteWorkspaceError() || !(await this.store.reload())) {
-          this.copyError.set(this.translate.instant("promotions.api.refreshFailed"));
+          this.copyNotice.set(this.translate.instant("promotions.api.refreshFailed"));
         }
       } catch {
-        this.copyError.set(this.translate.instant("promotions.api.refreshFailed"));
+        this.copyNotice.set(this.translate.instant("promotions.api.refreshFailed"));
       }
     } catch {
       this.copyError.set(this.translate.instant("promotions.copy.failed"));
@@ -184,7 +215,65 @@ export class PromotionsComponent {
     }
   }
 
+  openCopiedPromotion(): void {
+    if (this.copyContext !== this.contextKey()) return;
+    const cohort = this.workspace.cohorts().find(item => item.id === this.copiedPromotionKey());
+    if (!cohort) return;
+    this.setStatusFilter("draft");
+    this.workspace.selectCohort(cohort.id);
+    this.copiedPromotionKey.set("");
+  }
+
+  canEdit(item: ContextualPromotionSummary): boolean {
+    return this.access.can("promotions.manage") && item.status !== "completed" && item.status !== "cancelled";
+  }
+
+  openEdit(item: ContextualPromotionSummary): void {
+    if (!this.canEdit(item) || this.savingEdit() || this.copying()) return;
+    this.editContext = this.contextKey();
+    this.editName = item.name;
+    this.editStart = item.start;
+    this.editEnd = item.end;
+    this.editCapacity = item.capacity;
+    this.editError.set("");
+    this.editedPromotionName.set("");
+    this.editSource.set(item);
+  }
+
+  closeEdit(): void {
+    if (!this.savingEdit()) this.editSource.set(null);
+  }
+
+  async submitEdit(): Promise<void> {
+    const source = this.editSource();
+    if (!source || this.savingEdit() || !this.canEdit(source)) return;
+    if (this.editContext !== this.contextKey()) {
+      this.editError.set(this.translate.instant("promotions.edit.contextChanged"));
+      return;
+    }
+    if (!this.editName.trim() || this.editName.trim().length > 200 || !this.editStart || !this.editEnd ||
+        this.editEnd < this.editStart || !Number.isInteger(this.editCapacity) || this.editCapacity < 1 || this.editCapacity > 500) {
+      this.editError.set(this.translate.instant("promotions.edit.invalid"));
+      return;
+    }
+    this.savingEdit.set(true);
+    this.editError.set("");
+    try {
+      const saved = await this.store.update(source.id, {
+        name: this.editName.trim(), startDate: this.editStart, endDate: this.editEnd,
+        capacity: this.editCapacity, status: source.status,
+      });
+      if (!saved) {
+        this.editError.set(this.translate.instant("promotions.edit.failed"));
+        return;
+      }
+      this.editSource.set(null);
+      if (this.editContext === this.contextKey()) this.editedPromotionName.set(saved.name);
+    } finally { this.savingEdit.set(false); }
+  }
+
   openCreateDrawer(): void {
+    if (!this.access.can("promotions.manage")) return;
     void this.referentials.reload();
     this.drawerOpen.set(true);
   }
@@ -212,7 +301,7 @@ export class PromotionsComponent {
   }
 
   async createPromotion(payload: CreatePromotionPayload): Promise<void> {
-    if (this.creatingPromotion()) return;
+    if (this.creatingPromotion() || !this.access.can("promotions.manage")) return;
     this.creatingPromotion.set(true);
     try {
       const created = await this.store.create({

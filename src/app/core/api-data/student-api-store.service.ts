@@ -51,6 +51,7 @@ export class StudentApiStoreService {
     effect(() => {
       const event = this.realtime.lastEvent();
       if (!event || !( /^(pedagora\.training\.enrollment\.)/.test(event.typeKey)
+        || event.typeKey === "pedagora.learning.person.contact-updated.v1"
         || event.typeKey === "pedagora.access.invitation.accepted.v1"
         || event.typeKey.startsWith("pedagora.access.member.") )) return;
       untracked(() => void this.reload());

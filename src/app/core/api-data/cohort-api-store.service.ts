@@ -1,11 +1,12 @@
 import { Injectable, computed, effect, inject, signal, untracked } from "@angular/core";
 import { firstValueFrom } from "rxjs";
+import { apiErrorCode } from "../errors/api-error-code";
 import type { ContextualPromotionSummary } from "../models/contextual-promotions.models";
 import { ApplicationNotificationService } from "../notifications/application-notification.service";
 import { RealtimeService } from "../realtime/realtime.service";
 import { ReportingApiService } from "../reporting/reporting-api.service";
 import type { CohortDashboard, CohortLearnerDashboard } from "../reporting/reporting.models";
-import { TrainingCatalogApiService, type CohortResponse } from "../training/training-catalog-api.service";
+import { TrainingCatalogApiService, type CohortResponse, type UpdateCohortRequest } from "../training/training-catalog-api.service";
 import { WorkspaceContextService } from "../workspace/workspace-context.service";
 import { ReferentialApiStoreService } from "./referential-api-store.service";
 
@@ -220,6 +221,40 @@ export class CohortApiStoreService {
       this.notifications.error("promotions.api.createFailed", "/promotions");
       return null;
     }
+  }
+
+  async update(id: string, payload: UpdateCohortRequest): Promise<CohortResponse | null> {
+    const row = this.rowsSignal().find(item => (item.key || item.id) === id || item.id === id);
+    if (!row?.id) return null;
+    const sameContext = () => this.currentFilters().organizationId === row.organizationId
+      && this.currentFilters().siteId === row.siteId
+      && this.workspace.program()?.apiId === programId;
+    const programId = this.workspace.program()?.apiId;
+    const generation = this.generation;
+    let saved: CohortResponse;
+    try {
+      const response = await this.api.updateCohort(row.id, payload);
+      if (response?.id !== row.id || response.organizationId !== row.organizationId ||
+          response.siteId !== row.siteId || response.programOfferingId !== row.programOfferingId) {
+        this.notifications.error("promotions.api.invalidResponse", "/promotions");
+        return null;
+      }
+      saved = this.normalize(response);
+    } catch (error: unknown) {
+      const code = apiErrorCode(error);
+      this.notifications.error(code ? `backendErrors.${code}` : "promotions.edit.failed", "/promotions");
+      return null;
+    }
+    if (generation === this.generation && sameContext()) {
+      const applied = this.workspace.applySavedCohort(saved);
+      if (applied) this.upsert(saved);
+      const workspaceReloaded = await this.reloadWorkspaceSafely();
+      const refreshed = sameContext() && await this.reload();
+      if (sameContext() && applied && this.workspace.applySavedCohort(saved)
+          && (!refreshed || !this.rowsSignal().some(item => item.id === saved.id))) this.upsert(saved);
+      if (!workspaceReloaded || !refreshed) this.notifications.error("promotions.api.refreshFailed", "/promotions");
+    }
+    return saved;
   }
 
   async delete(id: string): Promise<boolean> {

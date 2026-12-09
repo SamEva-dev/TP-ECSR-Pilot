@@ -590,7 +590,8 @@
         "email": "Saisissez une adresse email valide."
       },
       "created": "Le stagiaire a été créé.",
-      "invitationRegistered": "Invitation enregistrée pour {name}. L’e-mail sera envoyé automatiquement. Le dossier apparaîtra après acceptation."
+      "refreshDirectory": "Actualiser la liste",
+      "invitationRegistered": "Invitation enregistrée pour {name}. Le dossier apparaît lorsque l’acceptation et le traitement serveur sont terminés."
     },
     "api": {
       "createFailed": "L'inscription n'a pas été enregistrée. Vérifiez les informations et réessayez.",
@@ -722,6 +723,38 @@
     }
   },
   "promotions": {
+    "copy": {
+      "action": "Dupliquer",
+      "title": "Dupliquer la promotion",
+      "cancel": "Annuler",
+      "confirm": "Créer la copie",
+      "hint": "Crée une promotion indépendante sur le même établissement ou un autre établissement autorisé.",
+      "destination": "Établissement de destination",
+      "choose": "Sélectionner",
+      "noOffering": "Aucun établissement autorisé ne propose cette formation.",
+      "name": "Nom de la promotion",
+      "code": "Code unique de la copie",
+      "start": "Date de début",
+      "end": "Date de fin",
+      "capacity": "Capacité",
+      "manager": "Responsable pédagogique",
+      "draftOnly": "La copie est un brouillon sans stagiaires, séances ni historiques pédagogiques.",
+      "invalid": "Vérifiez les champs, le référentiel actif et le responsable pédagogique.",
+      "failed": "Duplication refusée ou non confirmée. Actualisez avant de réessayer.",
+      "unexpectedResponse": "Réponse de création incohérente. Actualisez avant de réessayer.",
+      "managersUnavailable": "Impossible de charger les responsables pédagogiques.",
+      "openCreated": "Voir la promotion dupliquée"
+    },
+    "edit": {
+      "action": "Modifier",
+      "title": "Modifier la promotion",
+      "save": "Enregistrer",
+      "saved": "Promotion {name} modifiée.",
+      "failed": "Modification refusée ou non confirmée. Vérifiez le message et actualisez avant de réessayer.",
+      "invalid": "Vérifiez le nom, les dates et la capacité (1 à 500).",
+      "contextChanged": "Le contexte a changé. Fermez puis rouvrez le formulaire.",
+      "draftFilter": "Brouillons"
+    },
     "title": "Promotions",
     "subtitle": "Centre de formation TP ECSR Pilot Grand Ouest — Nantes",
     "create": "Créer une promotion",
@@ -2296,6 +2329,19 @@
     }
   },
   "studentDetail": {
+    "contact": {
+      "action": "Modifier les coordonnées",
+      "title": "Coordonnées du stagiaire",
+      "phone": "Téléphone",
+      "birthDate": "Date de naissance",
+      "identityHint": "Le nom et l’e-mail de connexion ne sont pas modifiés ici.",
+      "working": "Traitement en cours…",
+      "saved": "Coordonnées enregistrées.",
+      "contextChanged": "Le contexte a changé. Fermez puis rouvrez le formulaire.",
+      "loadFailed": "Impossible de charger les coordonnées.",
+      "saveFailed": "Enregistrement non confirmé. Actualisez avant de réessayer.",
+      "invalid": "Vérifiez le numéro de téléphone."
+    },
     "backStudents": "Retour aux stagiaires",
     "backHome": "Retour à l’accueil",
     "profile": {
@@ -4361,6 +4407,11 @@
     }
   },
   "backendErrors": {
+    "COHORT_CAPACITY_BELOW_ENROLLMENT_COUNT": "La capacité ne peut pas être inférieure au nombre de places déjà occupées.",
+    "LEARNER_CONTACT_SHARED_PROFILE": "Ce profil est partagé entre plusieurs organisations. La modification des coordonnées est indisponible ici.",
+    "LEARNER_CONTACT_BIRTH_DATE_INVALID": "La date de naissance ne peut pas être future.",
+    "LEARNER_CONTACT_PHONE_INVALID": "Le téléphone doit contenir au maximum 40 caractères.",
+
     "ACCESS_LIFECYCLE_REVIEW": "Cette modification nécessite une vérification des rôles et de l’état du membre.",
     "ACCESS_LIFECYCLE_PENDING": "Transition en attente. L’accès reste bloqué. Relancez la même opération après vérification. Pour un retrait en attente, utilisez de nouveau Retirer.",
     "ACCESS_LIFECYCLE_DEPENDENCIES": "Des affectations ou invitations doivent être traitées avant cette opération.",

@@ -85,7 +85,7 @@ export class StudentsComponent {
       // Confirmation is deliberately about the invitation, NOT a persisted enrollment.
       this.createdStudentName.set(`${receipt.firstName} ${receipt.lastName}`.trim());
       this.drawerOpen.set(false);
-      setTimeout(() => this.createdStudentName.set(""), 3500);
+      // Keep the accepted-for-processing message visible; HTTP 202 is not an enrollment.
     } finally {
       this.creatingStudent.set(false);
     }

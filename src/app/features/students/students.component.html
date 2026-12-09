@@ -29,6 +29,7 @@
       <span>{{
         "students.drawer.invitationRegistered" | t: { name: createdStudentName() }
       }}</span>
+      <button type="button" (click)="store.reload()" [disabled]="store.loading()" class="ml-auto rounded-lg border bg-white px-3 py-1 text-sm"><i class="ph ph-arrows-clockwise"></i> {{ "students.drawer.refreshDirectory" | t }}</button>
     </div>
   }
 

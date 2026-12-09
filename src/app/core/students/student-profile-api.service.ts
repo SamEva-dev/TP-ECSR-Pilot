@@ -179,6 +179,12 @@ export class StudentProfileApiService {
       `${this.base}/api/v1/learners/enrollments/${encodeURIComponent(id)}`,
     );
   }
+  updateContact(enrollmentId: string, phone: string | null, birthDate: string | null) {
+    return this.http.put<LearnerProfileApi>(
+      `${this.base}/api/v1/learners/enrollments/${encodeURIComponent(enrollmentId)}/contact`,
+      { phone, birthDate },
+    );
+  }
   topics(id: string) {
     return this.http.get<TopicProgressApi[]>(
       `${this.base}/api/v1/learning/enrollments/${encodeURIComponent(id)}/topics`,
