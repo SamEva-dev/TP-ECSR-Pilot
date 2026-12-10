@@ -120,6 +120,10 @@ export class AppShellComponent {
   }
 
   roleLabelKey(): string {
+    // Use the effective workspace roles for display; UserRole is a legacy UI subset.
+    if (this.access.isReadOnly()) {
+      return "access.roles.read_only";
+    }
     if (this.access.hasAnyRole("pedagogical_manager")) {
       return "common.roles.pedagogical_manager";
     }
