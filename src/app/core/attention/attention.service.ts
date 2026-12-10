@@ -2,7 +2,7 @@ import { Injectable, computed, inject, signal } from "@angular/core";
 import { AccessPolicyService } from "../access/access-policy.service";
 import { ATTENTION_MOCK_ITEMS } from "../api-data/runtime-data.store";
 import { WorkspaceContextService } from "../workspace/workspace-context.service";
-import { ApplicationNotificationService } from "../notifications/application-notification.service";
+import { ApplicationNotificationService, NOTIFICATION_FILTERS, type NotificationFilter } from "../notifications/application-notification.service";
 
 const STORAGE_KEY = "tp-ecsr-pilot.attention-read";
 
@@ -16,6 +16,7 @@ export class AttentionService {
   private readonly readIds = signal<Set<string>>(this.restore());
 
   readonly items = computed(() => {
+    if (!this.applicationNotifications.scope()) return [];
     const roles = this.access.effectiveRoles();
     const programId = this.workspace.selection().programId;
     const cohortId = this.workspace.selection().cohortId;
@@ -32,6 +33,7 @@ export class AttentionService {
       return this.access.can(item.permission);
     }).map((item) => ({
       ...item,
+      category: "other" as const,
       read: this.readIds().has(this.contextualId(item.id)),
     }));
 
@@ -44,7 +46,16 @@ export class AttentionService {
     () => this.items().filter((item) => !item.read).length,
   );
 
+  readonly unreadByCategory = computed(() => {
+    const counts = Object.fromEntries(NOTIFICATION_FILTERS.map(key => [key, 0])) as Record<NotificationFilter, number>;
+    for (const item of this.items()) {
+      if (!item.read) { counts.all++; counts[item.category]++; }
+    }
+    return counts;
+  });
+
   markRead(id: string): void {
+    if (!this.items().some(item => item.id === id)) return;
     const contextualId = this.contextualId(id);
     if (this.readIds().has(contextualId)) return;
     const next = new Set<string>(this.readIds());
@@ -61,23 +72,24 @@ export class AttentionService {
   }
 
   private contextualId(id: string): string {
-    const selection = this.workspace.selection();
-    return `${id}:${selection.organizationId}:${selection.siteId}:${selection.programId}:${selection.cohortId}`;
+    const scope = this.applicationNotifications.scope();
+    // Runtime IDs are unique per app instance. Read state follows the identity
+    // and organization rather than the selected promotion.
+    return JSON.stringify([scope, id]);
   }
 
   private persist(ids: Set<string>): void {
     if (typeof localStorage === "undefined") return;
-    localStorage.setItem(STORAGE_KEY, JSON.stringify([...ids]));
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify([...ids].slice(-1000))); } catch { /* Read state remains available in memory. */ }
   }
 
   private restore(): Set<string> {
     if (typeof localStorage === "undefined") return new Set<string>();
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return new Set<string>();
     try {
-      return new Set(JSON.parse(raw) as string[]);
+      const raw = localStorage.getItem(STORAGE_KEY);
+      const values: unknown = raw ? JSON.parse(raw) : [];
+      return new Set(Array.isArray(values) ? values.filter((id): id is string => typeof id === "string").slice(-1000) : []);
     } catch {
-      localStorage.removeItem(STORAGE_KEY);
       return new Set<string>();
     }
   }

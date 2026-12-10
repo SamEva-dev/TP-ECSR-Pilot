@@ -60,8 +60,11 @@
           }}</span>
           <select
             [(ngModel)]="trainer"
+            [disabled]="!trainers.length"
+            [attr.aria-describedby]="!trainers.length ? 'session-no-trainer' : null"
             class="h-[40px] w-full appearance-none rounded-[11px] border border-[#dce3eb] bg-white pl-3 pr-9 text-[13px] text-[#475569] outline-none shadow-sm focus:border-[#9ab8d7] focus:ring-2 focus:ring-blue-100"
           >
+            @if (!trainers.length) { <option value="">{{ "qaFix.sessionNoEligibleTrainer" | t }}</option> }
             @for (item of trainers; track item.id) {
               <option [value]="item.id">{{ item.name }}</option>
             }
@@ -176,8 +179,11 @@
         </label>
       </div>
 
+      @if (!trainers.length) {
+        <p id="session-no-trainer" class="mt-3 text-xs font-medium text-[#b66d08]">{{ "qaFix.sessionNoEligibleTrainer" | t }}</p>
+      }
       @if (validationError(); as validation) {
-        <p role="alert" class="mt-3 rounded-lg bg-red-50 p-3 text-xs font-medium text-red-700">{{ (validation === "trainer" ? "qaFix.sessionTrainer" : validation === "time" ? "qaFix.sessionTime" : "qaFix.sessionRequired") | t }}</p>
+        <p role="alert" class="mt-3 rounded-lg bg-red-50 p-3 text-xs font-medium text-red-700">{{ (validation === "trainerUnavailable" ? "qaFix.sessionNoEligibleTrainer" : validation === "trainer" ? "qaFix.sessionTrainer" : validation === "time" ? "qaFix.sessionTime" : "qaFix.sessionRequired") | t }}</p>
       }
       <div class="mt-4 flex flex-wrap gap-2">
         <button

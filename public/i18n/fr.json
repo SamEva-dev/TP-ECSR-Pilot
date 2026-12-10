@@ -5111,11 +5111,23 @@
     "readOnly": "Accès en lecture seule"
   },
   "attention": {
-    "title": "À traiter",
-    "subtitle": "Éléments qui nécessitent votre attention",
-    "empty": "Aucun élément à traiter.",
+    "title": "Notifications",
+    "subtitle": "Suivez vos alertes et événements",
+    "empty": "Aucune notification.",
     "markAllRead": "Tout marquer comme lu",
-    "open": "Ouvrir"
+    "open": "Ouvrir les notifications",
+    "filters": "Types de notifications",
+    "emptyCategory": "Aucune notification dans cette catégorie.",
+    "emailFeedUnavailable": "Le suivi des e-mails envoyés et reçus n’est pas encore connecté au centre de notifications.",
+    "invitationRegistered": "Invitation enregistrée. La livraison du courriel n’est pas confirmée.",
+    "categories": {
+      "all": "Toutes",
+      "error": "Erreurs",
+      "emailSent": "E-mails envoyés",
+      "emailReceived": "E-mails reçus",
+      "invitation": "Invitations",
+      "other": "Autres"
+    }
   },
   "globalSearch": {
     "ariaLabel": "Rechercher dans Pedagora Pilot",
@@ -5466,6 +5478,7 @@
     "history": "Historique des évaluations"
   },
   "qaFix": {
+    "sessionNoEligibleTrainer": "Aucun formateur éligible dans ce contexte. Affectez un formateur autorisé avant de créer la séance.",
     "inviteRequired": "Renseignez le prénom, le nom et l’adresse email avant d’envoyer l’invitation.",
     "inviteEmail": "Saisissez une adresse email valide.",
     "assignmentAfterAcceptance": "Après acceptation de l’invitation et activation du compte, vous pourrez définir les affectations depuis « Gestion des accès ».",

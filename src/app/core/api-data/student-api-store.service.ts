@@ -119,6 +119,7 @@ export class StudentApiStoreService {
       return null;
     }
 
+    const notificationScope = this.notifications.scope();
     try {
       // Learners.Create is the permission for this action; Access.Manage is not required.
       const receipt = await firstValueFrom(this.profiles.inviteToCohort(cohort.apiId, {
@@ -137,6 +138,8 @@ export class StudentApiStoreService {
         this.notifications.error("students.api.invitationReceiptInvalid", "/stagiaires");
         return null;
       }
+
+      this.notifications.record("invitation", "attention.invitationRegistered", "/stagiaires", notificationScope);
 
       // In normal mode, the directory remains unchanged until the invitation is accepted.
       // In development bypass mode, reloading may already return the real learner profile.

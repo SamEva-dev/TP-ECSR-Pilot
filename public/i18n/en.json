@@ -5111,11 +5111,23 @@
     "readOnly": "Read-only access"
   },
   "attention": {
-    "title": "Needs attention",
-    "subtitle": "Items that require your attention",
-    "empty": "Nothing requires attention.",
+    "title": "Notifications",
+    "subtitle": "Track your alerts and events",
+    "empty": "No notifications.",
     "markAllRead": "Mark all as read",
-    "open": "Open"
+    "open": "Open notifications",
+    "filters": "Notification types",
+    "emptyCategory": "No notifications in this category.",
+    "emailFeedUnavailable": "Sent and received email tracking is not yet connected to the notification center.",
+    "invitationRegistered": "Invitation registered. Email delivery is not confirmed.",
+    "categories": {
+      "all": "All",
+      "error": "Errors",
+      "emailSent": "Emails sent",
+      "emailReceived": "Emails received",
+      "invitation": "Invitations",
+      "other": "Other"
+    }
   },
   "globalSearch": {
     "ariaLabel": "Search Pedagora Pilot",
@@ -5466,6 +5478,7 @@
     "history": "Evaluation history"
   },
   "qaFix": {
+    "sessionNoEligibleTrainer": "No eligible trainer in this context. Assign an authorized trainer before creating the session.",
     "inviteRequired": "Enter a first name, last name and email address before sending the invitation.",
     "inviteEmail": "Enter a valid email address.",
     "assignmentAfterAcceptance": "Once the invitation is accepted and the account is active, you can define assignments in Access Management.",

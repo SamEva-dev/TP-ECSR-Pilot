@@ -194,12 +194,14 @@
           <app-context-switcher />
         }
 
-        <div class="relative">
+        <div class="relative" data-notification-center>
           <button
             type="button"
             (click)="toggleNotifications()"
             class="relative grid size-[40px] shrink-0 place-items-center rounded-full border border-[#dfe5ec] bg-white text-[#526176] transition hover:bg-[#f5f8fc]"
             [attr.aria-label]="'attention.open' | t"
+            [attr.aria-expanded]="notificationsOpen()"
+            [attr.aria-controls]="notificationsOpen() ? 'notification-center-panel' : null"
           >
             <i class="ph ph-bell text-[19px]"></i>
             @if (attention.unreadCount() > 0) {
@@ -213,7 +215,8 @@
 
           @if (notificationsOpen()) {
             <div
-              class="absolute right-0 top-[48px] z-50 w-[min(360px,calc(100vw-24px))] overflow-hidden rounded-[17px] border border-[#dfe5ec] bg-white shadow-[0_18px_45px_rgba(20,36,58,0.16)]"
+              id="notification-center-panel"
+              class="fixed right-3 top-[65px] z-50 w-[min(440px,calc(100vw-24px))] sm:absolute sm:right-0 sm:top-[48px] overflow-hidden rounded-[17px] border border-[#dfe5ec] bg-white shadow-[0_18px_45px_rgba(20,36,58,0.16)]"
             >
               <div
                 class="flex items-center justify-between border-b border-[#edf1f5] px-4 py-3"
@@ -237,9 +240,30 @@
                 }
               </div>
 
-              @if (attention.items().length) {
+              <div role="tablist" [attr.aria-label]="'attention.filters' | t"
+                class="flex flex-wrap gap-1 border-b border-[#edf1f5] px-3 py-2">
+                @for (filter of notificationFilters; track filter) {
+                  <button type="button" role="tab"
+                    [attr.id]="'notification-tab-' + filter"
+                    [attr.data-notification-tab]="filter"
+                    [attr.aria-selected]="notificationFilter() === filter"
+                    [attr.aria-controls]="'notification-items'"
+                    [attr.tabindex]="notificationFilter() === filter ? 0 : -1"
+                    (click)="selectNotificationFilter(filter)"
+                    (keydown)="onNotificationTabKey($event, filter)"
+                    class="inline-flex items-center gap-1 rounded-lg px-2.5 py-2 text-[11px] font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#245c97]"
+                    [class]="notificationFilter() === filter ? 'bg-[#eaf3fc] text-[#245c97]' : 'text-[#526176] hover:bg-[#f5f8fc]'">
+                    {{ ('attention.categories.' + filter) | t }}
+                    @if (attention.unreadByCategory()[filter] > 0) {
+                      <span class="rounded-full bg-[#e2e8f0] px-1.5 text-[10px] text-[#334155]">{{ attention.unreadByCategory()[filter] }}</span>
+                    }
+                  </button>
+                }
+              </div>
+              <div id="notification-items" role="tabpanel" [attr.aria-labelledby]="'notification-tab-' + notificationFilter()">
+              @if (filteredNotifications().length) {
                 <div class="max-h-[390px] overflow-y-auto p-1.5">
-                  @for (item of attention.items(); track item.id) {
+                  @for (item of filteredNotifications(); track item.id) {
                     <button
                       type="button"
                       (click)="openAttention(item.id, item.path)"
@@ -277,10 +301,11 @@
                 <div class="px-5 py-8 text-center">
                   <i class="ph ph-check-circle text-2xl text-[#45a36b]"></i>
                   <p class="mt-2 text-[12px] font-semibold text-[#526176]">
-                    {{ "attention.empty" | t }}
+                    {{ (notificationFilter() === "all" ? "attention.empty" : notificationFilter() === "emailSent" || notificationFilter() === "emailReceived" ? "attention.emailFeedUnavailable" : "attention.emptyCategory") | t }}
                   </p>
                 </div>
               }
+              </div>
             </div>
           }
         </div>

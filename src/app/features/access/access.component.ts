@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from "@angular/core";
+﻿import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { ActivatedRoute } from "@angular/router";
 import { firstValueFrom } from "rxjs";
@@ -615,9 +615,11 @@ export class AccessComponent {
       this.selectedId.set(this.accounts().find((account) => account.email.toLowerCase() === receipt.email.toLowerCase())?.id ?? "");
       return;
     }
+    const notificationScope = this.notifications.scope();
     this.invitationPending.set(true);
     try {
       const created = await firstValueFrom(this.api.invite({ firstName, lastName, email, role: this.inviteRole }));
+      if (created?.id) this.notifications.record("invitation", "attention.invitationRegistered", "/acces", notificationScope);
       this.inviteFirstName = ""; this.inviteLastName = ""; this.inviteEmail = ""; this.inviteRole = "trainer";
       await this.reload(false);
       const account = this.accounts().find((x) => x.id === created?.id)

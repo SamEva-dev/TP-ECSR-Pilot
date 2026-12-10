@@ -52,7 +52,7 @@ export class SessionsComponent {
   supports = "";
   comments = "";
   readonly completing = signal(false);
-  readonly validationError = signal<"" | "required" | "trainer" | "time">("");
+  readonly validationError = signal<"" | "required" | "trainer" | "trainerUnavailable" | "time">("");
 
   get trainers() { return this.store.trainers(); }
 
@@ -131,6 +131,7 @@ export class SessionsComponent {
   async createSession(openAttendance = false): Promise<void> {
     if (!this.active || !this.canManageSessions() || this.store.creating() ||
         (openAttendance && !this.canOpenAttendance())) return;
+    if (!this.trainers.length) { this.validationError.set("trainerUnavailable"); return; }
     if (!this.theme.trim() || !this.promotions.some((item) => item.id === this.promotionId) || !this.date || !this.start || !this.end) {
       this.validationError.set("required"); return;
     }

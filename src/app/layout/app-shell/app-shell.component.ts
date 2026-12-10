@@ -25,7 +25,7 @@ import { StatisticsModuleAvailabilityService } from "../../core/access/statistic
 import { GlobalSearchService } from "../../core/search/global-search.service";
 import { AuthGateService } from "../../core/session/auth-gate.service";
 import { SessionService } from "../../core/session/session.service";
-import { ApplicationNotificationService } from "../../core/notifications/application-notification.service";
+import { ApplicationNotificationService, NOTIFICATION_FILTERS, type NotificationFilter } from "../../core/notifications/application-notification.service";
 import { WorkspaceContextService } from "../../core/workspace/workspace-context.service";
 import { PublishedBrandingService } from "../../core/branding/published-branding.service";
 import { ProgramLogoComponent } from "../../shared/branding/program-logo.component";
@@ -68,6 +68,12 @@ export class AppShellComponent {
 
   readonly mobileOpen = signal(false);
   readonly notificationsOpen = signal(false);
+  readonly notificationFilters = NOTIFICATION_FILTERS;
+  readonly notificationFilter = signal<NotificationFilter>("all");
+  readonly filteredNotifications = computed(() => {
+    const filter = this.notificationFilter();
+    return this.attention.items().filter(item => filter === "all" || item.category === filter);
+  });
   readonly searchOpen = signal(false);
   readonly searchQuery = signal("");
 
@@ -109,13 +115,11 @@ export class AppShellComponent {
     effect(() => {
       void this.publishedBranding.load(this.workspace.organization()?.apiId ?? "");
     });
+    // Context changes close the panel; new notifications only update its badge.
     effect(() => {
-      const notificationId = this.attention.lastApplicationNotificationId();
-      if (!notificationId) return;
-      queueMicrotask(() => {
-        this.searchOpen.set(false);
-        this.notificationsOpen.set(true);
-      });
+      this.notifications.scope();
+      this.notificationsOpen.set(false);
+      this.notificationFilter.set("all");
     });
   }
 
@@ -154,7 +158,32 @@ export class AppShellComponent {
 
   toggleNotifications(): void {
     this.notificationsOpen.update((value) => !value);
+    if (this.notificationsOpen()) this.notificationFilter.set("all");
     this.searchOpen.set(false);
+  }
+
+  selectNotificationFilter(filter: NotificationFilter): void {
+    this.notificationFilter.set(filter);
+  }
+
+  onNotificationTabKey(event: KeyboardEvent, filter: NotificationFilter): void {
+    const index = this.notificationFilters.indexOf(filter);
+    const count = this.notificationFilters.length;
+    const next = event.key === "ArrowRight" ? (index + 1) % count
+      : event.key === "ArrowLeft" ? (index + count - 1) % count
+      : event.key === "Home" ? 0 : event.key === "End" ? count - 1 : -1;
+    if (next < 0) return;
+    event.preventDefault();
+    const target = this.notificationFilters[next];
+    this.selectNotificationFilter(target);
+    (event.currentTarget as HTMLElement).parentElement
+      ?.querySelector<HTMLElement>(`[data-notification-tab="${target}"]`)?.focus();
+  }
+
+  @HostListener("document:click", ["$event"])
+  closeNotificationsOutside(event: MouseEvent): void {
+    if (this.notificationsOpen() && event.target instanceof Element &&
+        !event.target.closest("[data-notification-center]")) this.notificationsOpen.set(false);
   }
 
   openAttention(id: string, path: string): void {
