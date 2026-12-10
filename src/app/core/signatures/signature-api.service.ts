@@ -166,6 +166,7 @@ export interface SignatureContent {
   viewedAtUtc: string | null;
   responseComment: string | null;
   canRespond: boolean;
+  isObsolete?: boolean;
 }
 
 // A link does not authorize access; the matching AuthGate user is checked by the API.

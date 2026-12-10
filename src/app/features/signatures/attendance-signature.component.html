@@ -9,12 +9,15 @@
       <p class="text-[12px] text-[#748094]">{{ 'signatures.observations.reference' | t }} : {{ record.envelope.id }}</p>
       <p class="break-all text-[11px] font-mono">{{ record.envelope.contentSha256 }}</p>
       <p class="text-[12px] font-semibold">{{ 'signatures.status.' + record.envelope.status | t }}</p>
+      @if (record.isObsolete) {
+        <p role="status" class="rounded-xl border border-amber-300 bg-amber-50 p-3 text-[13px] text-amber-900">{{ 'signatures.attendance.obsolete' | t }}</p>
+      }
       @if (attendance(); as item) {
         <h2 class="text-[18px] font-semibold">{{ item.Title || '' }}</h2>
         <dl class="grid gap-3 text-[13px] sm:grid-cols-2">
           <div><dt class="font-semibold">{{ 'signatures.attendance.sessionStart' | t }}</dt><dd>{{ item.StartsAtUtc || '' }}</dd></div>
           <div><dt class="font-semibold">{{ 'signatures.attendance.sessionEnd' | t }}</dt><dd>{{ item.EndsAtUtc || '' }}</dd></div>
-          <div><dt class="font-semibold">{{ 'signatures.attendance.status' | t }}</dt><dd>{{ item.Status || '' }}</dd></div>
+          <div><dt class="font-semibold">{{ 'signatures.attendance.status' | t }}</dt><dd>{{ attendanceStatusKey(item.Status) | t }}</dd></div>
           <div><dt class="font-semibold">{{ 'signatures.attendance.arrival' | t }}</dt><dd>{{ item.ArrivalAtUtc || '—' }}</dd></div>
           <div><dt class="font-semibold">{{ 'signatures.attendance.departure' | t }}</dt><dd>{{ item.DepartureAtUtc || '—' }}</dd></div>
           <div><dt class="font-semibold">{{ 'signatures.attendance.present' | t }}</dt><dd>{{ item.PresentMinutes ?? 0 }} min</dd></div>

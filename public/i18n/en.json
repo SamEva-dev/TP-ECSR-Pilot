@@ -5213,6 +5213,8 @@
       "back": "Back to attendance",
       "title": "Attendance acknowledgement",
       "sessionStart": "Session start (UTC)",
+      "unknownStatus": "Unknown status",
+      "obsolete": "Historical record: this revision no longer matches the current attendance sheet. The original response is preserved; this record can no longer be acknowledged.",
       "sessionEnd": "Session end (UTC)",
       "status": "Recorded attendance",
       "arrival": "Arrival (UTC)",

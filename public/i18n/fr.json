@@ -5213,6 +5213,8 @@
       "back": "Retour aux présences",
       "title": "Confirmation de présence — émargement",
       "sessionStart": "Début de la séance (UTC)",
+      "unknownStatus": "État inconnu",
+      "obsolete": "Relevé historique : cette version ne correspond plus à la feuille de présence actuelle. La réponse d’origine est conservée ; ce relevé ne peut plus être confirmé.",
       "sessionEnd": "Fin de la séance (UTC)",
       "status": "Présence enregistrée",
       "arrival": "Arrivée (UTC)",

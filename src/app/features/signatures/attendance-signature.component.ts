@@ -66,6 +66,20 @@ export class AttendanceSignatureComponent {
     } finally { this.loading.set(false); }
   }
 
+  attendanceStatusKey(status: string | undefined): string {
+    const normalized = status?.toLowerCase();
+    switch (normalized) {
+      case 'present':
+      case 'late':
+      case 'absent':
+      case 'excused':
+      case 'pending':
+        return `attendance.status.${normalized}`;
+      default:
+        return 'signatures.attendance.unknownStatus';
+    }
+  }
+
   updateComment(event: Event): void {
     this.comment.set((event.target as HTMLTextAreaElement).value.slice(0, 2000));
   }
