@@ -25,6 +25,13 @@ export const authGuard: CanActivateFn = async (_route, state) => {
   const tokens = inject(AuthTokenStore);
   const router = inject(Router);
 
+  // A default legacy context token is not an explicit workspace choice.
+  if (tokens.isWorkspaceSelectionPending()) {
+    return router.createUrlTree(["/choisir-espace"], {
+      queryParams: { returnUrl: safeReturnUrl(state.url, "/accueil") },
+    });
+  }
+
   const http = inject(HttpClient);
   const verify = async (): Promise<boolean> => {
     if (tokens.isOidc() || !session.hasValidToken()) return false;

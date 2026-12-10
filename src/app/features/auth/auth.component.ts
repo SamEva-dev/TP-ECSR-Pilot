@@ -248,6 +248,8 @@ export class AuthComponent {
   }
 
   private async completeLogin(accessToken: string): Promise<void> {
+    // Block business navigation while discovering or selecting the legacy workspace.
+    this.tokens.requireWorkspaceSelection();
     if (this.needsOrganizationSelection(accessToken)) {
       // AuthGateService.login() already stores the identity JWT. It is only
       // usable for AuthGate context discovery/selection, not Pedagora APIs.
@@ -278,6 +280,8 @@ export class AuthComponent {
     } catch {
       // The current token still defines the server-verified authorization context.
     }
+    // The existing single-context / discovery-failure behavior is preserved.
+    this.tokens.completeWorkspaceSelection();
     return destination;
   }
 

@@ -6,6 +6,7 @@ const ACCESS_TOKEN_KEY = "pedagora-pilot.auth.access-token";
 const REFRESH_TOKEN_KEY = "pedagora-pilot.auth.refresh-token";
 const MODE_KEY = "pedagora-pilot.auth.mode";
 const REMEMBER_KEY = "pedagora-pilot.auth.remember";
+const WORKSPACE_PENDING_KEY = "pedagora-pilot.auth.workspace-selection-pending";
 
 @Injectable({ providedIn: "root" })
 export class AuthTokenStore {
@@ -45,6 +46,20 @@ export class AuthTokenStore {
     this.accessTokenSignal.set(accessToken);
   }
 
+  // Tab-local navigation state, not an authorization grant. It survives F5
+  // and token refresh while the user is choosing an organization.
+  requireWorkspaceSelection(): void {
+    if (!this.isOidc()) sessionStorage.setItem(WORKSPACE_PENDING_KEY, "1");
+  }
+
+  isWorkspaceSelectionPending(): boolean {
+    return !this.isOidc() && !!this.accessToken() && sessionStorage.getItem(WORKSPACE_PENDING_KEY) === "1";
+  }
+
+  completeWorkspaceSelection(): void {
+    sessionStorage.removeItem(WORKSPACE_PENDING_KEY);
+  }
+
   getRefreshToken(): string | null {
     if (this.isOidc()) return null;
     const token = this.accessToken();
@@ -60,6 +75,7 @@ export class AuthTokenStore {
   }
 
   clear(): void {
+    this.completeWorkspaceSelection();
     // Never delete a different tab's newly established persistent credentials.
     const token = this.accessToken();
     if (token && localStorage.getItem(ACCESS_TOKEN_KEY) === token) {

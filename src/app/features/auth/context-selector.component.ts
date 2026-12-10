@@ -7,6 +7,7 @@ import { environment } from "../../environments/environment";
 import { AuthGateMembership, AuthGateService } from "../../core/session/auth-gate.service";
 import { authorizedPedagoraContexts } from "./authorized-contexts";
 import { SessionService } from "../../core/session/session.service";
+import { AuthTokenStore } from "../../core/session/auth-token.store";
 
 /** UI is deliberately application-owned; AuthGate only exposes opaque context IDs. */
 @Component({
@@ -48,6 +49,7 @@ export class ContextSelectorComponent {
   private readonly auth = inject(AuthGateService);
   private readonly http = inject(HttpClient);
   private readonly session = inject(SessionService);
+  private readonly tokens = inject(AuthTokenStore);
   readonly organizationNames = signal<Record<string, string>>({});
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
@@ -144,7 +146,9 @@ export class ContextSelectorComponent {
       if (authorized.name?.trim()) {
         this.organizationNames.update(names => ({ ...names, [space.organizationId]: authorized.name.trim() }));
       }
-      if (this.session.hasValidToken()) {
+      if (this.session.hasValidToken() && this.session.session()?.organizationId === space.organizationId) {
+        // Clear only after the selected tenant was verified by PedagoraPilot.
+        this.tokens.completeWorkspaceSelection();
         const returnUrl = safeReturnUrl(this.route.snapshot.queryParamMap.get("returnUrl"), "/accueil",
           ["/connexion", "/register", "/change-password", "/choisir-espace"]);
         await this.router.navigateByUrl(returnUrl, { replaceUrl: true });
