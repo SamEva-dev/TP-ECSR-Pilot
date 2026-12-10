@@ -9,16 +9,16 @@
           class="inline-flex rounded-full bg-[#e5f2ff] px-3 py-1 text-[10.5px] font-semibold text-[#2a64a2]"
           >{{ program()?.name }}</span
         >
-        <span
-          class="inline-flex rounded-full bg-[#fff0c9] px-3 py-1 text-[10.5px] font-semibold text-[#8b5e00]"
-          >{{ scheme().code }}</span
-        >
+        @if (scheme().id) {
+          <span class="inline-flex rounded-full bg-[#fff0c9] px-3 py-1 text-[10.5px] font-semibold text-[#8b5e00]">{{ scheme().code }}</span>
+        }
       </div>
       <p class="mt-0.5 text-[13px] text-[#6c788b]">
-        {{
-          "certification.multi.subtitle"
-            | t: { program: program()?.name ?? "", scheme: scheme().code }
-        }}
+        @if (scheme().id) {
+          {{ "certification.multi.subtitle" | t: { program: program()?.name ?? "", scheme: scheme().code } }}
+        } @else {
+          {{ "certification.multi.overviewSubtitle" | t }}
+        }
       </p>
     </div>
     @if (canManage()) {
@@ -41,7 +41,7 @@
     }
   </div>
 
-  @if (canManage() && workspace.cohort()?.apiId && !scheme().id) {
+  @if (canManage() && workspace.remoteWorkspaceLoaded() && workspace.cohort()?.apiId && !store.loading() && !store.loadError() && !scheme().id) {
     <aside role="status" class="mt-4 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
       {{ "certification.schemeSetup.blocked" | t }}
       <a routerLink="/referentiels" class="ml-2 font-semibold underline">{{ "certification.schemeSetup.openReferentials" | t }}</a>
@@ -52,6 +52,11 @@
     <article class="mt-5 rounded-[17px] border border-[#dfe5ec] bg-white p-5 shadow-sm">
       <h2 class="text-lg font-bold">{{ "certification.management.createTitle" | t }}</h2>
       <p class="mt-1 text-sm text-[#64748b]">{{ "certification.management.createHelp" | t }}</p>
+      @if (workspace.remoteWorkspaceLoaded() && !workspace.cohort()?.apiId) {
+        <p role="status" class="mt-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+          {{ "certification.schemeSetup.cohortRequired" | t }}
+        </p>
+      }
       <form class="mt-4 grid gap-3 md:grid-cols-2" (ngSubmit)="createExamSession()">
         <label class="text-sm font-semibold">{{ "certification.management.title" | t }}
           <input name="sessionTitle" [(ngModel)]="sessionTitle" required maxlength="200" class="mt-1 w-full rounded-lg border p-2" />
@@ -88,25 +93,23 @@
           ></i
         ></span>
         <div>
-          <p
-            class="text-[10px] font-semibold uppercase tracking-[.1em] text-[#718096]"
-          >
+          <p class="text-[10px] font-semibold uppercase tracking-[.1em] text-[#718096]">
             {{ "certification.multi.activeScheme" | t }}
           </p>
-          <p class="mt-1 text-[14px] font-bold text-[#172033]">
-            {{ scheme().nameKey | t }}
-          </p>
-          <p class="mt-1 text-[11px] text-[#718096]">
-            {{
-              "certification.multi.schemeHelp"
-                | t
-                  : {
-                      version: scheme().version,
-                      steps: scheme().steps.length,
-                      units: scheme().units.length,
-                    }
-            }}
-          </p>
+          @if (workspace.remoteWorkspaceError() || store.loadError()) {
+            <p role="alert" class="mt-1 text-sm text-red-700">{{ "certification.api.loadFailed" | t }}</p>
+          } @else if (!workspace.remoteWorkspaceLoaded() || store.loading()) {
+            <p role="status" class="mt-1 text-sm text-[#718096]">{{ "certification.schemeSetup.loading" | t }}</p>
+          } @else if (scheme().id) {
+            <p class="mt-1 text-[14px] font-bold text-[#172033]">{{ scheme().nameKey | t }}</p>
+            <p class="mt-1 text-[11px] text-[#718096]">
+              {{ "certification.multi.schemeHelp" | t: { version: scheme().version, steps: scheme().steps.length, units: scheme().units.length } }}
+            </p>
+          } @else if (!workspace.cohort()?.apiId) {
+            <p class="mt-1 text-sm text-[#718096]">{{ "certification.schemeSetup.noCohort" | t }}</p>
+          } @else {
+            <p class="mt-1 text-sm text-[#718096]">{{ "certification.schemeSetup.noPublishedScheme" | t }}</p>
+          }
         </div>
       </div>
       <div class="flex flex-wrap items-center gap-2 md:justify-end">
@@ -269,10 +272,7 @@
           {{ "certification.jury.title" | t }}
         </h2>
         <p class="mt-0.5 text-[12px] text-[#768295]">
-          {{
-            "certification.multi.juryForProgram"
-              | t: { program: program()?.name ?? "" }
-          }}
+          {{ "certification.multi.juryForProgram" | t }}
         </p>
         <div class="mt-4 space-y-2">
           @if (!hasExamSession()) {

@@ -2850,15 +2850,17 @@
     },
     "multi": {
       "subtitle": "Certification {{program}} · schéma {{scheme}}. Les épreuves, unités et grilles s’adaptent automatiquement à la formation active.",
-      "activeScheme": "Schéma de certification actif",
+      "activeScheme": "Schéma de certification",
       "schemeHelp": "Version {{version}} · {{steps}} épreuves · {{units}} unités de validation",
       "scheme": "Schéma",
-      "juryForProgram": "Jury habilité pour {{program}} dans cette maquette.",
+      "juryForProgram": "Membres affectés à la session sélectionnée.",
       "examPathSubtitle": "Épreuves configurées par le schéma {{scheme}}.",
       "juryGridHelp": "Grille de démonstration issue du schéma {{scheme}} ; les critères officiels seront paramétrés par référentiel.",
       "examCount": "Épreuves",
       "schemeStructure": "Structure des épreuves",
-      "version": "Version {{version}}"
+      "version": "Version {{version}}",
+      "overviewSubtitle": "Les sessions et évaluations dépendent du référentiel de la formation sélectionnée.",
+      "juryNoMembers": "Aucun membre du jury affecté à cette session."
     },
     "schemes": {
       "ecsr": {
@@ -3020,10 +3022,18 @@
         "ProductionQuestioning": "Questionnement sur production",
         "FinalInterview": "Entretien final",
         "Other": "Autre"
-      }
+      },
+      "cohortRequired": "Promotion obligatoire : sélectionnez une promotion dans le contexte de travail avant de créer une session.",
+      "noCohort": "Sélectionnez une promotion pour consulter son schéma.",
+      "noPublishedScheme": "Aucun schéma de certification publié disponible pour cette promotion.",
+      "loading": "Chargement des données de certification…"
     },
     "qa30": {
-      "noSessionInCohort": "Aucune session de certification pour cette promotion."
+      "noSessionInCohort": "Aucune session de certification pour cette promotion.",
+      "assigned": "Affecté",
+      "juryLoadError": "Impossible de charger les affectations du jury.",
+      "loadingJury": "Chargement des affectations du jury…",
+      "selectSession": "Session de certification"
     }
   },
   "jury": {

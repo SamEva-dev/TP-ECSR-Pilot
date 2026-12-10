@@ -2850,15 +2850,17 @@
     },
     "multi": {
       "subtitle": "{{program}} certification · {{scheme}} scheme. Exams, units and assessment grids automatically adapt to the active training program.",
-      "activeScheme": "Active certification scheme",
+      "activeScheme": "Certification scheme",
       "schemeHelp": "Version {{version}} · {{steps}} exams · {{units}} validation units",
       "scheme": "Scheme",
-      "juryForProgram": "Demo jury authorized for {{program}}.",
+      "juryForProgram": "Members assigned to the selected session.",
       "examPathSubtitle": "Exams configured by scheme {{scheme}}.",
       "juryGridHelp": "Demo grid from scheme {{scheme}}; official criteria will be configured by framework.",
       "examCount": "Exams",
       "schemeStructure": "Exam structure",
-      "version": "Version {{version}}"
+      "version": "Version {{version}}",
+      "overviewSubtitle": "Sessions and assessments depend on the selected training framework.",
+      "juryNoMembers": "No jury members assigned to this session."
     },
     "schemes": {
       "ecsr": {
@@ -3020,10 +3022,18 @@
         "ProductionQuestioning": "Production questioning",
         "FinalInterview": "Final interview",
         "Other": "Other"
-      }
+      },
+      "cohortRequired": "Cohort required: select a cohort in the workspace before creating a session.",
+      "noCohort": "Select a cohort to view its scheme.",
+      "noPublishedScheme": "No published certification scheme available for this cohort.",
+      "loading": "Loading certification data…"
     },
     "qa30": {
-      "noSessionInCohort": "No certification session for this cohort."
+      "noSessionInCohort": "No certification session for this cohort.",
+      "assigned": "Assigned",
+      "juryLoadError": "Unable to load jury assignments.",
+      "loadingJury": "Loading jury assignments…",
+      "selectSession": "Certification session"
     }
   },
   "jury": {
