@@ -34,7 +34,7 @@ export class ProgramDrawerComponent {
     code: new FormControl("", { nonNullable: true, validators: [Validators.required] }),
     name: new FormControl("", { nonNullable: true, validators: [Validators.required] }),
     category: new FormControl<ProgramCatalogCategory>("teacher", { nonNullable: true }),
-    description: new FormControl("", { nonNullable: true, validators: [Validators.required] }),
+    description: new FormControl("", { nonNullable: true, validators: [Validators.required, Validators.pattern(/\S/)] }),
     referenceVersion: new FormControl("", { nonNullable: true, validators: [Validators.required] }),
     durationHours: new FormControl(0, { nonNullable: true, validators: [Validators.required, Validators.min(1)] }),
     status: new FormControl<ProgramCatalogStatus>("draft", { nonNullable: true }),

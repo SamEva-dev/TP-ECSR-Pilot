@@ -1,0 +1,34 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const root=path.join(__dirname,'..');
+const read=f=>fs.readFileSync(path.join(root,f),'utf8');
+const drawer='src/app/features/programs/program-drawer/program-drawer.component';
+const cards='src/app/features/referentials/referentials.component.html';
+test('description is required, including rejection of whitespace-only input',()=>{
+ const s=read(drawer+'.ts');
+ assert.ok(s.includes('description: new FormControl("", { nonNullable: true, validators: [Validators.required, Validators.pattern(/\\S/)] })'));
+ assert.equal(/\S/.test('   \n\t'),false);assert.equal(/\S/.test('  Formation DEA  '),true);
+ assert.match(s,/if \(this.form.invalid \|\| this.selectedModules\(\).length === 0\) \{\s*this.form.markAllAsTouched\(\);\s*this.submissionError.set\("required"\);\s*return;/);
+});
+test('description has an accessible explicit field error and label',()=>{
+ const s=read(drawer+'.html');
+ assert.match(s,/for="program-description"/);
+ assert.match(s,/id="program-description" rows="4" formControlName="description" required/);
+ assert.match(s,/\[attr.aria-invalid\]="form.controls.description.touched && form.controls.description.invalid/);
+ assert.match(s,/\[attr.aria-describedby\]="[^\"]*program-description-error/);
+ assert.match(s,/@if \(form.controls.description.touched && form.controls.description.invalid\) \{\s*<p id="program-description-error" role="alert"[^>]*>\{\{ 'programs.fields.descriptionRequired' \| t \}\}/);
+});
+test('DEA cards distinguish actual pedagogical structure from generic metadata',()=>{
+ const s=read(cards);
+ const block=s.match(/@if \(\(item.familyCode \|\| item.program\?\.familyCode \|\| ''\).toUpperCase\(\) === 'EMERGENCY_MEDICAL'\) \{([\s\S]*?)\} @else \{([\s\S]*?)\n          \}/);
+ assert.ok(block);assert.match(block[1],/referentials.card.deaDetailsHint/);
+ for(const field of ['competencies','enabledModules','stageRequirements']){
+   assert.ok(!block[1].includes(`item.${field}.length`));assert.ok(block[2].includes(`item.${field}.length`));
+ }
+ assert.ok(s.includes('item.sheetCount'));assert.ok(s.includes('item.requiredDocumentCount'));
+});
+test('new messages exist in both locales',()=>{
+ for(const lang of ['fr','en']) {const d=JSON.parse(read(`public/i18n/${lang}.json`));assert.ok(d.programs.fields.descriptionRequired);assert.ok(d.referentials.card.deaStructure);assert.ok(d.referentials.card.deaDetailsHint);}
+});

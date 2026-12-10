@@ -3484,6 +3484,7 @@
       "referenceVersion": "Framework / version",
       "duration": "Training hours",
       "description": "Description",
+      "descriptionRequired": "A description is required.",
       "responsibleTrainer": "Program manager",
       "responsibleTrainerHint": "Choose an active trainer from your organization.",
       "responsibleTrainerNone": "No manager assigned",
@@ -3629,6 +3630,8 @@
     },
     "card": {
       "hours": "Hours",
+      "deaStructure": "Training structure",
+      "deaDetailsHint": "Open the details for competencies, training modules and placements.",
       "skills": "Competencies",
       "modules": "Modules",
       "sheets": "Sheets",
