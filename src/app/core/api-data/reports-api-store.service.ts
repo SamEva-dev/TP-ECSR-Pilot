@@ -19,6 +19,7 @@ import type {
   AuditEntry,
   CohortLearnerDashboard,
 } from "../reporting/reporting.models";
+import { sumHoursFromMinutes, sumAttendanceCounts } from "../reporting/attendance-totals";
 import { ReportingApiService } from "../reporting/reporting-api.service";
 import { WorkplaceApiService } from "../workplace/workplace-api.service";
 import type { WorkplacePeriodDto } from "../workplace/workplace.models";
@@ -102,21 +103,12 @@ export class ReportsApiStoreService {
       )?.name ?? "",
   );
   readonly totalCompletedHours = computed(() =>
-    this.round1(
-      this.studentsSignal().reduce(
-        (sum, row) => sum + this.number(row.completedHours),
-        0,
-      ),
-    ),
+    sumHoursFromMinutes(this.studentsSignal().map(row => row.completedMinutes)),
   );
   readonly totalCatchupHours = computed(() =>
-    this.round1(
-      this.studentsSignal().reduce(
-        (sum, row) => sum + this.number(row.catchupHours),
-        0,
-      ),
-    ),
+    sumHoursFromMinutes(this.studentsSignal().map(row => row.catchupMinutes)),
   );
+  readonly attendanceCounts = computed(() => sumAttendanceCounts(this.studentsSignal()));
   readonly averageProgress = computed(() => {
     const rows = this.studentsSignal();
     return rows.length
@@ -351,6 +343,12 @@ export class ReportsApiStoreService {
       firstName: this.text(row?.firstName),
       lastName: this.text(row?.lastName),
       progress: this.number(row?.averageCompetencyProgress),
+      completedMinutes: this.number(row?.completedMinutes),
+      catchupMinutes: this.number(row?.catchupMinutes),
+      presentCount: this.number(row?.presentCount),
+      lateCount: this.number(row?.lateCount),
+      absentCount: this.number(row?.absentCount),
+      excusedCount: this.number(row?.excusedCount),
       completedHours: this.hours(row?.completedMinutes),
       plannedHours: this.hours(row?.plannedMinutes),
       catchupHours: this.hours(row?.catchupMinutes),

@@ -23,6 +23,12 @@ export interface ReportStudentRow {
   firstName: string;
   lastName: string;
   progress: number;
+  completedMinutes: number;
+  catchupMinutes: number;
+  presentCount: number;
+  lateCount: number;
+  absentCount: number;
+  excusedCount: number;
   completedHours: number;
   plannedHours: number;
   catchupHours: number;

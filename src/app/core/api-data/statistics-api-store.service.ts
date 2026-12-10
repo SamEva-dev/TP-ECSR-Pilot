@@ -19,6 +19,7 @@ import {
   type CohortDashboard,
   type CohortLearnerDashboard,
 } from "../reporting/reporting.models";
+import { sumAttendanceCounts } from "../reporting/attendance-totals";
 import { ReportingApiService } from "../reporting/reporting-api.service";
 import { SessionService } from "../session/session.service";
 import { WorkspaceContextService } from "../workspace/workspace-context.service";
@@ -114,6 +115,9 @@ export class StatisticsApiStoreService {
   private readonly allLearners = computed(() =>
     this.bundlesSignal().flatMap((bundle) => bundle.learners),
   );
+
+  readonly attendanceReady = computed(() => this.workspace.remoteWorkspaceLoaded() && !this.loading() && !this.loadError());
+  readonly centerAttendanceCounts = computed(() => sumAttendanceCounts(this.allLearners()));
 
   readonly centerCompetencies = computed(() =>
     this.competencies(this.allLearners()),
