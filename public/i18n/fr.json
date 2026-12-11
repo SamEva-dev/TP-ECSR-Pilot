@@ -1,4 +1,12 @@
 {
+  "workspaceAccessSync": {
+    "retry": "Réessayer",
+    "title": "Vérification des accès",
+    "checking": "Nous vérifions les autorisations de votre espace de travail.",
+    "unavailable": "Impossible de vérifier vos accès pour le moment. Réessayez lorsque la connexion est disponible.",
+    "changed": "Vos autorisations ont changé. L’espace doit être rechargé avec les nouveaux droits. Si le rechargement ne se termine pas, reconnectez-vous.",
+    "denied": "Votre accès à cet espace n’est plus disponible. Reconnectez-vous pour choisir un espace autorisé."
+  },
   "roadReferential": {
     "initializationHint": "Pour le modèle RNCP41862, saisissez RNCP41862 – V1 (ou le code du CCS correspondant). Toute nouvelle version de cette famille reste en brouillon. Vérifiez ses compétences dans Référentiels puis publiez-la avant d’activer la formation."
   },
@@ -255,8 +263,8 @@
         "students": "Stagiaires",
         "trainers": "Formateurs",
         "attendance": "Taux de présence",
-        "completedHours": "Heures réalisées",
-        "catchupHours": "Heures à rattraper",
+        "completedHours": "Heures de formation dispensées",
+        "catchupHours": "Heures stagiaires à rattraper",
         "averageProgress": "Progression moyenne"
       },
       "progress": {
@@ -267,11 +275,11 @@
       },
       "hours": {
         "title": "Heures",
-        "subtitle": "Total promotion, toutes catégories",
+        "subtitle": "Volume de formation de la promotion",
         "planned": "Heures prévues",
-        "completed": "Heures réalisées",
+        "completed": "Heures dispensées",
         "remaining": "Heures restantes",
-        "catchup": "Heures à rattraper",
+        "catchup": "Rattrapage cumulé des stagiaires",
         "volumeDone": "{{value}} % du volume horaire réalisé"
       },
       "alerts": {
@@ -1806,6 +1814,8 @@
     }
   },
   "reports": {
+    "attendanceEmpty": "Aucun stagiaire dans cette promotion.",
+    "attendanceLoading": "Chargement de l’assiduité…",
     "title": "Rapports",
     "subtitle": "Générez un rapport puis exportez-le ou imprimez-le",
     "exportPdf": "Exporter en PDF",
@@ -1852,8 +1862,8 @@
       "students": "{{count}} stagiaires",
       "catchup": "{{hours}} h à rattraper",
       "average": "{{value}} % de progression moyenne",
-      "completedHours": "Heures réalisées",
-      "catchupHours": "Heures à rattraper",
+      "completedHours": "Heures réalisées cumulées (stagiaires)",
+      "catchupHours": "Heures stagiaires à rattraper",
       "averageProgress": "Progression moyenne"
     },
     "dynamicHint": "Synthèse calculée à partir des données réelles de la promotion sélectionnée.",
@@ -1896,6 +1906,7 @@
     "internshipEmpty": "Aucune période de stage enregistrée pour cette promotion."
   },
   "statistics": {
+    "attendanceSummary": "Assiduité — périmètre de travail",
     "title": "Statistiques",
     "subtitle": {
       "direction": "Indicateurs consolidés du centre de formation",
@@ -1906,8 +1917,8 @@
     "kpi": {
       "averageProgress": "Progression moyenne",
       "attendance": "Taux de présence",
-      "completedHours": "Heures réalisées",
-      "catchupHours": "Heures à rattraper"
+      "completedHours": "Heures réalisées (stagiaires)",
+      "catchupHours": "Heures stagiaires à rattraper"
     },
     "student": {
       "competenciesTitle": "Ma progression par compétence",
@@ -2168,7 +2179,8 @@
       "removed": "Retrait de l’affectation confirmé après relecture du serveur.",
       "unconfirmed": "Le résultat de l’opération n’est pas confirmé. Actualisez les affectations avant de réessayer.",
       "title": "Affectations utilisateur",
-      "subtitle": "Les affectations de cet écran correspondent aux inscriptions des stagiaires et aux affectations des formateurs par promotion. Les droits IAM sont gérés séparément.",
+      "subtitle": "Les affectations de cet écran correspondent aux inscriptions des stagiaires, aux affectations des formateurs et aux périmètres Lecture seule par promotion. Les droits IAM sont gérés séparément.",
+      "viewerPermissionHint": "Le rôle Lecture seule dispose uniquement de droits de consultation. Les groupes de permissions mixtes ne sont pas modifiables pour ce rôle.",
       "managerRoleHint": "Cette action affecte le responsable pédagogique comme formateur à la promotion. La responsabilité pédagogique se gère depuis la promotion.",
       "manage": "Gérer les affectations",
       "current": "Affectations actuelles",
@@ -2270,6 +2282,7 @@
       "pendingActionError": "Cette action sera disponible après acceptation de l’invitation.",
       "roleError": "Impossible de modifier le rôle de ce compte.",
       "selfInviteError": "Vous ne pouvez pas vous inviter vous-même dans votre organisation.",
+      "reinvitationReview": "La réinvitation nécessite un accès révoqué, une identité inchangée et le même rôle. Pour un compte suspendu, utilisez la réactivation. En cas de conflit, vérifiez l’état du membre avant de réessayer.",
       "memberExistsError": "Cette personne dispose déjà d’un accès à l’organisation sélectionnée. Vous pouvez retrouver son compte dans « Gestion des accès » pour modifier ses rôles ou ses affectations. Aucune nouvelle invitation n’a été créée.",
       "invitationExistsError": "Une invitation est déjà en attente pour cette adresse.",
       "activeTutorAssignments": "Ce membre possède des affectations de stage actives. Réattribuez les stages ou suspendez son accès avant le retrait.",
@@ -2956,6 +2969,8 @@
         "validation": "Saisissez un identifiant AuthGate valide.",
         "CERTIFICATION_JURY_REQUIRED_TO_START": "Affectez au moins un membre du jury avant de démarrer la session.",
         "CERTIFICATION_CANDIDATES_REQUIRED_TO_START": "Inscrivez au moins un candidat avant de démarrer la session.",
+        "CERTIFICATION_CANDIDATE_NOT_ELIGIBLE": "Le candidat ne remplit pas les conditions d’éligibilité.",
+        "CERTIFICATION_JURY_MISSION_CONFLICT": "Ce jury est déjà affecté à une autre session sur ce créneau.",
         "CERTIFICATION_CANDIDATES_NOT_READY_TO_START": "Tous les candidats doivent être déclarés éligibles avant le démarrage.",
         "CERTIFICATION_ASSESSMENTS_INCOMPLETE": "Toutes les évaluations obligatoires doivent être finalisées avant la décision.",
         "CERTIFICATION_CANDIDATES_NOT_COMPLETED": "Toutes les décisions des candidats doivent être terminées avant la publication."
@@ -4513,6 +4528,10 @@
     "tagline": "Piloter les parcours de formation, de l’apprentissage à la certification."
   },
   "errors": {
+    "VIEWER_ASSIGNMENT_ORGANIZATION_REQUIRED": "Une organisation est obligatoire pour cette affectation Lecture seule.",
+    "VIEWER_ASSIGNMENT_COHORT_REQUIRED": "Une promotion est obligatoire pour cette affectation Lecture seule.",
+    "VIEWER_ASSIGNMENT_MEMBER_REQUIRED": "Un membre est obligatoire pour cette affectation Lecture seule.",
+    "VIEWER_ASSIGNMENT_USER_REQUIRED": "Une identité utilisateur est obligatoire pour cette affectation Lecture seule.",
     "OIDC_SUBJECT_CHANGED": "Le compte AuthGate actif a changé. Reconnectez-vous explicitement pour choisir votre compte.",
     "SITE_NOT_FOUND": "L’établissement est introuvable.",
     "SITE_CODE_REQUIRED": "Le code de l’établissement est obligatoire.",
@@ -4713,6 +4732,7 @@
     "CERTIFICATION_DECISION_INVALID": "La décision de certification est invalide.",
     "CERTIFICATION_JURY_REQUIRED_TO_START": "Affectez au moins un membre du jury à la session avant son démarrage.",
     "CERTIFICATION_CANDIDATES_REQUIRED_TO_START": "Inscrivez au moins un candidat avant le démarrage de la session.",
+    "CERTIFICATION_JURY_MISSION_CONFLICT": "Ce jury est déjà affecté à une autre session sur ce créneau.",
     "CERTIFICATION_CANDIDATES_NOT_READY_TO_START": "Tous les candidats inscrits doivent être déclarés éligibles avant le démarrage.",
     "CERTIFICATION_CANDIDATES_NOT_COMPLETED": "Tous les candidats doivent avoir une décision avant la publication des résultats.",
     "CERTIFICATION_FORBIDDEN": "Vous n'avez pas accès à cette certification.",

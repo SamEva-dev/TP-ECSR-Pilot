@@ -25,6 +25,7 @@ import { StatisticsModuleAvailabilityService } from "../../core/access/statistic
 import { GlobalSearchService } from "../../core/search/global-search.service";
 import { AuthGateService } from "../../core/session/auth-gate.service";
 import { SessionService } from "../../core/session/session.service";
+import { WorkspaceAccessSyncService } from "../../core/session/workspace-access-sync.service";
 import { ApplicationNotificationService, NOTIFICATION_FILTERS, type NotificationFilter } from "../../core/notifications/application-notification.service";
 import { WorkspaceContextService } from "../../core/workspace/workspace-context.service";
 import { PublishedBrandingService } from "../../core/branding/published-branding.service";
@@ -49,6 +50,7 @@ const MOBILE_PRIORITY: Record<string, string[]> = {
     ContextSwitcherComponent,
     ProgramLogoComponent,
   ],
+  providers: [WorkspaceAccessSyncService],
   templateUrl: "./app-shell.component.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -58,6 +60,7 @@ export class AppShellComponent {
   private readonly authGate = inject(AuthGateService);
   private readonly notifications = inject(ApplicationNotificationService);
   readonly workspace = inject(WorkspaceContextService);
+  readonly accessSync = inject(WorkspaceAccessSyncService);
   readonly publishedBranding = inject(PublishedBrandingService);
   readonly publishedTheme = this.publishedBranding.configuration;
   readonly access = inject(AccessPolicyService);
@@ -230,6 +233,7 @@ export class AppShellComponent {
 
   async logout(): Promise<void> {
     if (this.logoutBusy()) return;
+    this.accessSync.pause();
     this.logoutBusy.set(true);
     this.closeMobile();
     try {

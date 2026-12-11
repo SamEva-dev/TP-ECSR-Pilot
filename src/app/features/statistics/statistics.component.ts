@@ -20,6 +20,10 @@ export class StatisticsComponent {
   private readonly store = inject(StatisticsApiStoreService);
 
   readonly role = computed(() => this.sessionService.role());
+  readonly attendanceReady = this.store.attendanceReady;
+  readonly centerAttendanceCounts = this.store.centerAttendanceCounts;
+  readonly loading = this.store.loading;
+  readonly loadError = this.store.loadError;
   readonly directionAverageProgress = this.store.directionAverageProgress;
   readonly directionAttendance = this.store.directionAttendance;
   readonly directionCompletedHours = this.store.directionCompletedHours;

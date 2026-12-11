@@ -1,4 +1,12 @@
 {
+  "workspaceAccessSync": {
+    "retry": "Retry",
+    "title": "Checking access",
+    "checking": "Your workspace permissions are being verified.",
+    "unavailable": "Unable to verify your access right now. Retry when the connection is available.",
+    "changed": "Your permissions have changed. The workspace must be reloaded with the new permissions. If reloading does not finish, sign in again.",
+    "denied": "Your access to this workspace is no longer available. Sign in again to select an authorized workspace."
+  },
   "roadReferential": {
     "initializationHint": "For the RNCP41862 template, enter RNCP41862 – V1 (or the matching complementary block code). New versions in this family remain drafts. Review competencies in Referentials and publish before activating the program."
   },
@@ -255,8 +263,8 @@
         "students": "Trainees",
         "trainers": "Trainers",
         "attendance": "Attendance rate",
-        "completedHours": "Completed hours",
-        "catchupHours": "Hours to catch up",
+        "completedHours": "Training hours delivered",
+        "catchupHours": "Learner catch-up hours",
         "averageProgress": "Average progress"
       },
       "progress": {
@@ -267,11 +275,11 @@
       },
       "hours": {
         "title": "Hours",
-        "subtitle": "Whole cohort, all categories",
+        "subtitle": "Cohort training volume",
         "planned": "Planned hours",
-        "completed": "Completed hours",
+        "completed": "Hours delivered",
         "remaining": "Remaining hours",
-        "catchup": "Hours to catch up",
+        "catchup": "Total learner catch-up hours",
         "volumeDone": "{{value}}% of planned hours completed"
       },
       "alerts": {
@@ -1806,6 +1814,8 @@
     }
   },
   "reports": {
+    "attendanceEmpty": "No learners in this cohort.",
+    "attendanceLoading": "Loading attendance…",
     "title": "Reports",
     "subtitle": "Generate a report, then export or print it",
     "exportPdf": "Export PDF",
@@ -1852,8 +1862,8 @@
       "students": "{{count}} students",
       "catchup": "{{hours}} h catch-up",
       "average": "{{value}}% average progress",
-      "completedHours": "Completed hours",
-      "catchupHours": "Catch-up hours",
+      "completedHours": "Total learner completed hours",
+      "catchupHours": "Learner catch-up hours",
       "averageProgress": "Average progress"
     },
     "dynamicHint": "Summary calculated from the live data of the selected cohort.",
@@ -1896,6 +1906,7 @@
     "internshipEmpty": "No internship periods recorded for this cohort."
   },
   "statistics": {
+    "attendanceSummary": "Attendance — current workspace scope",
     "title": "Statistics",
     "subtitle": {
       "direction": "Consolidated training center indicators",
@@ -1906,8 +1917,8 @@
     "kpi": {
       "averageProgress": "Average progress",
       "attendance": "Attendance rate",
-      "completedHours": "Completed hours",
-      "catchupHours": "Catch-up hours"
+      "completedHours": "Learner completed hours",
+      "catchupHours": "Learner catch-up hours"
     },
     "student": {
       "competenciesTitle": "My progress by competency",
@@ -2168,7 +2179,8 @@
       "removed": "Assignment removal confirmed by reading it back from the server.",
       "unconfirmed": "The operation result is not confirmed. Refresh assignments before trying again.",
       "title": "User assignments",
-      "subtitle": "Assignments on this screen are student enrollments and trainer assignments by cohort. IAM permissions are managed separately.",
+      "subtitle": "Assignments on this screen include student enrollments, trainer assignments and read-only cohort scopes. IAM grants are managed separately.",
+      "viewerPermissionHint": "The Read only role has consultation grants only. Mixed permission groups cannot be edited for this role.",
       "managerRoleHint": "This action assigns the pedagogical manager as a trainer to the cohort. Pedagogical responsibility is managed from the cohort screen.",
       "manage": "Manage assignments",
       "current": "Current assignments",
@@ -2270,6 +2282,7 @@
       "pendingActionError": "This action will be available after the invitation is accepted.",
       "roleError": "Unable to update this account role.",
       "selfInviteError": "You cannot invite yourself to your own organization.",
+      "reinvitationReview": "Reinvitation requires revoked access, the same identity and the same role. For a suspended account, use reactivation. If there is a conflict, review the member status before retrying.",
       "memberExistsError": "This person already has access to the selected organization. Open Access Management to change their roles or assignments. No new invitation was created.",
       "invitationExistsError": "An invitation is already pending for this email.",
       "activeTutorAssignments": "This member has active placement assignments. Reassign the placements or suspend access before removal.",
@@ -2956,6 +2969,8 @@
         "validation": "Enter a valid AuthGate user ID.",
         "CERTIFICATION_JURY_REQUIRED_TO_START": "Assign at least one jury member before starting the session.",
         "CERTIFICATION_CANDIDATES_REQUIRED_TO_START": "Register at least one candidate before starting the session.",
+        "CERTIFICATION_CANDIDATE_NOT_ELIGIBLE": "The candidate does not meet the eligibility conditions.",
+        "CERTIFICATION_JURY_MISSION_CONFLICT": "This jury member is already assigned to another session during this time.",
         "CERTIFICATION_CANDIDATES_NOT_READY_TO_START": "All candidates must be eligible before starting the session.",
         "CERTIFICATION_ASSESSMENTS_INCOMPLETE": "Complete all mandatory assessments before recording the decision.",
         "CERTIFICATION_CANDIDATES_NOT_COMPLETED": "Complete all candidate decisions before publishing results."
@@ -4513,6 +4528,10 @@
     "tagline": "Manage training journeys from learning to certification."
   },
   "errors": {
+    "VIEWER_ASSIGNMENT_ORGANIZATION_REQUIRED": "An organization is required for this read-only assignment.",
+    "VIEWER_ASSIGNMENT_COHORT_REQUIRED": "A cohort is required for this read-only assignment.",
+    "VIEWER_ASSIGNMENT_MEMBER_REQUIRED": "A member is required for this read-only assignment.",
+    "VIEWER_ASSIGNMENT_USER_REQUIRED": "A user identity is required for this read-only assignment.",
     "OIDC_SUBJECT_CHANGED": "The active AuthGate account has changed. Sign in explicitly to choose your account.",
     "SITE_NOT_FOUND": "The training site could not be found.",
     "SITE_CODE_REQUIRED": "Training site code is required.",
@@ -4713,6 +4732,7 @@
     "CERTIFICATION_DECISION_INVALID": "The certification decision is invalid.",
     "CERTIFICATION_JURY_REQUIRED_TO_START": "Assign at least one jury member before starting the session.",
     "CERTIFICATION_CANDIDATES_REQUIRED_TO_START": "Register at least one candidate before starting the session.",
+    "CERTIFICATION_JURY_MISSION_CONFLICT": "This jury member is already assigned to another session during this time.",
     "CERTIFICATION_CANDIDATES_NOT_READY_TO_START": "All registered candidates must be confirmed eligible before the session starts.",
     "CERTIFICATION_CANDIDATES_NOT_COMPLETED": "All candidates must have a decision before results can be published.",
     "CERTIFICATION_FORBIDDEN": "You do not have access to this certification.",

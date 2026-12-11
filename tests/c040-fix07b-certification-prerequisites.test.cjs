@@ -1,0 +1,14 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const read=p=>fs.readFileSync(path.resolve(__dirname,'..',p),'utf8');
+const h=read('../PedagoraPilotAPI/src/PedagoraPilot.Application/Certification/CertificationHandlers.cs');
+const start=h.split('class StartCertificationExamSessionCommandHandler')[1].split('public sealed class')[0];
+const eligibility=h.split('class EvaluateCertificationEligibilityCommandHandler')[1].split('public sealed class')[0];
+const jury=h.split('class AssignJuryCommandHandler')[1];
+test('start rechecks tenant, cohort and current enrollment state before mutation',()=>{assert.match(start,/enrollmentIds.Contains\(x.Id\).*x.OrganizationId == session.OrganizationId.*x.CohortId == session.CohortId/);assert.match(start,/EnrollmentStatus.Active \|\| x.Status == EnrollmentStatus.Completed/);assert.ok(start.indexOf('validEnrollmentCount != enrollmentIds.Length')<start.indexOf('session.Start()'));});
+test('eligibility rejects invalid enrollment or reported blockers',()=>{assert.match(eligibility,/r.Eligible && \(!enrollmentValid \|\| blockers.Length != 0\)/);assert.match(eligibility,/e.OrganizationId == examSession.OrganizationId && e.CohortId == examSession.CohortId/);});
+test('eligibility freezes once session starts',()=>assert.match(eligibility,/is not \(CertificationExamSessionStatus.Draft or CertificationExamSessionStatus.Planned\)/));
+test('jury overlap is tenant scoped, excludes same session and allows adjacent missions',()=>{assert.match(jury,/x.OrganizationId == s.OrganizationId && x.AuthGateUserId == member.AuthGateUserId && x.ExamSessionId != s.Id/);assert.match(jury,/x.StartsAtUtc < s.EndsAtUtc && s.StartsAtUtc < x.EndsAtUtc/);assert.ok(jury.indexOf('CERTIFICATION_JURY_MISSION_CONFLICT')<jury.indexOf('juries.AddAsync'));});
+test('eligibility controls and localized errors',()=>{const c=read('src/app/features/certification/exam-session-detail/exam-session-detail.component.ts');const html=read('src/app/features/certification/exam-session-detail/exam-session-detail.component.html');assert.match(c,/!this.canEditEligibility\(\)/);assert.equal((html.match(/!canEditEligibility\(\)/g)||[]).length,2);for(const l of ['fr','en']){const j=JSON.parse(read(`public/i18n/${l}.json`));assert.ok(j.certification.management.errors.CERTIFICATION_JURY_MISSION_CONFLICT);assert.ok(j.certification.management.errors.CERTIFICATION_CANDIDATE_NOT_ELIGIBLE);}});

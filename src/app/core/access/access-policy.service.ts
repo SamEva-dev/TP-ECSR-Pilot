@@ -173,13 +173,13 @@ const ROLE_PERMISSIONS: Record<MembershipRole, readonly AppPermission[]> = {
   jury: ["candidateCertification.view", "jury.view"],
   read_only: [
     "home.view",
+    "referentials.view",
     "planning.view",
     "distanceLearning.view",
     "students.view",
     "studentDetail.view",
     "promotions.view",
     "sessions.view",
-    "sessions.manage",
     "driving.view",
     "sheets.view",
     "skills.view",
@@ -240,6 +240,7 @@ export class AccessPolicyService {
   can(permission: AppPermission): boolean {
     const session = this.sessionService.session();
     if (!session) return false;
+    if (this.isReadOnly() && !ROLE_PERMISSIONS.read_only.includes(permission)) return false;
     const permissions = new Set(session.permissions ?? []);
     const platform = (session.roles ?? []).some((role) =>
       /superadmin|platformadministrator/i.test(role),
@@ -298,7 +299,7 @@ export class AccessPolicyService {
       "jury.view": ["pedagora.jury.evaluate", "jury.evaluate"],
       "results.view": ["pedagora.results.view", "results.view"],
       "success.view": ["pedagora.results.view", "pedagora.certification.view", "results.view", "certification.view"],
-      "reports.view": ["pedagora.reports.export", "pedagora.statistics.view", "reports.export"],
+      "reports.view": ["pedagora.reports.view", "reports.view", "pedagora.reports.export", "pedagora.statistics.view", "reports.export"],
       "statistics.view": ["pedagora.statistics.view", "statistics.view"],
       "access.manage": ["pedagora.access.manage", "access.manage"],
       "access.privileged.manage": ["pedagora.access.privileged.manage", "access.privileged.manage"],

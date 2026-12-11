@@ -8,12 +8,12 @@ export interface AssignmentDrawerTarget {
   email: string;
   wasInvitation: boolean;
 }
-export type BusinessAssignmentRole = "student" | "trainer" | "pedagogical_manager";
+export type BusinessAssignmentRole = "student" | "trainer" | "pedagogical_manager" | "read_only";
 export const normalizedEmail = (email: string | null | undefined): string => (email ?? "").trim().toLowerCase();
 const sameId = (a: string | null | undefined, b: string | null | undefined): boolean =>
   !!a && !!b && a.toLowerCase() === b.toLowerCase();
 export function isBusinessAssignmentRole(role: MembershipRole): role is BusinessAssignmentRole {
-  return role === "student" || role === "trainer" || role === "pedagogical_manager";
+  return role === "student" || role === "trainer" || role === "pedagogical_manager" || role === "read_only";
 }
 export function assignmentBlockReason(account: AccessAccount): string {
   if (account.isInvitation || account.access === "invited") return "access.assignments.pendingAcceptance";
@@ -58,7 +58,8 @@ export function assignmentErrorKey(error: unknown): string {
     case "COHORT_NOT_FOUND": case "PROGRAM_OFFERING_NOT_FOUND": case "ACCESS_INVITATION_SCOPE_INVALID":
     case "ACCESS_ASSIGNMENT_COHORT_REQUIRED": case "ACCESS_STUDENT_COHORT_REQUIRED": return "access.assignments.invalidSelection";
     case "COHORT_PEDAGOGICAL_MANAGER_ALREADY_ASSIGNED": case "TRAINER_ASSIGNMENT_IS_PEDAGOGICAL_MANAGER": return "access.assignments.managerConflict";
-    case "COMPLETED_ENROLLMENT_ASSIGNMENT_LOCKED": case "ENROLLMENT_TERMINAL_REENROLLMENT_FORBIDDEN": return "access.assignments.enrollmentLocked";
+    case "COMPLETED_ENROLLMENT_ASSIGNMENT_LOCKED": return "access.assignments.enrollmentLocked";
+    case "ENROLLMENT_TERMINAL_REENROLLMENT_FORBIDDEN": return "errors.ENROLLMENT_TERMINAL_REENROLLMENT_FORBIDDEN";
     case "LEARNER_AUTHGATE_IDENTITY_CONFLICT": return "access.assignments.identityConflict";
     case "ACCESS_QA_RECOVERY_EXISTING_IDENTITY": return "access.assignments.recoveryExistingIdentity";
     case "ACCESS_QA_RECOVERY_IDENTITY_CONFLICT": return "access.assignments.recoveryIdentityConflict";

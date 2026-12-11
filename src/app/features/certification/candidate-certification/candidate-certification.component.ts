@@ -109,6 +109,9 @@ export class CandidateCertificationComponent {
     const status = (this.store.rawCandidate(this.candidate().id)?.status ?? "").toLowerCase();
     return status === "assessmentsvalidated" || status === "completed" || status === "published";
   });
+  readonly evaluationAvailable = computed(() => this.isJury() && this.juryContextReady()
+    && this.candidate().ready && this.exam().status === "running" && !!this.scheme().id
+    && !this.evaluationLocked() && !this.store.loading() && !this.store.loadError());
   juryNotes = "";
 
   constructor() {
@@ -140,7 +143,7 @@ export class CandidateCertificationComponent {
   }
 
   setLevel(id: string, level: JuryLevel): void {
-    if (this.evaluationLocked()) return;
+    if (!this.evaluationAvailable() || this.store.saving()) return;
     this.juryLevels.update((value) => ({ ...value, [id ?? ""]: level }));
     this.evaluationSaved.set(false);
     this.evaluationError.set("");
@@ -152,7 +155,7 @@ export class CandidateCertificationComponent {
 
   async saveDraft(): Promise<void> {
     const candidate = this.candidate();
-    if (!candidate.id || this.store.saving() || this.evaluationLocked()) return;
+    if (!candidate.id || this.store.saving() || !this.evaluationAvailable()) return;
     this.evaluationError.set("");
     const saved = await this.store.saveAssessments(
       candidate.id,
@@ -165,7 +168,7 @@ export class CandidateCertificationComponent {
 
   async validateEvaluation(): Promise<void> {
     const candidate = this.candidate();
-    if (this.store.saving() || this.evaluationLocked()) return;
+    if (this.store.saving() || !this.evaluationAvailable()) return;
     this.evaluationError.set("");
     if (!candidate.id) { this.evaluationError.set("missingCandidate"); return; }
     const criteria = this.scheme().juryCriteria;

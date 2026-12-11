@@ -11,10 +11,11 @@ import { apiErrorCode } from "../../core/errors/api-error-code";
 import { firstValueFrom } from 'rxjs';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { SignatureApiService, type SignatureEnvelope } from '../../core/signatures/signature-api.service';
+import { SignatureApiService, type SignatureEnvelope, type AttendanceHoursSummary } from '../../core/signatures/signature-api.service';
 import { ApplicationNotificationService } from '../../core/notifications/application-notification.service';
 import { AttendanceApiStoreService } from "../../core/api-data/attendance-api-store.service";
 import { TranslatePipe } from "../../core/i18n/translate.pipe";
+import { RealtimeService } from "../../core/realtime/realtime.service";
 import { SessionService } from "../../core/session/session.service";
 import {
   type AttendanceStatus,
@@ -55,6 +56,12 @@ export class AttendanceComponent {
   private readonly router = inject(Router);
   private readonly signaturesApi = inject(SignatureApiService);
   private readonly notifications = inject(ApplicationNotificationService);
+  private readonly realtime = inject(RealtimeService);
+  readonly sessionHours = signal<AttendanceHoursSummary | null>(null);
+  readonly hoursError = signal(false);
+  private hoursRequest = 0;
+  private historyRequest = 0;
+  private myRequest = 0;
   readonly signatureHistory = signal<SignatureEnvelope[]>([]);
   readonly mySignatures = signal<SignatureEnvelope[]>([]);
   readonly selectedForSignature = signal<ReadonlySet<string>>(new Set<string>());
@@ -93,19 +100,41 @@ export class AttendanceComponent {
       this.attendance.setRequestedSessionId(params.get("sessionId")));
     effect(() => {
       const sessionId = this.attendance.session().id;
+      this.sessionService.session();
+      this.sessionHours.set(null);
+      this.hoursError.set(false);
+      ++this.hoursRequest;
       // Invalidate the previous session's data synchronously to avoid cross-session leakage.
       this.signatureHistory.set([]);
       this.selectedForSignature.set(new Set<string>());
       this.signatureBatchResult.set(null);
       const generation = ++this.signatureLoadGeneration;
+      if (sessionId && (this.canViewSignatures() || this.isStudent())) {
+        untracked(() => void this.loadSessionHours(sessionId, generation));
+      }
       if (sessionId && this.canViewSignatures()) {
         untracked(() => void this.loadSignatureHistory(sessionId, generation));
       }
       if (this.isStudent()) {
+        this.mySignatures.set([]);
         untracked(() => void this.loadMySignatures(generation));
       } else {
         this.mySignatures.set([]);
       }
+    });
+    void this.realtime.start().catch(() => undefined);
+    effect(() => {
+      const event = this.realtime.lastEvent();
+      if (!event || !/^pedagora\.(training\.(attendance|session)\.|signature\.(requested|completed|declined)\.)/.test(event.typeKey)) return;
+      untracked(() => {
+        const id = this.session.id;
+        if (id && (this.canViewSignatures() || this.isStudent())) void this.loadSessionHours(id);
+        if (id && this.canViewSignatures()) void this.loadSignatureHistory(id);
+        if (this.isStudent()) void this.loadMySignatures();
+      });
+    });
+    effect(() => {
+      if (this.realtime.connected()) untracked(() => this.refreshSignatures());
     });
     effect(() => {
       const sessionId = this.attendance.session().id;
@@ -221,8 +250,39 @@ export class AttendanceComponent {
     };
   });
 
+  refreshSignatures(): void {
+    const id = this.session.id;
+    if (id && (this.canViewSignatures() || this.isStudent())) void this.loadSessionHours(id);
+    if (id && this.canViewSignatures()) void this.loadSignatureHistory(id);
+    if (this.isStudent()) void this.loadMySignatures();
+  }
+
+  private signatureContextKey(): string {
+    const user = this.sessionService.session();
+    return JSON.stringify([user?.userId, user?.organizationId, user?.role, user?.permissions]);
+  }
+
+  async loadSessionHours(sessionId: string, generation = this.signatureLoadGeneration): Promise<void> {
+    const request = ++this.hoursRequest;
+    const self = this.isStudent();
+    const context = this.signatureContextKey();
+    const current = () => request === this.hoursRequest && generation === this.signatureLoadGeneration &&
+      context === this.signatureContextKey() && sessionId === this.session.id && self === this.isStudent() && (self || this.canViewSignatures());
+    this.sessionHours.set(null);
+    this.hoursError.set(false);
+    try {
+      const totals = await firstValueFrom(self ? this.signaturesApi.myAttendanceHours(sessionId) : this.signaturesApi.attendanceHours(sessionId));
+      if (current() && totals.sessionId === sessionId) this.sessionHours.set(totals);
+    } catch {
+      if (current()) this.hoursError.set(true);
+    }
+  }
+
+  hoursFromMinutes(minutes: number): number { return Math.round(minutes / 60 * 100) / 100; }
+
   isRequested(enrollmentId: string): boolean {
-    const envelope = this.signatureHistory().find((row) => row.enrollmentId === enrollmentId);
+    const totals = this.sessionHours();
+    const envelope = this.signatureHistory().find((row) => row.enrollmentId === enrollmentId && (!totals || row.sourceVersion === totals.sheetVersion));
     return envelope?.status === 'pending' || envelope?.status === 'viewed' || envelope?.status === 'signed';
   }
 
@@ -231,16 +291,18 @@ export class AttendanceComponent {
   }
 
   async loadSignatureHistory(sessionId: string, generation = this.signatureLoadGeneration): Promise<void> {
+    const request = ++this.historyRequest;
+    const context = this.signatureContextKey();
     if (!this.canViewSignatures()) {
       if (generation === this.signatureLoadGeneration) this.signatureHistory.set([]);
       return;
     }
     try {
       const rows = await firstValueFrom(this.signaturesApi.attendanceBySession(sessionId));
-      if (generation === this.signatureLoadGeneration && sessionId === this.session.id && this.canViewSignatures())
+      if (context === this.signatureContextKey() && request === this.historyRequest && generation === this.signatureLoadGeneration && sessionId === this.session.id && this.canViewSignatures())
         this.signatureHistory.set(Array.isArray(rows) ? rows : []);
     } catch {
-      if (generation === this.signatureLoadGeneration) {
+      if (context === this.signatureContextKey() && request === this.historyRequest && generation === this.signatureLoadGeneration) {
         this.signatureHistory.set([]);
         this.notifications.error('signatures.errors.load', '/presences');
       }
@@ -248,12 +310,14 @@ export class AttendanceComponent {
   }
 
   async loadMySignatures(generation = this.signatureLoadGeneration): Promise<void> {
+    const request = ++this.myRequest;
+    const context = this.signatureContextKey();
     try {
       const rows = await firstValueFrom(this.signaturesApi.myAttendance());
-      if (generation === this.signatureLoadGeneration && this.isStudent())
+      if (context === this.signatureContextKey() && request === this.myRequest && generation === this.signatureLoadGeneration && this.isStudent())
         this.mySignatures.set(Array.isArray(rows) ? rows : []);
     } catch {
-      if (generation === this.signatureLoadGeneration && this.isStudent()) {
+      if (context === this.signatureContextKey() && request === this.myRequest && generation === this.signatureLoadGeneration && this.isStudent()) {
         this.mySignatures.set([]);
         this.notifications.error('signatures.errors.load', '/presences');
       }
@@ -305,7 +369,7 @@ export class AttendanceComponent {
       if (generation === this.signatureLoadGeneration && sessionId === this.session.id) {
         this.signatureBatchResult.set({ sent, failed });
         this.selectedForSignature.set(new Set<string>());
-        await this.loadSignatureHistory(sessionId, generation);
+        await Promise.all([this.loadSignatureHistory(sessionId, generation), this.loadSessionHours(sessionId, generation)]);
         if (notFinished) this.notifications.error('signatures.attendance.waitUntilFinished', '/presences');
         else if (failed) this.notifications.error('signatures.errors.request', '/presences');
       }
@@ -414,7 +478,7 @@ export class AttendanceComponent {
       this.saved.set(success);
       if (success) {
         this.selectedForSignature.set(new Set<string>());
-        if (this.session.id) await this.loadSignatureHistory(this.session.id);
+        if (this.session.id) await Promise.all([this.loadSignatureHistory(this.session.id), this.loadSessionHours(this.session.id)]);
       }
     } finally {
       this.saving.set(false);

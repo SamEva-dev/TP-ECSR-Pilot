@@ -58,6 +58,8 @@ export class HomeComponent {
   readonly students = computed(() => this.dashboard.students());
   readonly metrics = computed(() => this.dashboard.metrics());
   readonly metricsAvailable = this.dashboard.metricsAvailable;
+  readonly deliveredHoursAvailable = this.dashboard.deliveredHoursAvailable;
+  readonly learnerHoursAvailable = this.dashboard.learnerHoursAvailable;
   readonly studentProgressState = this.dashboard.studentProgressState;
   readonly canRetryStudentProgress = computed(() =>
     this.workspace.remoteWorkspaceLoaded() && !!this.workspace.cohort()?.apiId);

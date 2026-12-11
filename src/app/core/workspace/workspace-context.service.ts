@@ -299,12 +299,36 @@ export class WorkspaceContextService {
     await this.loadRemoteWorkspace(this.sessionKey || "current");
   }
 
+  /** Access changes are different from ordinary catalog refresh: do not keep
+   * the old snapshot on failure or allow a late hydration to repopulate it. */
+  discardAccessSnapshot(): void {
+    ++this.loadSequence;
+    this.runtimeData.invalidate();
+    clearRuntimeData();
+    this.organizationsSignal.set([]);
+    this.sitesSignal.set([]);
+    this.programsSignal.set([]);
+    this.offeringsSignal.set([]);
+    this.cohortsSignal.set([]);
+    this.remoteWorkspaceLoaded.set(false);
+    this.remoteWorkspaceError.set(false);
+    this.selectionSignal.set({organizationId: "", siteId: "", programId: "", cohortId: "", level: "organization"});
+  }
+
+  async refreshAfterAccessCheck(): Promise<boolean> {
+    const key = this.sessionKey;
+    if (!key || key === "anonymous" || !this.sessionService.session()) return false;
+    this.discardAccessSnapshot();
+    await this.loadRemoteWorkspace(key);
+    return key === this.sessionKey && this.remoteWorkspaceLoaded() && !this.remoteWorkspaceError();
+  }
+
   constructor() {
     effect(() => {
       const event = this.realtime.lastEvent();
       if (
         !event ||
-        !/^(pedagora\.organization\.training-site\.|pedagora\.catalog\.(program\.|offering\.|referential-version\.)|pedagora\.training\.(cohort\.|enrollment\.))/.test(
+        !/^(pedagora\.organization\.training-site\.|pedagora\.catalog\.(program\.|offering\.|referential-version\.)|pedagora\.training\.(cohort\.|enrollment\.|cohort-viewer-assignment\.))/.test(
           event.typeKey,
         )
       )
@@ -324,15 +348,7 @@ export class WorkspaceContextService {
         : "anonymous";
       if (key === this.sessionKey) return;
       this.sessionKey = key;
-      this.runtimeData.invalidate();
-      clearRuntimeData();
-      this.organizationsSignal.set([]);
-      this.sitesSignal.set([]);
-      this.programsSignal.set([]);
-      this.offeringsSignal.set([]);
-      this.cohortsSignal.set([]);
-      this.remoteWorkspaceLoaded.set(false);
-      this.remoteWorkspaceError.set(false);
+      this.discardAccessSnapshot();
       this.selectionSignal.set(this.resolveInitialSelection(key));
       if (session) void this.loadRemoteWorkspace(key);
     });

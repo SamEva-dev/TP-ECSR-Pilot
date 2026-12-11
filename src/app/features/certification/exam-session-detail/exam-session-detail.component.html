@@ -91,8 +91,8 @@
           <div class="mt-2 flex flex-wrap items-center gap-2 rounded-lg border p-3 text-sm">
             <span class="font-semibold">{{ candidate.firstName }} {{ candidate.lastName }} — {{ candidate.candidateNumber }}</span>
             <span>{{ candidate.status }} · {{ candidate.decision }}</span>
-            <button type="button" [disabled]="actionBusy()" (click)="eligibility(candidate, true)" class="rounded-lg border px-2 py-1 disabled:opacity-50">{{ "certification.management.eligible" | t }}</button>
-            <button type="button" [disabled]="actionBusy()" (click)="eligibility(candidate, false)" class="rounded-lg border px-2 py-1 disabled:opacity-50">{{ "certification.management.ineligible" | t }}</button>
+            <button type="button" [disabled]="actionBusy() || !canEditEligibility()" (click)="eligibility(candidate, true)" class="rounded-lg border px-2 py-1 disabled:opacity-50">{{ "certification.management.eligible" | t }}</button>
+            <button type="button" [disabled]="actionBusy() || !canEditEligibility()" (click)="eligibility(candidate, false)" class="rounded-lg border px-2 py-1 disabled:opacity-50">{{ "certification.management.ineligible" | t }}</button>
             @if (canManageResults() && exam().status === "running") {
               <select #decisionSelect class="rounded-lg border p-1" [value]="persistedDecision(candidate.decision)" [disabled]="actionBusy()">
                 <option value="" disabled>{{ "certification.management.selectDecision" | t }}</option>

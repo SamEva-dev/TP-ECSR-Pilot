@@ -138,8 +138,9 @@ export class SignatureApiService {
     return this.http.get<SignatureEnvelope[]>(`${this.base}/attendance/my`);
   }
 
-  myLearnerHours() {
-    return this.http.get<LearnerAttendanceHours>(`${this.base}/attendance/my-hours`);
+  myLearnerHours(cohortId?: string) {
+    const suffix = cohortId ? `?cohortId=${encodeURIComponent(cohortId)}` : '';
+    return this.http.get<LearnerAttendanceHours>(`${this.base}/attendance/my-hours${suffix}`);
   }
 
   myAttendanceHours(sessionId: string) {

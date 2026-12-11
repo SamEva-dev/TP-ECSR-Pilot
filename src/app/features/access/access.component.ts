@@ -1,4 +1,4 @@
-﻿import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from "@angular/core";
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { ActivatedRoute } from "@angular/router";
 import { firstValueFrom } from "rxjs";
@@ -133,6 +133,7 @@ export class AccessComponent {
         || event.typeKey === "pedagora.access.invitation.accepted.v1"
         || event.typeKey.startsWith("pedagora.access.member.")
         || event.typeKey.startsWith("pedagora.training.enrollment.")
+        || event.typeKey === "pedagora.training.cohort-viewer-assignment.changed.v1"
         || event.typeKey === "pedagora.organization.ownership-transferred.v1") {
         untracked(() => void this.reload(false));
       }
@@ -412,8 +413,8 @@ export class AccessComponent {
 
   async togglePermission(permission: AccessPermissionKey): Promise<void> {
     const selected = this.selectedAccount();
-    if (!selected || !this.canManageAccount(selected)) return;
-    if (selected.isInvitation) { this.notifications.error("access.api.pendingActionError", "/acces"); return; }
+    if (!selected || !this.canManageAccount(selected) || selected.role === "read_only") return;
+    if (selected.isInvitation || selected.access === "invited") { this.notifications.error("access.api.pendingActionError", "/acces"); return; }
     const current = selected.permissions.find((entry) => entry.key === permission)?.enabled ?? false;
     try {
       await firstValueFrom(this.api.setPermission(selected.id, permission, !current));
@@ -636,6 +637,8 @@ export class AccessComponent {
       const key = code === "ACCESS_CANNOT_INVITE_SELF" ? "access.api.selfInviteError"
         : code === "ACCESS_MEMBER_ALREADY_EXISTS" ? "access.api.memberExistsError"
         : code === "ACCESS_INVITATION_ALREADY_EXISTS" ? "access.api.invitationExistsError"
+        : code === "ACCESS_REINVITATION_REVIEW" || code === "ACCESS_LIFECYCLE_REVIEW" ? "access.api.reinvitationReview"
+        : code === "ACCESS_LIFECYCLE_DEPENDENCIES" ? "access.api.lifecycleDependencies"
         : "access.api.inviteError";
       this.notifications.error(key, "/acces");
     }
@@ -649,6 +652,7 @@ export class AccessComponent {
       : code === "ACCESS_ROLE_TRANSITION_REVIEW" ? "access.api.roleTransitionReview"
       : code === "ACCESS_ROLE_TRANSITION_PENDING" ? "access.api.roleTransitionPending"
       : code === "ACCESS_ROLE_TRANSITION_CONFLICT" ? "access.api.roleTransitionConflict"
+      : code === "ACCESS_REINVITATION_REVIEW" ? "access.api.reinvitationReview"
       : code === "ACCESS_LIFECYCLE_REVIEW" ? "access.api.lifecycleReview"
       : code === "ACCESS_LIFECYCLE_PENDING" ? "access.api.lifecyclePending"
        : code === "ACCESS_LIFECYCLE_DEPENDENCIES" ? "access.api.lifecycleDependencies"

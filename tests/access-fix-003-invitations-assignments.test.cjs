@@ -232,3 +232,36 @@ test('FR and EN contain all new assignment keys and both visible feedback and co
   const html = read(files[4]); assert.match(html, /\[disabled\]="!canEdit\(\)"/); assert.match(html, /feedback\(\)/);
   assert.match(html, /refreshRequested\.emit\(\)/); assert.match(html, /qaRecoveryRequested\.emit\(\)/);
 });
+
+
+test('Viewer drawer permits a cohort assignment with the read_only role and never a trainer role', () => {
+  const { d, emitted } = drawerFixture({ account: active({role: 'read_only'}) });
+  assert.deepEqual(d.scopeOptions(), ['cohort']);
+  assert.equal(d.blockReason(), ''); assert.equal(d.canAdd(), true); d.add();
+  assert.equal(emitted.length, 1); assert.equal(emitted[0].role, 'read_only');
+  assert.equal(emitted[0].scope, 'cohort');
+});
+test('Viewer confirmation rejects trainer receipts and cross-tenant rows', () => {
+  const row = {...enrollment, role:'read_only'};
+  const expected = {userId:USER, organizationId:ORG, siteId:SITE, programId:PROGRAM, cohortId:COHORT, role:'read_only'};
+  assert.equal(policy.isAssignmentConfirmed(row,[row],expected),true);
+  assert.equal(policy.isAssignmentConfirmed({...row,role:'trainer'},[row],expected),false);
+  assert.equal(policy.isAssignmentConfirmed(row,[{...row,organizationId:OTHER}],expected),false);
+});
+test('Viewer cannot add a duplicate active cohort assignment or edit a pending invitation', () => {
+  const {d} = drawerFixture({account:active({role:'read_only',assignments:[{...enrollment,role:'read_only'}]})});
+  assert.equal(d.alreadyAssigned(),true); assert.equal(d.canAdd(),false);
+  const pending = drawerFixture({account:invitation({role:'read_only'})});
+  assert.equal(pending.d.canAdd(),false);
+});
+
+
+test('Viewer cannot use the existing mixed read/write permission switches', async () => {
+  const c = Object.create(Component.prototype);
+  c.selectedAccount = () => active({role:'read_only'});
+  c.canManageAccount = () => true;
+  let writes = 0;
+  c.api = {setPermission: () => {writes++;}};
+  await c.togglePermission('sessions');
+  assert.equal(writes,0);
+});

@@ -31,6 +31,10 @@ export class RealtimeService {
   private retryAttempt = 0;
   private authorizationDenied = false;
   private readonly maxRetries = 5;
+  // Monotonic, credential-free notifications for the shell. A boolean alone can
+  // miss a close/reconnect occurring within the same Angular effect turn.
+  readonly accessValidationRevision = signal(0);
+  readonly connectionLossRevision = signal(0);
   readonly connected = signal(false);
   readonly lastEvent = signal<PedagoraRealtimeEvent | null>(null);
 
@@ -118,9 +122,15 @@ export class RealtimeService {
       (Array.isArray(e.innerErrors) && e.innerErrors.some(item => this.isAuthorizationFailure(item)));
   }
 
-  private scheduleRetry(token: string, generation: unknown, error?: unknown): void {
+  private requestAccessValidation(lostConnection = false): void {
+    if (lostConnection) this.connectionLossRevision.set(this.connectionLossRevision() + 1);
+    this.accessValidationRevision.set(this.accessValidationRevision() + 1);
+  }
+
+  private scheduleRetry(token: string, generation: unknown, error?: unknown, validationRequested = false): void {
     if (!this.wanted || this.identityKey() !== token || this.oidcGeneration() !== generation) return;
     if (this.isAuthorizationFailure(error)) {
+      if (!this.authorizationDenied && !validationRequested) this.requestAccessValidation();
       this.authorizationDenied = true;
       this.clearRetry();
       return;
@@ -169,24 +179,35 @@ export class RealtimeService {
     this.connection = connection;
     this.connectionToken = token;
     this.connectionGeneration = generation;
+    let closed = false;
+    let established = false;
     connection.on("domainEvent", (event: PedagoraRealtimeEvent) => {
-      if (this.connection === connection && valid())
+      if (!closed && this.connection === connection && valid())
         this.lastEvent.set(event);
     });
     connection.onclose((error) => {
+      closed = true;
       if (this.connection === connection) {
         this.connected.set(false);
-        if (valid()) this.scheduleRetry(token, generation, error);
+        this.lastEvent.set(null);
+        if (valid()) {
+          if (established) this.requestAccessValidation(true);
+          this.scheduleRetry(token, generation, error, established);
+        }
       }
     });
     try {
       await connection.start();
       if (
-        this.connection === connection &&
+        !closed && this.connection === connection &&
         valid()
       ) {
+        established = true;
         this.connected.set(true);
         this.clearRetry();
+        // Recover even when the initial handshake failed before any established
+        // connection could report a loss. The HTTP authority is still decisive.
+        if (scheduled) this.requestAccessValidation();
       } else await this.closeConnection();
     } catch (error) {
       if (this.connection === connection) await this.closeConnection();

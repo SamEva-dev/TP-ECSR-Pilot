@@ -74,10 +74,12 @@ export class AcceptInvitationComponent {
       this.session.disconnect();
       await this.router.navigate(["/connexion"], { replaceUrl: true, queryParams: { email: status.email } });
     } catch (error: unknown) {
-      const e = error as { code?: string; original?: HttpErrorResponse };
-      const code = e.original?.error?.error ?? e.original?.error?.code ?? e.code;
+      const e = error as { code?: string; error?: { code?: string; error?: string }; original?: HttpErrorResponse };
+      const code = e.original?.error?.error ?? e.original?.error?.code ?? e.error?.code ?? e.error?.error ?? e.code;
       this.errorKey.set(code === "ACCESS_INVITATION_INVALID_OR_EXPIRED" || code === "ACCESS_INVITATION_NOT_FOUND"
-        ? "invitationAcceptance.invalidLink" : "invitationAcceptance.failed");
+        ? "invitationAcceptance.invalidLink" : code === "ACCESS_REINVITATION_REVIEW" || code === "ACCESS_LIFECYCLE_REVIEW"
+          ? "access.api.reinvitationReview" : code === "ACCESS_LIFECYCLE_DEPENDENCIES"
+            ? "access.api.lifecycleDependencies" : "invitationAcceptance.failed");
     } finally { this.loading.set(false); }
   }
 }

@@ -26,6 +26,9 @@ export class ReportsComponent {
   readonly canExportReport = () => this.hasExportContext() && this.store.canExport() &&
     !this.store.loading() && !this.store.loadError() &&
     (this.selectedReport() !== "internship" || (!this.store.internshipLoading() && !this.store.internshipLoadError()));
+  readonly attendanceCounts = this.store.attendanceCounts;
+  readonly loading = this.store.loading;
+  readonly loadError = this.store.loadError;
   readonly students = this.store.students;
   readonly totalCompletedHours = this.store.totalCompletedHours;
   readonly totalCatchupHours = this.store.totalCatchupHours;

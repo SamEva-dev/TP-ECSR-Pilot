@@ -557,6 +557,15 @@ export class OidcApplicationSessionService {
     return user.access_token;
   }
 
+  /** A denied product workspace is not a global sign-out. Do not retain its
+   * grants or a silent-resume hint, but leave the central identity untouched. */
+  invalidateProductWorkspace(): void {
+    this.clearResume();
+    this.forgetWorkspace();
+    if (this.shared) this.sharedAccess!.clear();
+    this.context.set(null);
+  }
+
   /** Local sign-out leaves the central AuthGate cookie intact (other apps remain signed in). */
   async clearLocal(): Promise<void> {
     if (this.shared) {

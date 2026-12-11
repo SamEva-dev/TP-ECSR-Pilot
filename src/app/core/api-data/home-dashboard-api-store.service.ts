@@ -165,6 +165,8 @@ export class HomeDashboardApiStoreService {
   readonly loading = signal(false);
   readonly loadError = signal(false);
   readonly metricsAvailable = signal(false);
+  readonly deliveredHoursAvailable = signal(false);
+  readonly learnerHoursAvailable = signal(false);
   readonly studentProgressState = this.studentProgressStateSignal.asReadonly();
 
   private generation = 0;
@@ -323,8 +325,10 @@ export class HomeDashboardApiStoreService {
     this.metricsAvailable.set(
       dashboard !== null || (canViewLearners && learnerResult.status === "fulfilled"),
     );
+    this.deliveredHoursAvailable.set(dashboard !== null);
+    this.learnerHoursAvailable.set(canViewLearners && learnerResult.status === "fulfilled" && Array.isArray(learnerResult.value));
     this.studentsSignal.set(students);
-    this.metricsSignal.set(this.staffMetrics(students, sessions, dashboard));
+    this.metricsSignal.set(this.staffMetrics(students, sessions, dashboard, learnerRows));
     this.agendaSignal.set(this.agenda(sessions, students));
     this.observationsSignal.set(observations);
     this.openAlertsSignal.set(this.number(dashboard?.openAlerts));
@@ -416,20 +420,15 @@ export class HomeDashboardApiStoreService {
     students: HomeStudent[],
     sessions: TrainingSessionApi[],
     dashboard: CohortDashboard | null,
+    learnerRows: CohortLearnerDashboard[],
   ): HomeMetrics {
     const trainerNames = new Set(
       sessions
         .map((row) => this.text(row.trainerDisplayName).trim().toLowerCase())
         .filter(Boolean),
     );
-    const completedHours = this.round1(
-      students.reduce((sum, row) => sum + row.completedHours, 0),
-    );
-    const plannedHours = this.round1(
-      students.reduce((sum, row) => sum + row.plannedHours, 0),
-    );
     const catchupHours = this.round1(
-      students.reduce((sum, row) => sum + row.catchupHours, 0),
+      learnerRows.reduce((sum, row) => sum + this.number(row.catchupMinutes), 0) / 60,
     );
     const progress = dashboard
       ? this.number(dashboard.averageCompetencyProgress)
@@ -443,10 +442,10 @@ export class HomeDashboardApiStoreService {
     // never turn a valid dashboard summary into misleading zero values.
     const deliveredHours = dashboard
       ? this.round1(dashboard.deliveredMinutes / 60)
-      : completedHours;
+      : 0;
     const totalPlannedHours = dashboard
       ? this.round1(dashboard.plannedMinutes / 60)
-      : plannedHours;
+      : 0;
     return {
       learners: dashboard ? dashboard.learners : students.length,
       trainers: trainerNames.size,
@@ -800,6 +799,8 @@ export class HomeDashboardApiStoreService {
     this.studentProgressStateSignal.set("notSelected");
     this.studentsSignal.set([]);
     this.metricsAvailable.set(false);
+    this.deliveredHoursAvailable.set(false);
+    this.learnerHoursAvailable.set(false);
     this.metricsSignal.set({ ...EMPTY_METRICS });
     this.agendaSignal.set([]);
     this.observationsSignal.set([]);

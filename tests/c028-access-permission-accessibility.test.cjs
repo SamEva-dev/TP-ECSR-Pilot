@@ -12,5 +12,5 @@ test('permission toggle announces the current persisted enabled state',()=>{
 });
 test('permission toggle retains account and invitation restrictions',()=>{
  const button=template.match(/<button\b[^>]*\(click\)="togglePermission\(permission.key\)"[^>]*>/)[0];
- assert.ok(button.includes(`[disabled]="!canManageAccount(selected) || selected.isInvitation || selected.access === 'invited'"`));
+ assert.ok(button.includes(`[disabled]="!canManageAccount(selected) || selected.isInvitation || selected.access === 'invited' || selected.role === 'read_only'"`));
 });

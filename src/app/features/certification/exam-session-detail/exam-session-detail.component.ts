@@ -43,6 +43,7 @@ export class ExamSessionDetailComponent {
   decisionComment = "";
   readonly canManageSession = computed(() => this.access.can("certification.manage"));
   readonly canManageResults = computed(() => this.access.can("results.view") && this.canManageSession());
+  readonly canEditEligibility = computed(() => this.canManageSession() && this.exam().id === this.routeSessionId && ["preparation", "ready"].includes(this.exam().status));
   readonly canPlan = computed(() => this.canManageSession() && this.exam().id === this.routeSessionId && this.exam().status === "preparation");
 
   readonly juryLoading = signal(false);
@@ -212,6 +213,8 @@ export class ExamSessionDetailComponent {
       const code = apiErrorCode(error);
       const supported = new Set([
         "CERTIFICATION_JURY_REQUIRED_TO_START",
+        "CERTIFICATION_JURY_MISSION_CONFLICT",
+        "CERTIFICATION_CANDIDATE_NOT_ELIGIBLE",
         "CERTIFICATION_CANDIDATES_REQUIRED_TO_START",
         "CERTIFICATION_CANDIDATES_NOT_READY_TO_START",
         "CERTIFICATION_ASSESSMENTS_INCOMPLETE",
@@ -240,7 +243,7 @@ export class ExamSessionDetailComponent {
     if (!this.actionError()) this.juryUserId = "";
   }
   async eligibility(candidate: ApiCandidate, eligible: boolean): Promise<void> {
-    if (!this.apiCandidates().some(x => x.id === candidate.id)) return;
+    if (!this.canEditEligibility() || !this.apiCandidates().some(x => x.id === candidate.id)) return;
     await this.runAction(() => firstValueFrom(this.certificationApi.setEligibility(candidate.id, eligible)), "eligibilitySaved");
   }
   async decision(candidate: ApiCandidate, decision: string): Promise<void> {

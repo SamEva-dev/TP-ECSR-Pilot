@@ -1,0 +1,10 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const s=fs.readFileSync(path.resolve(__dirname,'../../PedagoraPilotAPI/src/PedagoraPilot.Application/Signatures/AttendanceSignatureHandlers.cs'),'utf8');
+const row=s.slice(s.indexOf('internal static AttendanceHoursRowDto Row'),s.indexOf('public sealed class GetSessionAttendanceHoursQueryHandler'));
+test('realized excludes planned and cancelled sessions',()=>assert.match(row,/session.Status is \(TrainingSessionStatus.InProgress or TrainingSessionStatus.Completed\)/));
+test('signed AND declined candidates share snapshot validity',()=>{assert.match(row,/AttendanceSignatureAccess.MatchesCurrentAttendance\(session, sheet, x, now\)/);assert.match(row,/candidates.Any\(x => x.Status == SignatureEnvelopeStatus.Declined\)/);});
+test('historical content checks current schedule before enabling response',()=>{assert.match(s,/isObsolete = session is null \|\| !AttendanceSignatureAccess.MatchesCurrentAttendance/);assert.match(s,/!isObsolete && self && current.HasPermission/);});
+test('personal session totals include all eligible own enrollments only',()=>{assert.match(s,/signerByEnrollment = own.Where\(x => StudentSessionAccess.IsParticipant\(session, x\)\)/);assert.match(s,/if \(signerByEnrollment.Count == 0\)/);});

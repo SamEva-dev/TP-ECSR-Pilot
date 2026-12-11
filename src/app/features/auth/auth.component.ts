@@ -103,8 +103,10 @@ export class AuthComponent {
   );
   readonly loading = signal(false);
   readonly message = signal("");
-  readonly error = signal(this.route.snapshot.queryParamMap.get("legacyContextUnavailable") === "1"
-    ? this.translate.instant("oidcShared.legacyContextUnavailable") : "");
+  readonly error = signal(this.route.snapshot.queryParamMap.get("workspaceAccessDenied") === "1"
+    ? this.translate.instant("workspaceAccessSync.denied")
+    : this.route.snapshot.queryParamMap.get("legacyContextUnavailable") === "1"
+      ? this.translate.instant("oidcShared.legacyContextUnavailable") : "");
   readonly showPassword = signal(false);
   readonly showConfirmPassword = signal(false);
   readonly submitted = signal(false);

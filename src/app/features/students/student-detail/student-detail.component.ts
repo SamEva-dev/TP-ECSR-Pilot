@@ -227,7 +227,7 @@ export class StudentDetailComponent {
     });
     effect(() => {
       const event = this.realtime.lastEvent();
-      if (!event || !/^pedagora\.(training\.(attendance|enrollment)|learning\.|workplace\.|document\.|certification\.|signature\.(requested|completed|declined))/.test(event.typeKey)) return;
+      if (!event || !/^pedagora\.(training\.(attendance|enrollment|session)|learning\.|workplace\.|document\.|certification\.|signature\.(requested|completed|declined))/.test(event.typeKey)) return;
       untracked(() => void this.load(this.isSelfView(), this.isSelfView() ? this.workspace.cohort()?.apiId ?? '' : ''));
     });
   }
@@ -253,7 +253,7 @@ export class StudentDetailComponent {
       if (!result) { this.clearDetail(); return; }
       if (self && result) {
         try {
-          const hours = await firstValueFrom(this.signatureApi.myLearnerHours());
+          const hours = await firstValueFrom(this.signatureApi.myLearnerHours(result.cohortId || cohortId || undefined));
           if (!current()) return;
           this.confirmedAttendance.set(hours);
         } catch {

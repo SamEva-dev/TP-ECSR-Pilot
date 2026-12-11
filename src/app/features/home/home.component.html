@@ -83,7 +83,7 @@
             {{ "home.direction.kpi.completedHours" | t }}
           </p>
           <p class="mt-2 text-[25px] font-extrabold">
-            {{ metricsAvailable() ? metrics().completedHours + ' h' : '—' }}
+            {{ deliveredHoursAvailable() ? metrics().completedHours + ' h' : '—' }}
           </p>
           <span
             class="absolute right-4 top-4 grid size-[41px] place-items-center rounded-full bg-[#e4f2ff] text-[#2a64a2]"
@@ -99,7 +99,7 @@
             {{ "home.direction.kpi.catchupHours" | t }}
           </p>
           <p class="mt-2 text-[25px] font-extrabold">
-            {{ metrics().catchupHours }} h
+            {{ learnerHoursAvailable() ? metrics().catchupHours + ' h' : '—' }}
           </p>
           <span
             class="absolute right-4 top-4 grid size-[41px] place-items-center rounded-full bg-[#fff0c9] text-[#6f5013]"
@@ -187,31 +187,32 @@
               <dt class="text-[#6e7a8c]">
                 {{ "home.direction.hours.planned" | t }}
               </dt>
-              <dd class="font-bold">{{ metrics().totalPlannedHours }} h</dd>
+              <dd class="font-bold">{{ deliveredHoursAvailable() ? metrics().totalPlannedHours + ' h' : '—' }}</dd>
             </div>
             <div class="flex justify-between border-b border-[#e2e7ed] py-2.5">
               <dt class="text-[#6e7a8c]">
                 {{ "home.direction.hours.completed" | t }}
               </dt>
               <dd class="font-bold text-[#2a64a2]">
-                {{ metricsAvailable() ? metrics().completedHours + ' h' : '—' }}
+                {{ deliveredHoursAvailable() ? metrics().completedHours + ' h' : '—' }}
               </dd>
             </div>
             <div class="flex justify-between border-b border-[#e2e7ed] py-2.5">
               <dt class="text-[#6e7a8c]">
                 {{ "home.direction.hours.remaining" | t }}
               </dt>
-              <dd class="font-bold">{{ metrics().remainingHours }} h</dd>
+              <dd class="font-bold">{{ deliveredHoursAvailable() ? metrics().remainingHours + ' h' : '—' }}</dd>
             </div>
             <div class="flex justify-between py-2.5">
               <dt class="text-[#6e7a8c]">
                 {{ "home.direction.hours.catchup" | t }}
               </dt>
               <dd class="font-bold text-[#ef2f2f]">
-                {{ metrics().catchupHours }} h
+                {{ learnerHoursAvailable() ? metrics().catchupHours + ' h' : '—' }}
               </dd>
             </div>
           </dl>
+          @if (deliveredHoursAvailable()) {
           <app-progress-bar class="mt-2 block" [value]="metrics().volumeDone" />
           <p class="mt-2 text-[12px] text-[#7a8698]">
             {{
@@ -219,6 +220,7 @@
                 | t: { value: metrics().volumeDone }
             }}
           </p>
+          }
         </article>
 
         <article

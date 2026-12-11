@@ -35,7 +35,6 @@ export const authGuard: CanActivateFn = async (_route, state) => {
   const http = inject(HttpClient);
   const verify = async (): Promise<boolean> => {
     if (tokens.isOidc() || !session.hasValidToken()) return false;
-    if (environment.authMode !== "oidc") return true;
     const identity = session.session();
     const candidate = tokens.accessToken();
     const rejectCandidate = (): false => {

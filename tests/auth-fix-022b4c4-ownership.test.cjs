@@ -95,6 +95,6 @@ test('status belonging to another tenant never becomes visible', async t => {
 test('French and English transfer status dictionaries have identical keys', () => {
   const dictionary = lang => JSON.parse(fs.readFileSync(path.join(base, 'public/i18n', `${lang}.json`), 'utf8')).access.ownership;
   assert.deepEqual(Object.keys(dictionary('fr')).sort(), Object.keys(dictionary('en')).sort());
-  assert.deepEqual(Object.keys(dictionary('fr').operation).sort(), ['Completed', 'IamCommitted', 'Reserved', 'submitting', 'uncertain']);
+  assert.deepEqual(Object.keys(dictionary('fr').operation).sort(), ['Cancelled', 'Completed', 'IamCommitted', 'Reserved', 'submitting', 'uncertain']);
   assert.deepEqual(Object.keys(dictionary('fr').operation).sort(), Object.keys(dictionary('en').operation).sort());
 });

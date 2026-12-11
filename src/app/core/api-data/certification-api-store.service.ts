@@ -129,6 +129,8 @@ export class CertificationApiStoreService {
     void this.realtime.start().catch(() => undefined);
 
     effect(() => {
+      // Track authenticated identity even if the new user has the same role and cohort.
+      this.sessionIdentityKey();
       const ready = this.workspace.remoteWorkspaceLoaded();
       const cohortApiId = this.text(this.workspace.cohort()?.apiId);
       const referentialVersionId = this.text(
@@ -309,7 +311,12 @@ export class CertificationApiStoreService {
     );
     const sessionId = this.text(candidate?.examSessionId);
     const cohortId = this.text(this.workspace.cohort()?.apiId);
-    if (!candidate || !sessionId || (this.session.role() !== "jury" && !cohortId)
+    const identity = this.sessionIdentityKey();
+    const exam = this.sessionsSignal().find(item => item.id === sessionId);
+    if (!candidate || !sessionId || !exam || candidate.eligible !== true
+        || this.text(exam.status).toLowerCase() !== "inprogress"
+        || ["assessmentsvalidated", "completed", "published"].includes(this.text(candidate.status).toLowerCase())
+        || (this.session.role() !== "jury" && !cohortId)
         || sessionId !== this.selectedSessionIdSignal()) {
       this.notifications.error("certification.api.saveFailed", "/certification");
       return false;
@@ -343,19 +350,26 @@ export class CertificationApiStoreService {
         })),
         finalize,
       }));
-      if (this.text(updated?.id) !== this.text(candidateId))
+      if (this.text(updated?.id) !== this.text(candidateId) || this.text(updated?.examSessionId) !== sessionId)
         throw new Error("CERTIFICATION_BATCH_RESPONSE_INVALID");
       // Late responses must never overwrite a different workspace/session.
-      if ((this.session.role() !== "jury" && this.text(this.workspace.cohort()?.apiId) !== cohortId)
-          || this.selectedSessionIdSignal() !== sessionId) return true;
+      if (identity !== this.sessionIdentityKey()
+          || (this.session.role() !== "jury" && this.text(this.workspace.cohort()?.apiId) !== cohortId)
+          || this.selectedSessionIdSignal() !== sessionId) return false;
       this.replaceCandidate(this.normalizeCandidate(updated));
       // The API response is authoritative, even if reloading the list subsequently fails.
       if (this.session.role() === "jury") await this.loadMyJuryCandidates(sessionId);
       else await this.loadCandidates(sessionId, false, true);
-      return true;
+      return identity === this.sessionIdentityKey() && this.selectedSessionIdSignal() === sessionId;
     } catch (error: unknown) {
-      if (this.session.role() === "jury" || this.text(this.workspace.cohort()?.apiId) === cohortId) {
+      if (identity === this.sessionIdentityKey() && this.selectedSessionIdSignal() === sessionId &&
+          (this.session.role() === "jury" || this.text(this.workspace.cohort()?.apiId) === cohortId)) {
         const status = (error as { status?: number } | null)?.status;
+        if (status === 401 || status === 403 || status === 404) {
+          this.candidateLoadSequence++;
+          this.candidatesSignal.set([]);
+          this.loadError.set(true);
+        }
         this.notifications.error(
           status === 409 ? "certification.api.saveConflict" : "certification.api.saveFailed",
           this.session.role() === "jury" ? "/jury" : "/certification",
@@ -388,7 +402,7 @@ export class CertificationApiStoreService {
   private async loadJuryContext(notify = true): Promise<boolean> {
     const seq = ++this.contextLoadSequence;
     ++this.candidateLoadSequence;
-    const organizationId = this.text(this.session.session()?.organizationId);
+    const identity = this.sessionIdentityKey();
     this.loading.set(true);
     try {
       const [sessions, schemes] = await Promise.all([
@@ -396,7 +410,7 @@ export class CertificationApiStoreService {
         firstValueFrom(this.api.getMyJurySchemes()),
       ]);
       if (seq !== this.contextLoadSequence ||
-          organizationId !== this.text(this.session.session()?.organizationId)) return false;
+          identity !== this.sessionIdentityKey()) return false;
       this.sessionsSignal.set((sessions ?? []).map(x => this.normalizeSession(x)));
       this.schemesSignal.set((schemes ?? []).map(x => this.normalizeScheme(x)));
       const requested = this.requestedJurySessionIdSignal();
@@ -404,13 +418,21 @@ export class CertificationApiStoreService {
       // An explicit deep link must never fall back to an unrelated session.
       const selected = this.sessionsSignal().some(x => x.id === last)
         ? last : (last ? "" : (this.sessionsSignal()[0]?.id ?? ""));
+      if (this.selectedSessionIdSignal() !== selected) this.candidatesSignal.set([]);
       this.selectedSessionIdSignal.set(selected);
       const candidatesLoaded = await this.loadMyJuryCandidates(selected);
-      if (seq !== this.contextLoadSequence) return false;
+      if (seq !== this.contextLoadSequence || identity !== this.sessionIdentityKey()) return false;
       this.loadError.set(!candidatesLoaded);
       return candidatesLoaded;
     } catch {
-      if (seq !== this.contextLoadSequence) return false;
+      if (seq !== this.contextLoadSequence ||
+          identity !== this.sessionIdentityKey()) return false;
+      // Do not retain candidate dossiers or schemes after a failed authorization/read.
+      ++this.candidateLoadSequence;
+      this.sessionsSignal.set([]);
+      this.schemesSignal.set([]);
+      this.candidatesSignal.set([]);
+      this.selectedSessionIdSignal.set("");
       this.loadError.set(true);
       if (notify) this.notifications.error("certification.api.loadFailed", "/jury");
       return false;
@@ -422,15 +444,16 @@ export class CertificationApiStoreService {
   private async loadMyJuryCandidates(sessionId: string): Promise<boolean> {
     const seq = ++this.candidateLoadSequence;
     if (!sessionId) { this.candidatesSignal.set([]); return true; }
-    const organizationId = this.text(this.session.session()?.organizationId);
+    const identity = this.sessionIdentityKey();
     try {
       const items = await firstValueFrom(this.api.getMyJuryCandidates(sessionId));
       if (seq !== this.candidateLoadSequence || this.selectedSessionIdSignal() !== sessionId ||
-          organizationId !== this.text(this.session.session()?.organizationId)) return false;
-      this.candidatesSignal.set((items ?? []).map(x => this.normalizeCandidate(x)));
+          identity !== this.sessionIdentityKey()) return false;
+      this.candidatesSignal.set((items ?? []).filter(x => x.examSessionId === sessionId).map(x => this.normalizeCandidate(x)));
       return true;
     } catch {
-      if (seq === this.candidateLoadSequence) {
+      if (seq === this.candidateLoadSequence && identity === this.sessionIdentityKey() &&
+          this.selectedSessionIdSignal() === sessionId) {
         this.candidatesSignal.set([]);
         this.notifications.error("certification.api.candidatesLoadFailed", "/jury");
       }
@@ -444,7 +467,8 @@ export class CertificationApiStoreService {
     notify = true,
   ): Promise<boolean> {
     const sequence = ++this.contextLoadSequence;
-    const isCurrent = () => sequence === this.contextLoadSequence &&
+    const identity = this.sessionIdentityKey();
+    const isCurrent = () => sequence === this.contextLoadSequence && identity === this.sessionIdentityKey() &&
       this.text(this.workspace.cohort()?.apiId) === cohortApiId &&
       this.text(this.workspace.cohort()?.referentialVersionId) === referentialVersionId;
     this.loading.set(true);
@@ -472,6 +496,7 @@ export class CertificationApiStoreService {
       const selected = this.sessionsSignal().some((item) => item.id === current)
         ? current
         : this.text(publishedForStudent ?? this.sessionsSignal()[0]?.id);
+      if (this.selectedSessionIdSignal() !== selected) this.candidatesSignal.set([]);
       this.selectedSessionIdSignal.set(selected);
       const candidatesLoaded = await this.loadCandidates(selected, notify);
       if (!isCurrent()) return false;
@@ -504,7 +529,8 @@ export class CertificationApiStoreService {
   ): Promise<boolean> {
     const sequence = ++this.candidateLoadSequence;
     const cohortId = this.text(this.workspace.cohort()?.apiId);
-    const isCurrent = () => sequence === this.candidateLoadSequence &&
+    const identity = this.sessionIdentityKey();
+    const isCurrent = () => sequence === this.candidateLoadSequence && identity === this.sessionIdentityKey() &&
       this.text(this.workspace.cohort()?.apiId) === cohortId &&
       this.selectedSessionIdSignal() === sessionId;
     if (!sessionId) {
@@ -517,14 +543,15 @@ export class CertificationApiStoreService {
       );
       if (!isCurrent()) return false;
       this.candidatesSignal.set(
-        (Array.isArray(candidates) ? candidates : []).map((item) =>
+        (Array.isArray(candidates) ? candidates : []).filter(item => item.examSessionId === sessionId).map((item) =>
           this.normalizeCandidate(item),
         ),
       );
       return true;
-    } catch {
+    } catch (error: unknown) {
       if (!isCurrent()) return false;
-      if (!preserveOnError) this.candidatesSignal.set([]);
+      const status = (error as { status?: number } | null)?.status;
+      if (!preserveOnError || status === 401 || status === 403 || status === 404) this.candidatesSignal.set([]);
       if (preserveOnError)
         this.notifications.error("certification.api.refreshFailed", "/certification");
       if (notify)
@@ -555,12 +582,10 @@ export class CertificationApiStoreService {
   }
 
   private currentSchemeApi(): CertificationSchemeApi | null {
-    const sessionSchemeId = this.text(this.currentSessionApi()?.schemeId);
-    return (
-      this.schemesSignal().find((item) => item.id === sessionSchemeId) ??
-      this.schemesSignal().find((item) => this.text(item.status).toLowerCase() === "published") ??
-      null
-    );
+    const session = this.currentSessionApi();
+    if (session) return this.schemesSignal().find(item => item.id === session.schemeId) ?? null;
+    if (this.session.role() === "jury") return null;
+    return this.schemesSignal().find(item => this.text(item.status).toLowerCase() === "published") ?? null;
   }
 
   private currentSessionApi(): CertificationExamSessionApi | null {
@@ -568,6 +593,7 @@ export class CertificationApiStoreService {
     // A selected ID must never resolve to a different session while the
     // matching API context is still loading (or after its removal).
     if (selected) return this.sessionsSignal().find(item => item.id === selected) ?? null;
+    if (this.session.role() === "jury") return null;
     return this.sessionsSignal()[0] ?? null;
   }
 
@@ -610,6 +636,7 @@ export class CertificationApiStoreService {
       endDate: this.displayDate(raw?.endsAtUtc),
       status: this.sessionStatus(raw?.status),
       candidateIds: this.candidatesSignal()
+        .filter(candidate => candidate.examSessionId === raw.id)
         .map((candidate) => this.text(candidate?.id))
         .filter(Boolean),
       juryIds: this.text(raw?.id) === this.selectedSessionIdSignal()
@@ -650,7 +677,7 @@ export class CertificationApiStoreService {
         id: this.text(step?.id),
         labelKey: this.text(step?.title),
         duration: this.formatMinutes(this.number(step?.durationMinutes)),
-        status: assessment ? "done" : "planned",
+        status: assessment && this.text(assessment.outcome).toLowerCase() !== "pending" ? "done" : "planned",
         date: assessment
           ? this.displayDate(assessment.recordedAtUtc)
           : this.displayDate(session?.startsAtUtc),
@@ -663,9 +690,9 @@ export class CertificationApiStoreService {
     return {
       id: this.text(raw?.id),
       studentId: this.text(student?.id),
-      firstName: this.text(student?.firstName) || (this.session.role() === "jury" ? "Candidat" : ""),
-      lastName: this.text(student?.lastName) || (this.session.role() === "jury" ? this.text(raw?.enrollmentId).slice(0, 8) : ""),
-      candidateNumber: "",
+      firstName: this.text(raw?.firstName) || this.text(student?.firstName),
+      lastName: this.text(raw?.lastName) || this.text(student?.lastName),
+      candidateNumber: this.text(raw?.candidateNumber),
       promotionId: this.text(this.workspace.cohort()?.id),
       ready: raw?.eligible === true,
       missingKeys: [],
@@ -720,7 +747,13 @@ export class CertificationApiStoreService {
 
   private replaceCandidate(candidate: CertificationCandidateApi): void {
     this.candidatesSignal.update((items) =>
-      items.map((item) => (item.id === candidate.id ? candidate : item)),
+      items.map((item) => item.id === candidate.id ? {
+        ...candidate,
+        // Mutation DTOs do not include the joined directory fields.
+        firstName: candidate.firstName || item.firstName,
+        lastName: candidate.lastName || item.lastName,
+        candidateNumber: candidate.candidateNumber || item.candidateNumber,
+      } : item),
     );
   }
 
@@ -762,6 +795,9 @@ export class CertificationApiStoreService {
       id: this.text(raw?.id),
       examSessionId: this.text(raw?.examSessionId),
       enrollmentId: this.text(raw?.enrollmentId),
+      firstName: this.text(raw?.firstName),
+      lastName: this.text(raw?.lastName),
+      candidateNumber: this.text(raw?.candidateNumber),
       status: this.text(raw?.status),
       eligible: typeof raw?.eligible === "boolean" ? raw.eligible : null,
       decision: this.text(raw?.decision),
@@ -847,6 +883,11 @@ export class CertificationApiStoreService {
     return minutes
       ? `${hours} h ${String(minutes).padStart(2, "0")}`
       : `${hours} h`;
+  }
+
+  private sessionIdentityKey(): string {
+    const user = this.session.session();
+    return JSON.stringify([this.text(user?.organizationId), this.text(user?.userId)]);
   }
 
   private currentUserName(): string {

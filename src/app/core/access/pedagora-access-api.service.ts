@@ -55,7 +55,7 @@ export interface InviteProductAccountRequest {
 }
 /** Product assignments are cohort enrollments or trainer assignments, not IAM scopes. */
 export interface AddBusinessAssignmentRequest {
-  role: "student" | "trainer" | "pedagogical_manager";
+  role: "student" | "trainer" | "pedagogical_manager" | "read_only";
   cohortId: string;
 }
 export interface QaInvitationRecoveryResult {

@@ -1,0 +1,14 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');const path=require('node:path');
+const read=p=>fs.readFileSync(path.resolve(__dirname,'../..',p),'utf8');
+const ui=read('TP-ECSR-Pilot/src/app/features/attendance/attendance.component.ts');
+const html=read('TP-ECSR-Pilot/src/app/features/attendance/attendance.component.html');
+const detail=read('TP-ECSR-Pilot/src/app/features/students/student-detail/student-detail.component.ts');
+const backend=read('PedagoraPilotAPI/src/PedagoraPilot.Application/Signatures/AttendanceSignatureHandlers.cs');
+test('personal and staff endpoints remain separate',()=>assert.match(ui,/self \? this.signaturesApi.myAttendanceHours\(sessionId\) : this.signaturesApi.attendanceHours\(sessionId\)/));
+test('late responses cannot overwrite current totals',()=>{assert.match(ui,/request === this.hoursRequest && generation === this.signatureLoadGeneration/);assert.match(ui,/totals.sessionId === sessionId/);});
+test('both interfaces display canonical minute totals',()=>{for(const key of ['realizedMinutes','confirmedMinutes','awaitingMinutes']) assert.equal(html.split('totals.'+key).length-1,2);});
+test('selected promotion forwarded and filtered server side',()=>{assert.match(detail,/myLearnerHours\(result.cohortId \|\| cohortId \|\| undefined\)/);assert.match(backend,/own.Where\(x => !request.CohortId.HasValue \|\| x.CohortId.Value == request.CohortId.Value\)/);});
+test('old sheet revision does not block new request',()=>assert.match(ui,/row.sourceVersion === totals.sheetVersion/));
+test('persisted mutation reloads canonical totals',()=>assert.match(ui,/Promise.all\(\[this.loadSignatureHistory\(this.session.id\), this.loadSessionHours\(this.session.id\)\]\)/));
