@@ -19,7 +19,7 @@ import { ApplicationNotificationService } from "../../core/notifications/applica
 import { ReportingApiService } from "../../core/reporting/reporting-api.service";
 import { ReferentialApiStoreService } from "../../core/api-data/referential-api-store.service";
 import { LearningApiService } from "../../core/learning/learning-api.service";
-import type { AuditEntry } from "../../core/reporting/reporting.models";
+import { AuditJournalComponent } from "../../shared/audit/audit-journal.component";
 import {
   OrganizationAdministrationApiService,
   type OrganizationAdministrationDto,
@@ -31,7 +31,6 @@ import type {
   OrganizationBrandingSettings,
   OrganizationModuleSetting,
   OrganizationPreference,
-  OrganizationAuditEntry,
 } from "../../core/models/organization-administration.models";
 
 const EMPTY_PROFILE: OrganizationAdminProfile = {
@@ -162,7 +161,7 @@ const PREF_META: Omit<OrganizationPreference, "enabled">[] = [
 
 @Component({
   selector: "app-administration",
-  imports: [RouterLink, TranslatePipe],
+  imports: [RouterLink, TranslatePipe, AuditJournalComponent],
   templateUrl: "./administration.component.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -186,10 +185,6 @@ export class AdministrationComponent {
   readonly preferences = signal<OrganizationPreference[]>(
     PREF_META.map((x) => ({ ...x, enabled: false })),
   );
-  private readonly auditSignal = signal<OrganizationAuditEntry[]>([]);
-  get audit(): OrganizationAuditEntry[] {
-    return this.auditSignal();
-  }
   readonly saved = signal(false);
   readonly brandingSaved = signal(false);
   readonly activeSettingsTab = signal<"general" | "notifications" | "security">(
@@ -424,23 +419,6 @@ export class AdministrationComponent {
     await this.persist("organizationAdmin.api.saveError");
   }
 
-  exportAudit(): void {
-    const rows = this.auditSignal();
-    const esc = (v: string) => `"${(v ?? "").replaceAll('"', '""')}"`;
-    const csv = [
-      "Action;Acteur;Détail;Date",
-      ...rows.map((x) =>
-        [x.actionKey, x.actor, x.detailKey, x.date].map(esc).join(";"),
-      ),
-    ].join("\r\n");
-    const blob = new Blob(["\ufeff", csv], { type: "text/csv;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "audit-organisation.csv";
-    a.click();
-    URL.revokeObjectURL(url);
-  }
 
   cardIconClass(tone: string): string {
     if (tone === "orange") return "bg-[#fff0d6] text-[#d47b00]";
@@ -448,16 +426,11 @@ export class AdministrationComponent {
     if (tone === "purple") return "bg-[#efe9ff] text-[#6f4ec7]";
     return "bg-[#e6f2ff] text-[#2a64a2]";
   }
-  auditDotClass(tone: string): string {
-    if (tone === "green") return "bg-[#22a84b]";
-    if (tone === "amber") return "bg-[#f59e0b]";
-    return "bg-[#2a64a2]";
-  }
 
   private async load(organizationId: string): Promise<void> {
     const seq = ++this.loadSequence;
     try {
-      const [dto, dashboard, audit] = await Promise.all([
+      const [dto, dashboard] = await Promise.all([
         firstValueFrom(this.api.get(organizationId)),
         firstValueFrom(
           this.reporting.organizationDashboard(organizationId),
@@ -467,15 +440,6 @@ export class AdministrationComponent {
             "/administration",
           );
           return null;
-        }),
-        firstValueFrom(
-          this.reporting.audit({ organizationId, page: 1, pageSize: 20 }),
-        ).catch(() => {
-          this.notifications.error(
-            "organizationAdmin.api.auditError",
-            "/administration",
-          );
-          return { items: [], page: 1, pageSize: 20, total: 0 };
         }),
       ]);
       if (seq !== this.loadSequence || this.workspace.organization()?.apiId !== organizationId) return;
@@ -490,7 +454,6 @@ export class AdministrationComponent {
         students: dashboard?.learners ?? 0,
         activeCohorts: dashboard?.activeCohorts ?? 0,
       });
-      this.auditSignal.set((audit?.items ?? []).map((x) => this.mapAudit(x)));
     } catch {
       if (seq !== this.loadSequence || this.workspace.organization()?.apiId !== organizationId) return;
       this.reset();
@@ -667,44 +630,6 @@ export class AdministrationComponent {
     target.set(true);
     window.setTimeout(() => target.set(false), 1800);
   }
-  private mapAudit(x: AuditEntry): OrganizationAuditEntry {
-    const actor = x?.userDisplayName?.trim() || x?.userId?.trim() || "";
-    const initials = actor
-      .split(/\s+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((v) => v[0] ?? "")
-      .join("")
-      .toUpperCase();
-    const action = (x?.action ?? "").trim();
-    const detail = [x?.entityType ?? "", x?.route ?? ""]
-      .filter(Boolean)
-      .join(" · ");
-    const timezone = this.generalSettings().timezone || "Europe/Paris";
-    const date = x?.occurredAtUtc
-      ? new Intl.DateTimeFormat("fr-FR", {
-          dateStyle: "short",
-          timeStyle: "short",
-          timeZone: timezone,
-        }).format(new Date(x.occurredAtUtc))
-      : "";
-    const lower = action.toLowerCase();
-    const tone: OrganizationAuditEntry["tone"] =
-      lower.includes("create") || lower.includes("post")
-        ? "green"
-        : lower.includes("delete") || lower.includes("revoke")
-          ? "amber"
-          : "blue";
-    return {
-      id: x?.id ?? "",
-      actor,
-      initials,
-      actionKey: action,
-      detailKey: detail,
-      date,
-      tone,
-    };
-  }
   private reset(): void {
     this.lastDto = null;
     this.conflictOrganizationId = "";
@@ -726,6 +651,5 @@ export class AdministrationComponent {
       endOfDayReport: false,
     });
     this.metrics.set({ users: 0, trainers: 0, students: 0, activeCohorts: 0 });
-    this.auditSignal.set([]);
   }
 }

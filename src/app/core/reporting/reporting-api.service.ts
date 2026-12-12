@@ -114,6 +114,10 @@ export class ReportingApiService {
     filters: {
       organizationId?: string;
       action?: string;
+      search?: string;
+      category?: string;
+      entityId?: string;
+      changesOnly?: boolean;
       entityType?: string;
       userId?: string;
       from?: string;
@@ -129,6 +133,12 @@ export class ReportingApiService {
       }
     });
     return this.http.get<PagedAudit>(`${this.base}/audit`, { params });
+  }
+
+  exportAudit(filters: {organizationId: string; changesOnly: boolean; search?: string; category?: string; action?: string; userId?: string; from?: string; to?: string}, format: 'csv'|'pdf', language: 'fr'|'en'): Observable<Blob> {
+    let params = new HttpParams().set('format',format).set('language',language);
+    for (const [key,value] of Object.entries(filters)) if(value !== undefined && value !== '') params = params.set(key,String(value));
+    return this.http.get(`${this.base}/audit/export`,{params,responseType:'blob'});
   }
 
   exportCohort(cohortId: string): Observable<Blob> {

@@ -9,14 +9,12 @@ import {
 import { firstValueFrom } from "rxjs";
 import type { StudentStatus } from "../models/app.models";
 import type {
-  AuditLogItem,
   ReportPromotionOption,
   ReportStudentRow,
 } from "../models/reports.models";
 import { ApplicationNotificationService } from "../notifications/application-notification.service";
 import { RealtimeService } from "../realtime/realtime.service";
 import type {
-  AuditEntry,
   CohortLearnerDashboard,
 } from "../reporting/reporting.models";
 import { sumHoursFromMinutes, sumAttendanceCounts } from "../reporting/attendance-totals";
@@ -24,7 +22,6 @@ import { ReportingApiService } from "../reporting/reporting-api.service";
 import { WorkplaceApiService } from "../workplace/workplace-api.service";
 import type { WorkplacePeriodDto } from "../workplace/workplace.models";
 import { SessionService } from "../session/session.service";
-import { TranslateService } from "../i18n/translate.service";
 import { WorkspaceContextService } from "../workspace/workspace-context.service";
 
 @Injectable({ providedIn: "root" })
@@ -35,12 +32,10 @@ export class ReportsApiStoreService {
   private readonly session = inject(SessionService);
   private readonly realtime = inject(RealtimeService);
   private readonly notifications = inject(ApplicationNotificationService);
-  private readonly translate = inject(TranslateService);
 
   private readonly promotionIdSignal = signal("");
   private readonly promotionOrganizationSignal = signal("");
   private readonly studentsSignal = signal<ReportStudentRow[]>([]);
-  private readonly auditSignal = signal<AuditLogItem[]>([]);
   private readonly internshipPeriodsSignal = signal<WorkplacePeriodDto[]>([]);
   private readonly internshipEnabledSignal = signal(false);
   readonly internshipLoading = signal(false);
@@ -70,7 +65,6 @@ export class ReportsApiStoreService {
     this.promotions().some((row) => row.id === this.promotionId() && !!row.apiId),
   );
   readonly students = this.studentsSignal.asReadonly();
-  readonly auditLog = this.auditSignal.asReadonly();
   readonly internshipPeriods = this.internshipPeriodsSignal.asReadonly();
   readonly internshipPlannedHours = computed(() =>
     this.round1(this.internshipPeriodsSignal().reduce((sum, p) =>
@@ -119,10 +113,6 @@ export class ReportsApiStoreService {
       : 0;
   });
 
-  readonly canSeeAudit = computed(() => {
-    const role = this.session.role();
-    return role === "direction" || role === "secretariat";
-  });
 
   constructor() {
     void this.realtime.start().catch(() => undefined);
@@ -132,7 +122,6 @@ export class ReportsApiStoreService {
       const resolved = this.promotionId();
       const generation = ++this.generation;
       this.studentsSignal.set([]);
-      this.auditSignal.set([]);
       this.internshipPeriodsSignal.set([]);
       this.internshipLoadError.set(false);
       this.loadError.set(false);
@@ -277,24 +266,10 @@ export class ReportsApiStoreService {
     const request = ++this.request;
     this.loading.set(true);
     try {
-      const organizationApiId = this.text(this.workspace.organization()?.apiId);
       const learnerPromise = option?.apiId
         ? firstValueFrom(this.reporting.cohortLearners(option.apiId))
         : Promise.resolve([] as CohortLearnerDashboard[]);
-      const auditPromise =
-        this.canSeeAudit() && organizationApiId
-          ? firstValueFrom(
-              this.reporting.audit({
-                organizationId: organizationApiId,
-                page: 1,
-                pageSize: 50,
-              }),
-            )
-          : Promise.resolve({ items: [], page: 1, pageSize: 50, total: 0 });
-      const [learnersResult, auditResult] = await Promise.allSettled([
-        learnerPromise,
-        auditPromise,
-      ]);
+      const [learnersResult] = await Promise.allSettled([learnerPromise]);
       if (generation !== this.generation || request !== this.request)
         return false;
 
@@ -303,22 +278,13 @@ export class ReportsApiStoreService {
         Array.isArray(learnersResult.value)
           ? learnersResult.value
           : [];
-      const audit =
-        auditResult.status === "fulfilled" &&
-        Array.isArray(auditResult.value?.items)
-          ? auditResult.value.items
-          : [];
       this.studentsSignal.set(learners.map((row) => this.student(row)));
-      this.auditSignal.set(audit.map((row) => this.audit(row)));
       const failed =
-        learnersResult.status === "rejected" ||
-        auditResult.status === "rejected";
+        learnersResult.status === "rejected";
       this.loadError.set(failed);
       if (failed) {
         this.notifications.error(
-          learnersResult.status === "rejected"
-            ? "reports.api.loadFailed"
-            : "reports.api.auditFailed",
+          "reports.api.loadFailed",
           "/rapports",
         );
       }
@@ -326,7 +292,6 @@ export class ReportsApiStoreService {
     } catch {
       if (generation === this.generation && request === this.request) {
         this.studentsSignal.set([]);
-        this.auditSignal.set([]);
         this.loadError.set(true);
         this.notifications.error("reports.api.loadFailed", "/rapports");
       }
@@ -358,17 +323,6 @@ export class ReportsApiStoreService {
     };
   }
 
-  private audit(row: AuditEntry): AuditLogItem {
-    return {
-      id: this.text(row?.id),
-      dateTime: this.formatDateTime(row?.occurredAtUtc),
-      author: this.text(row?.userDisplayName) || this.text(row?.userId),
-      actionKey: this.text(row?.action),
-      oldValue: "",
-      newValue: "",
-      reasonKey: "",
-    };
-  }
 
   private status(row: CohortLearnerDashboard): StudentStatus {
     const enrollment = this.text(row?.enrollmentStatus).toLowerCase();
@@ -384,22 +338,6 @@ export class ReportsApiStoreService {
     return "good";
   }
 
-  private formatDateTime(value: unknown): string {
-    const date = new Date(this.text(value));
-    if (Number.isNaN(date.getTime())) return "";
-    return new Intl.DateTimeFormat(
-      this.translate.locale() === "en" ? "en-GB" : "fr-FR",
-      {
-        day: "2-digit",
-        month: "2-digit",
-        year: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-        hourCycle: "h23",
-        timeZone: "Europe/Paris",
-      },
-    ).format(date);
-  }
 
   private safeFileName(value: string): string {
     return this.text(value)

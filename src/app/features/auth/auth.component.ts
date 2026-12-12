@@ -17,7 +17,8 @@ import {
   Validators,
 } from "@angular/forms";
 import { ActivatedRoute, Router, RouterLink } from "@angular/router";
-import { firstValueFrom } from "rxjs";
+import { catchError, firstValueFrom, map, merge, of, startWith, Subject, switchMap, tap, timeout, timer } from "rxjs";
+import { readPasswordEvaluation, passwordCriterionTranslation, type AuthGatePasswordEvaluation } from "./server-password-evaluation";
 import { TranslatePipe } from "../../core/i18n/translate.pipe";
 import { TranslateService } from "../../core/i18n/translate.service";
 import type { UserRole } from "../../core/models/app.models";
@@ -84,6 +85,26 @@ export class AuthComponent {
   readonly publishedBackground = computed(() => this.publishedBranding.assetUrl(this.publishedTheme()?.backgroundAssetId));
 
   constructor() {
+    // Subscribe only on the registration screen; cleanup cancels in-flight checks.
+    effect(onCleanup => {
+      if (!this.isRegister()) return;
+      const control = this.registerForm.controls.password;
+      const subscription = merge(control.valueChanges, this.passwordRetry.pipe(map(() => control.value))).pipe(
+        startWith(control.value),
+        tap(() => { this.passwordEvaluation.set(null); this.passwordCheckState.set("pending"); }),
+        // Cancel immediately on input, including during the debounce window.
+        switchMap(password => timer(password ? 500 : 0).pipe(
+          switchMap(() => this.authGate.validatePassword(password, "registration").pipe(timeout(10000))),
+          map(readPasswordEvaluation),
+          map(result => ({ result, state: "ready" as const })),
+          catchError((error: { status?: number }) => of({ result: null, state: error?.status === 429 ? "limited" as const : "unavailable" as const })),
+        )),
+      ).subscribe(({result, state}) => {
+        this.passwordEvaluation.set(result);
+        this.passwordCheckState.set(state);
+      });
+      onCleanup(() => subscription.unsubscribe());
+    });
     // Resolve the published theme whenever the login URL changes.
     // The public endpoint currently accepts organization GUIDs only.
     this.route.queryParamMap.subscribe(params => {
@@ -110,6 +131,16 @@ export class AuthComponent {
   readonly showPassword = signal(false);
   readonly showConfirmPassword = signal(false);
   readonly submitted = signal(false);
+  readonly passwordEvaluation = signal<AuthGatePasswordEvaluation | null>(null);
+  readonly passwordCheckState = signal<"pending" | "ready" | "limited" | "unavailable">("pending");
+  readonly passwordAccepted = computed(() => this.passwordCheckState() === "ready" && this.passwordEvaluation()?.isValid === true);
+  readonly passwordCriterionTranslation = passwordCriterionTranslation;
+  private readonly passwordRetry = new Subject<void>();
+
+  retryPasswordValidation(): void {
+    if (this.passwordCheckState() !== "pending") this.passwordRetry.next();
+  }
+
   private pendingMfaToken = "";
   private pendingCurrentPassword = "";
 
@@ -204,7 +235,7 @@ export class AuthComponent {
     ),
     password: new FormControl("", {
       nonNullable: true,
-      validators: [Validators.required, Validators.minLength(8)],
+      validators: [Validators.required],
     }),
     confirmPassword: new FormControl("", {
       nonNullable: true,
@@ -543,12 +574,14 @@ export class AuthComponent {
   }
 
   async submitRegister(): Promise<void> {
+    if (this.loading()) return;
     this.submitted.set(true);
     this.error.set("");
     this.message.set("");
 
     if (
       this.registerForm.invalid ||
+      !this.passwordAccepted() ||
       this.registerForm.controls.password.value !==
         this.registerForm.controls.confirmPassword.value
     ) {
@@ -571,6 +604,8 @@ export class AuthComponent {
         }),
       );
 
+      this.registerForm.controls.password.reset();
+      this.registerForm.controls.confirmPassword.reset();
       await this.handleRegistrationResult(result);
     } catch (e) {
       this.error.set(this.translate.instant(registrationErrorKey(e)));
@@ -600,6 +635,10 @@ export class AuthComponent {
     this.submitted.set(false);
     this.error.set("");
     this.loginStep.set("email");
+    this.registerForm.controls.password.reset();
+    this.registerForm.controls.confirmPassword.reset();
+    this.passwordEvaluation.set(null);
+    this.passwordCheckState.set("pending");
     this.mode.set("login");
     void this.router.navigate(["/connexion"], {
       queryParams: {

@@ -1,0 +1,30 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const ts=require('typescript');
+const root=path.join(__dirname,'..');
+const base='src/app/features/distance-learning/';
+function load(file, dependencies={}) {
+  const source=fs.readFileSync(path.join(root,file),'utf8');
+  const result=ts.transpileModule(source,{reportDiagnostics:true,compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,experimentalDecorators:true}});
+  assert.deepEqual(result.diagnostics.filter(d=>d.category===ts.DiagnosticCategory.Error),[]);
+  const m={exports:{}};
+  new Function('exports','module','require',result.outputText)(m.exports,m,n=>dependencies[n]??{});
+  return m.exports;
+}
+const paris=load('src/app/core/training-delivery/paris-time.ts');
+const {validateDistanceCreate:validate,isWebMeetingUrl}=load(base+'distance-create-validation.ts',{'../../core/training-delivery/paris-time':paris});
+const live={kind:'live',title:'Cours',date:'2026-12-14',start:'08:00',end:'10:00',platform:'teams',joinUrl:'https://example.org/meeting',estimatedMinutes:0,dueDate:''};
+const asyncModule={...live,kind:'async',date:'',start:'',end:'',joinUrl:'',estimatedMinutes:45,dueDate:'2026-12-15'};
+test('valid live and async ignore inactive fields',()=>{assert.deepEqual(validate(live),{});assert.deepEqual(validate(asyncModule),{});});
+test('missing live link is explicitly invalid',()=>assert.equal(validate({...live,joinUrl:'  '}).joinUrl,'required'));
+test('missing live date and times',()=>assert.deepEqual(validate({...live,date:'',start:'',end:''}),{date:'required',start:'required',end:'required'}));
+test('equal or inverted hours rejected',()=>{for(const end of ['08:00','07:59'])assert.equal(validate({...live,end}).end,'endAfterStart');});
+test('DST ambiguity or gap rejected',()=>{assert.equal(validate({...live,date:'2026-03-29',start:'02:30',end:'04:00'}).start,'invalidTime');assert.equal(validate({...live,date:'2026-10-25',start:'02:30',end:'04:00'}).start,'invalidTime');});
+test('URL scheme and format validated',()=>{for(const joinUrl of ['javascript:alert(1)','ftp://example.org','not a URL'])assert.equal(validate({...live,joinUrl}).joinUrl,'invalidLink');assert.equal(isWebMeetingUrl('https://example.org'),true);});
+test('title and link max length enforced',()=>{assert.equal(validate({...live,title:'x'.repeat(241)}).title,'titleTooLong');assert.equal(validate({...live,joinUrl:'https://example.org/'+ 'x'.repeat(2000)}).joinUrl,'linkTooLong');});
+test('async duration must be positive integral and fit backend int',()=>{for(const estimatedMinutes of [0,-1,1.5,NaN,2147483648])assert.equal(validate({...asyncModule,estimatedMinutes}).estimatedMinutes,'invalidDuration');assert.equal(validate({...asyncModule,estimatedMinutes:null}).estimatedMinutes,'required');assert.deepEqual(validate({...asyncModule,estimatedMinutes:1}),{});});
+test('async due date mandatory and valid',()=>{assert.equal(validate({...asyncModule,dueDate:''}).dueDate,'required');assert.equal(validate({...asyncModule,dueDate:'2026-02-30'}).dueDate,'invalidDate');});
+test('template exposes all field messages and pending/error status',()=>{const h=fs.readFileSync(path.join(root,base+'distance-learning.component.html'),'utf8');for(const f of ['title','date','start','end','platform','joinUrl','estimatedMinutes','dueDate']){assert.ok(h.includes(`id="distance-${f}-error"`));assert.ok(h.includes(`fieldError('${f}')`));}assert.ok(h.includes('createError() | t'));assert.ok(h.includes('creating() || store.saving()'));});
+test('FR and EN contain every validation key',()=>{for(const lang of ['fr','en']){const d=JSON.parse(fs.readFileSync(path.join(root,`public/i18n/${lang}.json`),'utf8')).distanceLearning.drawer;for(const k of ['required','titleTooLong','linkTooLong','invalidLink','invalidTime','endAfterStart','invalidDuration','invalidDate','invalidForm','saveFailed'])assert.ok(d.errors[k]);assert.ok(d.requiredHint);assert.ok(d.saving);}});

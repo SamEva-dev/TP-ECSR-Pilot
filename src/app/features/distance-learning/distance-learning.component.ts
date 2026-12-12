@@ -9,7 +9,7 @@ import {
   FormControl,
   FormGroup,
   ReactiveFormsModule,
-  Validators,
+  AbstractControl,
 } from "@angular/forms";
 import { DistanceLearningApiStoreService } from "../../core/api-data/distance-learning-api-store.service";
 import { TrainingSessionApiStoreService } from "../../core/api-data/training-session-api-store.service";
@@ -21,6 +21,7 @@ import type {
   DistancePlatform,
   DistanceResourceType,
 } from "../../core/models/distance-learning.models";
+import { validateDistanceCreate, isWebMeetingUrl, type DistanceCreateField, type DistanceCreateValue } from "./distance-create-validation";
 import { SessionService } from "../../core/session/session.service";
 import { WorkspaceContextService } from "../../core/workspace/workspace-context.service";
 
@@ -39,6 +40,9 @@ export class DistanceLearningComponent {
   readonly drawerOpen = signal(false);
   readonly selectedLiveId = signal("");
   readonly saved = signal(false);
+  readonly createSubmitted = signal(false);
+  readonly createError = signal("");
+  readonly creating = signal(false);
   readonly joined = signal(false);
   readonly moduleFilter = signal<"all" | DistanceModuleStatus>("all");
 
@@ -210,11 +214,9 @@ export class DistanceLearningComponent {
     kind: new FormControl<"live" | "async">("live", { nonNullable: true }),
     title: new FormControl("", {
       nonNullable: true,
-      validators: [Validators.required],
     }),
     date: new FormControl("", {
       nonNullable: true,
-      validators: [Validators.required],
     }),
     start: new FormControl("", { nonNullable: true }),
     end: new FormControl("", { nonNullable: true }),
@@ -222,33 +224,56 @@ export class DistanceLearningComponent {
     joinUrl: new FormControl("", { nonNullable: true }),
     estimatedMinutes: new FormControl(0, { nonNullable: true }),
     dueDate: new FormControl("", { nonNullable: true }),
-  });
+  }, { validators: (control: AbstractControl) => {
+    const errors = validateDistanceCreate(control.getRawValue() as DistanceCreateValue);
+    return Object.keys(errors).length ? errors : null;
+  }});
+
+  fieldError(field: DistanceCreateField): string {
+    const control = this.createForm.controls[field];
+    return this.createSubmitted() || control.touched || control.dirty
+      ? this.createForm.errors?.[field] ?? "" : "";
+  }
 
   openCreateDrawer(): void {
+    this.createSubmitted.set(false);
+    this.createError.set("");
     this.drawerOpen.set(true);
   }
   closeDrawer(): void {
+    if (this.creating()) return;
     this.drawerOpen.set(false);
   }
 
   async createDistanceItem(): Promise<void> {
+    if (this.creating() || this.store.saving() || !this.canCreate()) return;
+    this.createSubmitted.set(true);
+    this.createError.set("");
     if (this.createForm.invalid) {
       this.createForm.markAllAsTouched();
       return;
     }
     const value = this.createForm.getRawValue();
-    if (value.kind === "live") {
-      const created = await this.store.createLive(value);
-      if (!created) return;
-      this.selectedLiveId.set(created.id);
-    } else {
-      const created = await this.store.createModule(value);
-      if (!created) return;
+    this.creating.set(true);
+    try {
+      if (value.kind === "live") {
+        const created = await this.store.createLive(value);
+        if (!created) { this.createError.set("distanceLearning.drawer.errors.saveFailed"); return; }
+        this.selectedLiveId.set(created.id);
+      } else {
+        const created = await this.store.createModule(value);
+        if (!created) { this.createError.set("distanceLearning.drawer.errors.saveFailed"); return; }
+      }
+      this.drawerOpen.set(false);
+      this.saved.set(true);
+      this.createForm.reset();
+      this.createSubmitted.set(false);
+      window.setTimeout(() => this.saved.set(false), 1800);
+    } catch {
+      this.createError.set("distanceLearning.drawer.errors.saveFailed");
+    } finally {
+      this.creating.set(false);
     }
-    this.drawerOpen.set(false);
-    this.saved.set(true);
-    this.createForm.controls.title.setValue("");
-    window.setTimeout(() => this.saved.set(false), 1800);
   }
 
   selectLive(sessionId: string): void {
@@ -259,7 +284,7 @@ export class DistanceLearningComponent {
     const session = this.selectedLive();
     if (!session) return;
     const url = this.store.rawJoinUrl(session.id);
-    if (!url) return;
+    if (!url || !isWebMeetingUrl(url)) return;
     window.open(url, "_blank", "noopener,noreferrer");
     this.joined.set(true);
     window.setTimeout(() => this.joined.set(false), 1800);

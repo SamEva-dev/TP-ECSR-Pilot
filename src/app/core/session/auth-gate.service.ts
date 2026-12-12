@@ -91,6 +91,10 @@ export class AuthGateService {
   private readonly tokens = inject(AuthTokenStore);
   private readonly baseUrl = `${environment.authGateBaseUrl}/api/Auth`;
 
+  validatePassword(password: string, purpose: "registration" | "reset" | "change"): Observable<unknown> {
+    return this.http.post<unknown>(`${this.baseUrl}/validate-password`, { password, purpose });
+  }
+
   listContexts(): Observable<{ memberships: AuthGateMembership[] }> {
     return this.http.get<{ memberships: AuthGateMembership[] }>(
       `${environment.authGateBaseUrl}/api/account/applications/memberships`,

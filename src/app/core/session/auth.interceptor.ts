@@ -33,6 +33,10 @@ function isProtectedAuthGatePath(path: string): boolean {
 }
 
 export const authInterceptor: HttpInterceptorFn = (request, next) => {
+  const publicValidationUrl = `${environment.authGateBaseUrl.replace(/\/+$/, "")}/api/Auth/validate-password`;
+  if (request.method === "POST" && request.url === publicValidationUrl) {
+    return next(request.clone({ headers: request.headers.delete("Authorization").delete("X-Workspace-Id") }));
+  }
   if (inject(AuthTokenStore).isOidc()) return oidcApiInterceptor(request, next);
   const tokens = inject(AuthTokenStore);
   const refresh = inject(AuthRefreshService);

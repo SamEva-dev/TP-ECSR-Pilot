@@ -99,6 +99,7 @@ export interface AttendanceSheetApi {
 }
 
 export interface SaveAttendanceApiRequest {
+  auditReason?: string;
   entries: Array<{
     enrollmentId: string;
     status: Exclude<AttendanceStatus, "pending">;

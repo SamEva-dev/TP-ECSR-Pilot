@@ -5,6 +5,7 @@ import {
   signal,
 } from "@angular/core";
 import { ReportsApiStoreService } from "../../core/api-data/reports-api-store.service";
+import { AuditJournalComponent } from "../../shared/audit/audit-journal.component";
 import { TranslatePipe } from "../../core/i18n/translate.pipe";
 import { ProgressBarComponent } from "../../shared/ui/progress-bar.component";
 import { StatusPillComponent } from "../../shared/ui/status-pill.component";
@@ -14,7 +15,7 @@ type ReportType =
 
 @Component({
   selector: "app-reports",
-  imports: [TranslatePipe, ProgressBarComponent, StatusPillComponent],
+  imports: [TranslatePipe, ProgressBarComponent, StatusPillComponent, AuditJournalComponent],
   templateUrl: "./reports.component.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -33,7 +34,6 @@ export class ReportsComponent {
   readonly totalCompletedHours = this.store.totalCompletedHours;
   readonly totalCatchupHours = this.store.totalCatchupHours;
   readonly averageProgress = this.store.averageProgress;
-  readonly canSeeAudit = this.store.canSeeAudit;
   readonly internshipPeriods = this.store.internshipPeriods;
   readonly internshipPlannedHours = this.store.internshipPlannedHours;
   readonly internshipCompletedHours = this.store.internshipCompletedHours;
@@ -43,9 +43,6 @@ export class ReportsComponent {
 
   get promotions() {
     return this.store.promotions();
-  }
-  get auditLog() {
-    return this.store.auditLog();
   }
 
   readonly reportTypes: { key: ReportType; labelKey: string }[] = [

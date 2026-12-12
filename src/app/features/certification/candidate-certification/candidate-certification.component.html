@@ -271,6 +271,10 @@
             class="mt-2 w-full resize-none rounded-[12px] border border-[#dbe2ea] bg-white p-3 text-[12px] font-normal outline-none focus:border-[#91acd0] focus:ring-2 focus:ring-blue-100"
           ></textarea>
         </label>
+        <label class="mt-4 block text-sm font-semibold text-slate-700">{{ 'audit.ui.correctionReason' | t }}
+          <textarea [(ngModel)]="auditReason" maxlength="500" rows="2" [disabled]="!evaluationAvailable() || store.saving()" class="mt-1 block w-full rounded-lg border p-3 font-normal"></textarea>
+          <span class="text-xs font-normal text-slate-500">{{ 'audit.ui.correctionHint' | t }}</span>
+        </label>
         <div class="mt-4 flex flex-wrap justify-end gap-2">
           <button
             type="button"

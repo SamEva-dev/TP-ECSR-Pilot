@@ -130,7 +130,7 @@ export class AttendanceApiStoreService {
     return this.load(sessionId, this.generation);
   }
 
-  async save(students: AttendanceStudent[]): Promise<boolean> {
+  async save(students: AttendanceStudent[], auditReason = ""): Promise<boolean> {
     if (this.saving || this.loading() || this.loadError()) return false;
     const row = this.selectedSession();
     if (!row?.id) {
@@ -216,7 +216,7 @@ export class AttendanceApiStoreService {
         return false;
       }
       failingEnrollmentId = "";
-      const saved = await this.api.saveAttendance(row.id, { entries });
+      const saved = await this.api.saveAttendance(row.id, { entries, auditReason: auditReason.trim() || undefined });
       // A late response from another session must never overwrite the active one.
       if (generation !== this.generation || row.id !== (this.selectedSession()?.id ?? ""))
         return false;
@@ -230,7 +230,7 @@ export class AttendanceApiStoreService {
     } catch (error) {
       if (generation === this.generation && row.id === this.selectedSession()?.id) {
         const code = apiErrorCode(error) || (error instanceof Error ? error.message : "");
-        const known = ["ATTENDANCE_TIME_INVALID", "ATTENDANCE_TIME_PAIR_REQUIRED", "ATTENDANCE_LATE_TIMES_REQUIRED", "ATTENDANCE_ENTRY_INVALID", "ATTENDANCE_DURATION_INVALID", "ATTENDANCE_TIME_RANGE_INVALID", "ATTENDANCE_OUTSIDE_SESSION", "ATTENDANCE_LATE_ARRIVAL_INVALID", "ATTENDANCE_ENROLLMENT_INVALID", "ATTENDANCE_SESSION_INVALID", "ATTENDANCE_PRESENT_MINUTES_INVALID", "ATTENDANCE_DURATION_MISMATCH", "ATTENDANCE_ABSENCE_TIME_INVALID", "ATTENDANCE_COMMENT_TOO_LONG"];
+        const known = ["ATTENDANCE_TIME_INVALID", "ATTENDANCE_TIME_PAIR_REQUIRED", "ATTENDANCE_LATE_TIMES_REQUIRED", "ATTENDANCE_ENTRY_INVALID", "ATTENDANCE_DURATION_INVALID", "ATTENDANCE_TIME_RANGE_INVALID", "ATTENDANCE_OUTSIDE_SESSION", "ATTENDANCE_LATE_ARRIVAL_INVALID", "ATTENDANCE_ENROLLMENT_INVALID", "ATTENDANCE_SESSION_INVALID", "ATTENDANCE_PRESENT_MINUTES_INVALID", "ATTENDANCE_DURATION_MISMATCH", "ATTENDANCE_ABSENCE_TIME_INVALID", "ATTENDANCE_COMMENT_TOO_LONG", "AUDIT_REASON_REQUIRED", "AUDIT_REASON_TOO_LONG"];
         const key = known.includes(code) ? `productionQa.attendance.${code}` : "attendance.real.saveFailed";
         this.saveValidation.set({ key, enrollmentId: failingEnrollmentId });
         this.notifications.error(key, "/presences");

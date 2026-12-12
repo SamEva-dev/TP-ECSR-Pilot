@@ -100,7 +100,7 @@ export class CertificationApiService {
   }
   saveAssessmentBatch(
     candidateId: string,
-    body: { assessments: { stepDefinitionId: string; juryDisplayName: string; outcome: string; score: number | null; comment: string | null }[]; finalize: boolean },
+    body: { assessments: { stepDefinitionId: string; juryDisplayName: string; outcome: string; score: number | null; comment: string | null }[]; finalize: boolean; auditReason?: string },
   ) {
     return this.http.put<CertificationCandidate>(
       `${this.base}/candidates/${encodeURIComponent(candidateId)}/assessments/batch`,

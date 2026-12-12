@@ -45,7 +45,18 @@ export interface ReportingTrendPoint {
   value: number;
 }
 
+export interface AuditFieldChange {
+  subjectId: string; subjectLabel?: string | null; field: string; before: string | null; after: string | null;
+}
+
 export interface AuditEntry {
+  category?: string;
+  actionKey?: string;
+  entityLabel?: string | null;
+  changes?: AuditFieldChange[];
+  reason?: string | null;
+  actorRoles?: string[];
+  actorNameResolvedFromDirectory?: boolean;
   id: string;
   organizationId?: string | null;
   userId?: string | null;

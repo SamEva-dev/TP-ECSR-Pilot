@@ -304,6 +304,7 @@ export class CertificationApiStoreService {
     levels: Record<string, "satisfactory" | "partial" | "insufficient">,
     comment: string,
     finalize = false,
+    auditReason = "",
   ): Promise<boolean> {
     if (this.saving()) return false;
     const candidate = this.candidatesSignal().find(
@@ -349,6 +350,7 @@ export class CertificationApiStoreService {
           comment: this.optionalText(comment),
         })),
         finalize,
+        auditReason: auditReason.trim() || undefined,
       }));
       if (this.text(updated?.id) !== this.text(candidateId) || this.text(updated?.examSessionId) !== sessionId)
         throw new Error("CERTIFICATION_BATCH_RESPONSE_INVALID");
@@ -371,7 +373,7 @@ export class CertificationApiStoreService {
           this.loadError.set(true);
         }
         this.notifications.error(
-          status === 409 ? "certification.api.saveConflict" : "certification.api.saveFailed",
+          apiErrorCode(error) === "AUDIT_REASON_REQUIRED" ? "audit.ui.reasonRequired" : apiErrorCode(error) === "AUDIT_REASON_TOO_LONG" ? "audit.ui.reasonTooLong" : status === 409 ? "certification.api.saveConflict" : "certification.api.saveFailed",
           this.session.role() === "jury" ? "/jury" : "/certification",
         );
       }

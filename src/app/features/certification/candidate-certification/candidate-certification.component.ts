@@ -113,6 +113,7 @@ export class CandidateCertificationComponent {
     && this.candidate().ready && this.exam().status === "running" && !!this.scheme().id
     && !this.evaluationLocked() && !this.store.loading() && !this.store.loadError());
   juryNotes = "";
+  auditReason = "";
 
   constructor() {
     if (this.sessionService.role() === "jury") {
@@ -134,6 +135,7 @@ export class CandidateCertificationComponent {
           }
         }
         this.juryLevels.set(levels);
+        this.auditReason = "";
         this.juryNotes =
           raw?.assessments?.find((assessment) => Boolean(assessment.comment))
             ?.comment ?? "";
@@ -161,6 +163,7 @@ export class CandidateCertificationComponent {
       candidate.id,
       this.juryLevels(),
       this.juryNotes ?? "",
+      false, this.auditReason,
     );
     this.evaluationSaved.set(saved);
     if (!saved) this.evaluationError.set("saveFailed");
@@ -183,7 +186,7 @@ export class CandidateCertificationComponent {
       candidate.id,
       this.juryLevels(),
       this.juryNotes ?? "",
-      true,
+      true, this.auditReason,
     );
     this.evaluationSaved.set(saved);
     if (!saved) this.evaluationError.set("saveFailed");

@@ -71,6 +71,7 @@ export class AttendanceComponent {
   private readonly signatureClock = signal(Date.now());
   readonly students = signal<AttendanceStudent[]>([]);
   readonly saved = signal(false);
+  readonly auditReason = signal("");
   readonly saving = signal(false);
   readonly draftConflict = signal(false);
   private draftSessionId = "";
@@ -101,6 +102,7 @@ export class AttendanceComponent {
     effect(() => {
       const sessionId = this.attendance.session().id;
       this.sessionService.session();
+      this.auditReason.set("");
       this.sessionHours.set(null);
       this.hoursError.set(false);
       ++this.hoursRequest;
@@ -474,9 +476,10 @@ export class AttendanceComponent {
     this.saving.set(true);
     this.saved.set(false);
     try {
-      const success = await this.attendance.save(this.students());
+      const success = await this.attendance.save(this.students(), this.auditReason());
       this.saved.set(success);
       if (success) {
+        this.auditReason.set("");
         this.selectedForSignature.set(new Set<string>());
         if (this.session.id) await Promise.all([this.loadSignatureHistory(this.session.id), this.loadSessionHours(this.session.id)]);
       }

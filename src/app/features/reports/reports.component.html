@@ -267,55 +267,5 @@
     }
   </article>
 
-  @if (canSeeAudit()) {
-    <article
-      class="mt-4 rounded-[17px] border border-[#dfe5ec] bg-white p-5 shadow-sm"
-    >
-      <h2 class="text-[16px] font-bold">{{ "reports.audit.title" | t }}</h2>
-      <p class="mt-0.5 text-[13px] text-[#768295]">
-        {{ "reports.audit.subtitle" | t }}
-      </p>
-
-      <div class="mt-4 overflow-x-auto">
-        <table class="min-w-[1000px] w-full text-left text-[12.5px]">
-          <thead>
-            <tr
-              class="border-b border-[#e0e6ed] text-[10.5px] uppercase text-[#687589]"
-            >
-              <th class="pb-2 pr-4">{{ "reports.audit.columns.date" | t }}</th>
-              <th class="pb-2 pr-4">
-                {{ "reports.audit.columns.author" | t }}
-              </th>
-              <th class="pb-2 pr-4">
-                {{ "reports.audit.columns.action" | t }}
-              </th>
-              <th class="pb-2 pr-4">
-                {{ "reports.audit.columns.oldValue" | t }}
-              </th>
-              <th class="pb-2 pr-4">
-                {{ "reports.audit.columns.newValue" | t }}
-              </th>
-              <th class="pb-2">{{ "reports.audit.columns.reason" | t }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (item of auditLog; track item.id) {
-              <tr class="border-b border-[#edf1f5] last:border-0">
-                <td class="py-3 pr-4 whitespace-nowrap">{{ item.dateTime }}</td>
-                <td class="py-3 pr-4">{{ item.author }}</td>
-                <td class="py-3 pr-4 font-medium text-[#26364a]">
-                  {{ item.actionKey | t }}
-                </td>
-                <td class="py-3 pr-4 text-[#768295]">{{ item.oldValue }}</td>
-                <td class="py-3 pr-4 font-medium text-[#22a84b]">
-                  {{ item.newValue }}
-                </td>
-                <td class="py-3 text-[#768295]">{{ item.reasonKey | t }}</td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-    </article>
-  }
+  <app-audit-journal [changesOnly]="true" />
 </section>
