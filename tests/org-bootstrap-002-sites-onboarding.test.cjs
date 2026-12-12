@@ -1,0 +1,30 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const ts=require('typescript');
+const root=path.join(__dirname,'..');
+const base='src/app/features/sites/';
+const read=p=>fs.readFileSync(path.join(root,p),'utf8');
+function fixture(){
+  let org={id:'a',apiId:'org-a'},user={userId:'user-a'};
+  const requests=[],effects=[],routes=[],creates=[],updates=[];
+  const signal=v=>{const s=()=>v;s.set=n=>v=n;s.update=f=>v=f(v);return s;};
+  const dependencies={Router:{navigateByUrl:async url=>routes.push(url)},ApplicationNotificationService:{error(){}},TranslateService:{},TranslatePipe:{},AccessPolicyService:{can:()=>true},WorkspaceContextService:{organization:()=>org,remoteWorkspaceError:()=>false,sites:()=>[],selectSite(){}},SessionService:{session:()=>user},SiteApiStoreService:{sites:()=>[],create:async (...a)=>{creates.push(a);return true;},update:async (...a)=>{updates.push(a);return true;}},ReferentialApiStoreService:{reload:async()=>{}},SiteDrawerComponent:{},OrganizationAdministrationApiService:{onboardingStatus:id=>({subscribe:observer=>{const r={id,observer,closed:false};requests.push(r);return{unsubscribe(){r.closed=true;}};}})}};
+  const core={Component:()=>c=>c,ChangeDetectionStrategy:{OnPush:0},computed:f=>f,effect:f=>effects.push({f}),inject:t=>t,signal};
+  const file=base+'sites.component.ts';const js=ts.transpileModule(read(file),{fileName:file,reportDiagnostics:true,compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,experimentalDecorators:true}});
+  assert.deepEqual(js.diagnostics.filter(d=>d.category===ts.DiagnosticCategory.Error),[]);
+  const mod={exports:{}};new Function('require','exports','module',js.outputText)(name=>name==='@angular/core'?core:dependencies,mod.exports,mod);
+  const component=new mod.exports.SitesComponent();
+  const run=()=>{for(const e of effects){e.cleanup?.();e.f(fn=>e.cleanup=fn);}};
+  const respond=(r,ready,id=r.id)=>r.observer.next({organizationId:id,ready});
+  run();return{component,requests,routes,creates,updates,run,respond,changeOrg:id=>org={id,apiId:'org-'+id},changeUser:id=>user={userId:id}};
+}
+test('loading and incomplete profile disable opening and submitting creation',async()=>{const f=fixture(),c=f.component;assert.equal(c.onboardingState(),'loading');c.addSite();assert.equal(c.drawerOpen(),false);f.respond(f.requests[0],false);assert.equal(c.onboardingState(),'blocked');c.addSite();await c.saveSite({});assert.equal(c.drawerOpen(),false);assert.equal(f.creates.length,0);c.openOrganizationSetup();assert.deepEqual(f.routes,['/organisation']);});
+test('server-ready profile permits creation; existing edit not gated',async()=>{const f=fixture(),c=f.component;f.respond(f.requests[0],true);assert.equal(c.canAddSite(),true);c.addSite();assert.equal(c.drawerOpen(),true);await c.saveSite({});assert.equal(f.creates.length,1);c.retryOnboarding();c.editSite({id:'existing'});await c.saveSite({});assert.equal(f.updates.length,1);});
+test('organization change immediately blocks old readiness and discards late results',()=>{const f=fixture(),c=f.component;f.respond(f.requests[0],true);f.changeOrg('b');assert.equal(c.canAddSite(),false);f.run();assert.equal(f.requests[0].closed,true);f.respond(f.requests[0],true);assert.equal(c.canAddSite(),false);f.respond(f.requests[1],true,'org-a');assert.equal(c.onboardingState(),'unavailable');});
+test('identity change invalidates previous readiness',()=>{const f=fixture(),c=f.component;f.respond(f.requests[0],true);f.changeUser('user-b');assert.equal(c.canAddSite(),false);f.run();f.respond(f.requests[0],true);assert.equal(c.canAddSite(),false);f.respond(f.requests[1],true);assert.equal(c.canAddSite(),true);});
+test('failed lookup fails closed; retry rejects stale replies and restores access only on success',()=>{const f=fixture(),c=f.component;f.requests[0].observer.error();assert.equal(c.onboardingState(),'unavailable');c.retryOnboarding();f.respond(f.requests[0],true);assert.equal(c.canAddSite(),false);f.run();f.respond(f.requests[1],true);assert.equal(c.canAddSite(),true);});
+test('template includes disabled creation, contextual guidance and drawer submit protection',()=>{const html=read(base+'sites.component.html');assert.match(html,/\(click\)="addSite\(\)" \[disabled\]="!canAddSite\(\)"/);assert.match(html,/sites\.onboarding\.openSetup/);assert.match(html,/\[creationBlocked\]="!canAddSite\(\)"/);assert.match(read(base+'site-drawer/site-drawer.component.html'),/\[disabled\]="!site\(\) && creationBlocked\(\)"/);assert.match(read(base+'site-drawer/site-drawer.component.ts'),/if \(!this\.site\(\) && this\.creationBlocked\(\)\) return;/);});
+for(const lang of ['fr','en'])test(`all site onboarding and save error keys translated — ${lang}`,()=>{const d=JSON.parse(read(`public/i18n/${lang}.json`));for(const key of ['loading','blocked','unavailable','openSetup'])assert.equal(typeof d.sites.onboarding[key],'string');for(const key of ['invalid','context','forbidden','conflict','unavailable'])assert.equal(typeof d.sites.validation.save[key],'string');assert.equal(typeof d.errors.ORGANIZATION_ONBOARDING_REQUIRED,'string');});
+test('site store uses the existing API error envelope parser for onboarding refusal',()=>{assert.match(read('src/app/core/api-data/site-api-store.service.ts'),/apiErrorCode\(error\) === "ORGANIZATION_ONBOARDING_REQUIRED"/);});

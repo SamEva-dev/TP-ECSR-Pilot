@@ -3468,10 +3468,20 @@
     "manager": {
       "choose": "Sélectionner un responsable d’établissement"
     },
+    "onboarding": {
+      "loading": "Vérification des prérequis administratifs…",
+      "unavailable": "Impossible de vérifier les prérequis administratifs. Réessayez avant de créer un établissement.",
+      "blocked": "Complétez et enregistrez l’identité de votre organisation et effectuez les vérifications requises avant de créer un établissement.",
+      "openSetup": "Aller au pilotage de l’organisation"
+    },
     "validation": {
       "managerRequired": "Sélectionnez un responsable d’établissement actif.",
       "fieldsRequired": "Renseignez tous les champs obligatoires.",
       "save": {
+        "invalid": "Les informations de l’établissement sont invalides. Vérifiez les champs et les prérequis de l’organisation.",
+        "context": "Sélectionnez une organisation valide.",
+        "forbidden": "Vous ne disposez pas des droits nécessaires pour créer cet établissement.",
+        "conflict": "Un conflit empêche la création de cet établissement. Vérifiez les données et réessayez.",
         "unavailable": "Impossible d’enregistrer l’établissement. Vérifiez les informations et réessayez."
       }
     }

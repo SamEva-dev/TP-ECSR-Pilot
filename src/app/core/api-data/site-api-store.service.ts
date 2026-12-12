@@ -8,6 +8,7 @@ import {
   untracked,
 } from "@angular/core";
 import { firstValueFrom } from "rxjs";
+import { apiErrorCode } from "../errors/api-error-code";
 import { environment } from "../../environments/environment";
 import type { SiteFormValue, SiteProfile } from "../models/sites.models";
 import { ApplicationNotificationService } from "../notifications/application-notification.service";
@@ -171,7 +172,7 @@ export class SiteApiStoreService {
     } catch (error: unknown) {
       const failure = error as { status?: number; error?: { code?: string } };
       const status = failure?.status;
-      const errorKey = failure?.error?.code === "ORGANIZATION_ONBOARDING_REQUIRED"
+      const errorKey = apiErrorCode(error) === "ORGANIZATION_ONBOARDING_REQUIRED"
         ? "errors.ORGANIZATION_ONBOARDING_REQUIRED"
         : status === 400 || status === 422
         ? "sites.validation.save.invalid"

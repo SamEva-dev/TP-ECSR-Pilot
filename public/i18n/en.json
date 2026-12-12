@@ -3468,10 +3468,20 @@
     "manager": {
       "choose": "Select a site manager"
     },
+    "onboarding": {
+      "loading": "Checking administrative requirements…",
+      "unavailable": "Unable to check administrative requirements. Retry before creating a site.",
+      "blocked": "Complete and save your organization profile and perform the required checks before creating a site.",
+      "openSetup": "Go to organization setup"
+    },
     "validation": {
       "managerRequired": "Select an active site manager.",
       "fieldsRequired": "Complete all required fields.",
       "save": {
+        "invalid": "The site details are invalid. Check the fields and organization requirements.",
+        "context": "Select a valid organization.",
+        "forbidden": "You do not have permission to create this site.",
+        "conflict": "A conflict prevents site creation. Check the details and try again.",
         "unavailable": "Unable to save the site. Check the details and try again."
       }
     }

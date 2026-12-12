@@ -60,6 +60,7 @@ export class SiteDrawerComponent {
 
   readonly open = input(false);
   readonly saveError = input<string | null>(null);
+  readonly creationBlocked = input(false);
   readonly site = input<SiteProfile | null>(null);
   readonly closed = output<void>();
   readonly saved = output<SiteFormValue>();
@@ -126,6 +127,7 @@ export class SiteDrawerComponent {
   }
 
   submit(): void {
+    if (!this.site() && this.creationBlocked()) return;
     this.submissionError.set(null);
     const selectedId = this.form.controls.managerAuthGateUserId.value;
     const selectedManager = this.eligibleManagers().find(x => x.id === selectedId);

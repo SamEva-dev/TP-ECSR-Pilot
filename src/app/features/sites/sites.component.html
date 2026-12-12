@@ -5,8 +5,22 @@
       <h1 class="text-[29px] font-extrabold tracking-[-1px] text-[#172033]">{{ 'sites.title' | t }}</h1>
       <p class="mt-1 text-[14px] text-[#6c788b]">{{ 'sites.subtitle' | t: { organization: workspace.organization()?.name ?? '' } }}</p>
     </div>
-    <button type="button" (click)="addSite()" class="inline-flex h-[40px] items-center justify-center gap-2 rounded-[11px] bg-[#2b66a4] px-4 text-[12px] font-semibold text-white shadow-sm"><i class="ph ph-plus text-[16px]"></i>{{ 'sites.add' | t }}</button>
+    <button type="button" (click)="addSite()" [disabled]="!canAddSite()" class="inline-flex h-[40px] items-center justify-center gap-2 rounded-[11px] bg-[#2b66a4] px-4 text-[12px] font-semibold text-white shadow-sm disabled:cursor-not-allowed disabled:opacity-50"><i class="ph ph-plus text-[16px]"></i>{{ 'sites.add' | t }}</button>
   </div>
+
+  @if (onboardingState() !== 'ready') {
+    <div role="status" class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-[#e8d7a8] bg-[#fff8e6] px-4 py-3 text-[#805b12]">
+      <div class="flex items-start gap-2 text-[13px]">
+        <i class="ph ph-info mt-0.5 text-[18px]" aria-hidden="true"></i>
+        <span>{{ ('sites.onboarding.' + onboardingState()) | t }}</span>
+      </div>
+      @if (onboardingState() === 'blocked' && access.can('organization.dashboard')) {
+        <button type="button" (click)="openOrganizationSetup()" class="rounded-[10px] border border-[#d6b66e] bg-white px-3 py-2 text-[12px] font-semibold">{{ 'sites.onboarding.openSetup' | t }}</button>
+      } @else if (onboardingState() === 'unavailable') {
+        <button type="button" (click)="retryOnboarding()" class="rounded-[10px] border border-[#d6b66e] bg-white px-3 py-2 text-[12px] font-semibold">{{ 'sites.real.retry' | t }}</button>
+      }
+    </div>
+  }
 
   <div class="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
     <article class="relative min-h-[104px] rounded-[17px] border border-[#dfe5ec] bg-white p-4 shadow-sm"><p class="text-[11px] font-medium uppercase text-[#637083]">{{ 'sites.kpis.sites' | t }}</p><p class="mt-2 text-[26px] font-extrabold">{{ organizationSites().length }}</p><span class="absolute right-4 top-4 grid size-[41px] place-items-center rounded-full bg-[#2a64a2] text-white"><i class="ph ph-buildings text-[20px]"></i></span></article>
@@ -53,5 +67,5 @@
     }
   </div>
 
-  <app-site-drawer [open]="drawerOpen()" [site]="editingSite()" [saveError]="store.saveError()" (closed)="drawerOpen.set(false)" (saved)="saveSite($event)" />
+  <app-site-drawer [open]="drawerOpen()" [site]="editingSite()" [saveError]="store.saveError()" [creationBlocked]="!canAddSite()" (closed)="drawerOpen.set(false)" (saved)="saveSite($event)" />
 </section>

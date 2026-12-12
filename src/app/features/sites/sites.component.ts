@@ -1,4 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from "@angular/core";
+import { OrganizationAdministrationApiService, type OrganizationOnboardingStatus } from "../../core/administration/organization-administration-api.service";
+import { SessionService } from "../../core/session/session.service";
 import { Router } from "@angular/router";
 import { SiteApiStoreService } from "../../core/api-data/site-api-store.service";
 import { ReferentialApiStoreService } from "../../core/api-data/referential-api-store.service";
@@ -24,6 +26,22 @@ export class SitesComponent {
   readonly workspace = inject(WorkspaceContextService);
   readonly store = inject(SiteApiStoreService);
   private readonly referentialStore = inject(ReferentialApiStoreService);
+  private readonly administration = inject(OrganizationAdministrationApiService);
+  private readonly session = inject(SessionService);
+  private readonly onboardingRevision = signal(0);
+  private readonly onboardingResult = signal<{
+    organizationId: string; userId: string; status: OrganizationOnboardingStatus | null; failed: boolean;
+  } | null>(null);
+  readonly onboardingState = computed<"loading" | "unavailable" | "blocked" | "ready">(() => {
+    const organizationId = this.workspace.organization()?.apiId;
+    const userId = this.session.session()?.userId;
+    const result = this.onboardingResult();
+    if (!organizationId || !userId) return "unavailable";
+    if (!result || result.organizationId !== organizationId || result.userId !== userId) return "loading";
+    if (result.failed || !result.status) return "unavailable";
+    return result.status.ready === true ? "ready" : "blocked";
+  });
+  readonly canAddSite = computed(() => this.onboardingState() === "ready");
   readonly query = signal("");
   readonly status = signal<"all" | SiteOperationalStatus>("all");
   readonly drawerOpen = signal(false);
@@ -56,6 +74,28 @@ export class SitesComponent {
   ));
 
   constructor() {
+    effect(onCleanup => {
+      const organizationId = this.workspace.organization()?.apiId;
+      const userId = this.session.session()?.userId;
+      const revision = this.onboardingRevision();
+      this.onboardingResult.set(null);
+      if (!organizationId || !userId) return;
+      let active = true;
+      const isCurrent = () => active && this.onboardingRevision() === revision
+        && this.workspace.organization()?.apiId === organizationId
+        && this.session.session()?.userId === userId;
+      const subscription = this.administration.onboardingStatus(organizationId).subscribe({
+        next: status => {
+          if (!isCurrent()) return;
+          const valid = status?.organizationId === organizationId && typeof status.ready === "boolean";
+          this.onboardingResult.set({ organizationId, userId, status: valid ? status : null, failed: !valid });
+        },
+        error: () => {
+          if (isCurrent()) this.onboardingResult.set({ organizationId, userId, status: null, failed: true });
+        },
+      });
+      onCleanup(() => { active = false; subscription.unsubscribe(); });
+    });
     effect(() => {
       if (this.workspace.remoteWorkspaceError())
         this.notifications.error("sites.real.workspaceError", "/etablissements");
@@ -66,7 +106,17 @@ export class SitesComponent {
     this.status.set(value as "all" | SiteOperationalStatus);
   }
 
+  retryOnboarding(): void {
+    this.onboardingResult.set(null);
+    this.onboardingRevision.update(value => value + 1);
+  }
+
+  openOrganizationSetup(): void {
+    if (this.access.can("organization.dashboard")) void this.router.navigateByUrl("/organisation");
+  }
+
   addSite(): void {
+    if (!this.canAddSite()) return;
     this.editingSite.set(null);
     this.drawerOpen.set(true);
   }
@@ -87,11 +137,15 @@ export class SitesComponent {
 
   async saveSite(value: SiteFormValue): Promise<void> {
     const current = this.editingSite();
+    if (!current && !this.canAddSite()) return;
     const previousSiteIds = new Set(this.workspace.sites().map(site => site.id));
     const saved = current
       ? await this.store.update(current.id, value)
       : await this.store.create(this.workspace.organization()?.id ?? "", value);
-    if (!saved) return;
+    if (!saved) {
+      if (!current) this.retryOnboarding();
+      return;
+    }
     await this.referentialStore.reload();
     if (!current) {
       const newSites = this.workspace.sites().filter(site => !previousSiteIds.has(site.id));
