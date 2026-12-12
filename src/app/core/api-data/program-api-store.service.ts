@@ -150,8 +150,9 @@ export class ProgramApiStoreService {
         this.programsSignal.update(items => items.some(item => item.apiId === createdId)
           ? items : [...items, mapped]);
       }
-    } catch {
-      this.notifications.error("programs.real.saveError", "/formations");
+    } catch (error) {
+      const failure = error as { error?: { code?: string } };
+      this.notifications.error(failure?.error?.code === "ORGANIZATION_ONBOARDING_REQUIRED" ? "errors.ORGANIZATION_ONBOARDING_REQUIRED" : "programs.real.saveError", "/formations");
       return false;
     }
 

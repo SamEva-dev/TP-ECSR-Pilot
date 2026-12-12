@@ -4506,6 +4506,7 @@
     }
   },
   "backendErrors": {
+    "ORGANIZATION_ONBOARDING_REQUIRED": "Complete and save the organization identity before creating resources.",
     "COHORT_CAPACITY_BELOW_ENROLLMENT_COUNT": "Capacity cannot be lower than the number of occupied seats.",
     "LEARNER_CONTACT_SHARED_PROFILE": "This profile is shared across organizations. Contact editing is unavailable here.",
     "LEARNER_CONTACT_BIRTH_DATE_INVALID": "Date of birth cannot be in the future.",
@@ -4570,6 +4571,7 @@
     "tagline": "Manage training journeys from learning to certification."
   },
   "errors": {
+    "ORGANIZATION_ONBOARDING_REQUIRED": "Complete and save the organization identity before creating resources.",
     "VIEWER_ASSIGNMENT_ORGANIZATION_REQUIRED": "An organization is required for this read-only assignment.",
     "VIEWER_ASSIGNMENT_COHORT_REQUIRED": "A cohort is required for this read-only assignment.",
     "VIEWER_ASSIGNMENT_MEMBER_REQUIRED": "A member is required for this read-only assignment.",
@@ -4898,6 +4900,7 @@
     "audit": "Audit trail"
   },
   "apiErrors": {
+    "ORGANIZATION_ONBOARDING_REQUIRED": "Complete and save the organization identity before creating resources.",
     "ACCESS_LIFECYCLE_REVIEW": "This change requires a review of the member’s roles and status.",
     "ACCESS_LIFECYCLE_PENDING": "Transition pending. Access remains blocked. Retry the same operation after verification. For a pending removal, use Remove again.",
     "ACCESS_LIFECYCLE_DEPENDENCIES": "Assignments or invitations must be resolved before this operation.",
@@ -5427,6 +5430,31 @@
     "inviteProgram": "Manage access — invite a pedagogical manager"
   },
   "organizationSetup": {
+    "identityBlocked": "Complete and save the organization identity before creating resources.",
+    "identityReady": "Administrative prerequisite satisfied.",
+    "identityError": "Unable to check the administrative prerequisite. Reload the page.",
+    "blocked": "Blocked",
+    "verifyRegistries": "Save and verify legal identifiers",
+    "registryError": "Unable to complete registry verification.",
+    "fields": {
+      "legalName": "Legal name",
+      "shortName": "Short name",
+      "country": "Country (two-letter ISO code)",
+      "address": "Head office address",
+      "postalCode": "Postal code",
+      "city": "City",
+      "email": "Primary email",
+      "phone": "Phone",
+      "managerName": "Manager",
+      "siret": "SIRET",
+      "trainingDeclarationNumber": "Training declaration number"
+    },
+    "registryStatus": {
+      "NotChecked": "Not checked",
+      "Verified": "Verified",
+      "Invalid": "Not found or invalid",
+      "Unavailable": "Service unavailable"
+    },
     "title": "Set up your organization",
     "subtitle": "Follow the steps in order. Statuses are based on live API data. A present prerequisite is not necessarily active or published.",
     "progress": "{{done}} of {{total}} verified prerequisites",
@@ -5438,6 +5466,7 @@
     "open": "Open",
     "contextHint": "Your working context is preserved. Automatic selection occurs only when there is one compatible choice.",
     "steps": {
+      "identity": "Organization identity",
       "access": "Managers and access",
       "sites": "Locations",
       "programs": "Training programs",
@@ -5447,6 +5476,7 @@
       "planning": "Schedule"
     },
     "help": {
+      "identity": "Complete the administrative information and perform required checks.",
       "access": "An active organization owner can manage a site. Invite or assign other eligible managers before selecting them in forms.",
       "sites": "Create the first site. An eligible manager must be assigned to an active or attention-status site; an inactive site can be prepared without a manager.",
       "programs": "Create a draft training program in the organization catalogue, even without a site. Then link it to the relevant sites through training offerings. Activation requires an active pedagogical manager, an active curriculum and at least one module.",

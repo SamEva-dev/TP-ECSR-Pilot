@@ -23,6 +23,7 @@ import { AuditJournalComponent } from "../../shared/audit/audit-journal.componen
 import {
   OrganizationAdministrationApiService,
   type OrganizationAdministrationDto,
+  type OrganizationOnboardingStatus,
   type UpdateOrganizationAdministrationRequest,
 } from "../../core/administration/organization-administration-api.service";
 import { SerializedSaveQueue } from "../../core/administration/serialized-save-queue";
@@ -185,6 +186,44 @@ export class AdministrationComponent {
   readonly preferences = signal<OrganizationPreference[]>(
     PREF_META.map((x) => ({ ...x, enabled: false })),
   );
+  readonly onboardingStatus = signal<OrganizationOnboardingStatus | null>(null);
+  readonly checkingRegistries = signal(false);
+  readonly onboardingStatusError = signal(false);
+  private onboardingSequence = 0;
+  private async refreshOnboarding(id: string): Promise<void> {
+    const seq = ++this.onboardingSequence;
+    this.onboardingStatus.set(null);
+    this.onboardingStatusError.set(false);
+    try {
+      const status = await firstValueFrom(this.api.onboardingStatus(id));
+      if (seq === this.onboardingSequence && this.workspace.organization()?.apiId === id && status.organizationId === id)
+        this.onboardingStatus.set(status);
+    } catch {
+      if (seq === this.onboardingSequence && this.workspace.organization()?.apiId === id) this.onboardingStatusError.set(true);
+    }
+  }
+  async verifyOrganizationRegistries(): Promise<void> {
+    const id = this.workspace.organization()?.apiId;
+    if (!id || this.checkingRegistries()) return;
+    this.checkingRegistries.set(true);
+    try {
+      // Persist current identifiers before verifying, then use the server revision.
+      if (!await this.persist("organizationAdmin.api.saveError")) return;
+      await this.saveQueue.enqueue(async () => {
+        const dto = this.lastDto;
+        if (!dto || dto.organizationId !== id || this.workspace.organization()?.apiId !== id) return false;
+        await firstValueFrom(this.api.verifyRegistries(id, dto.version));
+        if (this.workspace.organization()?.apiId === id) {
+          const updated = await firstValueFrom(this.api.get(id));
+          if (this.workspace.organization()?.apiId === id && updated.organizationId === id) this.lastDto = updated;
+          await this.refreshOnboarding(id);
+        }
+        return true;
+      });
+    } catch {
+      if (this.workspace.organization()?.apiId === id) this.notifications.error("organizationSetup.registryError", "/administration");
+    } finally { this.checkingRegistries.set(false); }
+  }
   readonly saved = signal(false);
   readonly brandingSaved = signal(false);
   readonly activeSettingsTab = signal<"general" | "notifications" | "security">(
@@ -429,6 +468,9 @@ export class AdministrationComponent {
 
   private async load(organizationId: string): Promise<void> {
     const seq = ++this.loadSequence;
+    this.onboardingSequence++;
+    this.onboardingStatus.set(null);
+    this.onboardingStatusError.set(false);
     try {
       const [dto, dashboard] = await Promise.all([
         firstValueFrom(this.api.get(organizationId)),
@@ -448,6 +490,7 @@ export class AdministrationComponent {
       }
       this.conflictOrganizationId = "";
       this.apply(dto);
+      void this.refreshOnboarding(organizationId);
       this.metrics.set({
         users: 0,
         trainers: 0,
@@ -594,6 +637,7 @@ export class AdministrationComponent {
         // Update the revision even when the user is editing another field during the HTTP call.
         this.lastDto = dto;
         if (revisionAtEnqueue === this.editRevision) this.apply(dto);
+        await this.refreshOnboarding(organizationId);
         // A read-side refresh failure must not turn a committed PUT into a failed save.
         try {
           await this.statisticsAvailability.refresh(organizationId);
@@ -632,6 +676,9 @@ export class AdministrationComponent {
   }
   private reset(): void {
     this.lastDto = null;
+    this.onboardingSequence++;
+    this.onboardingStatus.set(null);
+    this.onboardingStatusError.set(false);
     this.conflictOrganizationId = "";
     this.profile.set({ ...EMPTY_PROFILE });
     this.branding.set({ ...EMPTY_BRANDING });

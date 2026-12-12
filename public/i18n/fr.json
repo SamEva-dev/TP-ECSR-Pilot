@@ -4506,6 +4506,7 @@
     }
   },
   "backendErrors": {
+    "ORGANIZATION_ONBOARDING_REQUIRED": "Complétez et enregistrez l’identité de l’organisation avant de créer des ressources.",
     "COHORT_CAPACITY_BELOW_ENROLLMENT_COUNT": "La capacité ne peut pas être inférieure au nombre de places déjà occupées.",
     "LEARNER_CONTACT_SHARED_PROFILE": "Ce profil est partagé entre plusieurs organisations. La modification des coordonnées est indisponible ici.",
     "LEARNER_CONTACT_BIRTH_DATE_INVALID": "La date de naissance ne peut pas être future.",
@@ -4570,6 +4571,7 @@
     "tagline": "Piloter les parcours de formation, de l’apprentissage à la certification."
   },
   "errors": {
+    "ORGANIZATION_ONBOARDING_REQUIRED": "Complétez et enregistrez l’identité de l’organisation avant de créer des ressources.",
     "VIEWER_ASSIGNMENT_ORGANIZATION_REQUIRED": "Une organisation est obligatoire pour cette affectation Lecture seule.",
     "VIEWER_ASSIGNMENT_COHORT_REQUIRED": "Une promotion est obligatoire pour cette affectation Lecture seule.",
     "VIEWER_ASSIGNMENT_MEMBER_REQUIRED": "Un membre est obligatoire pour cette affectation Lecture seule.",
@@ -4898,6 +4900,7 @@
     "audit": "Journal d’audit"
   },
   "apiErrors": {
+    "ORGANIZATION_ONBOARDING_REQUIRED": "Complétez et enregistrez l’identité de l’organisation avant de créer des ressources.",
     "ACCESS_LIFECYCLE_REVIEW": "Cette modification nécessite une vérification des rôles et de l’état du membre.",
     "ACCESS_LIFECYCLE_PENDING": "Transition en attente. L’accès reste bloqué. Relancez la même opération après vérification. Pour un retrait en attente, utilisez de nouveau Retirer.",
     "ACCESS_LIFECYCLE_DEPENDENCIES": "Des affectations ou invitations doivent être traitées avant cette opération.",
@@ -5427,6 +5430,31 @@
     "inviteProgram": "Gérer les accès — inviter un responsable pédagogique"
   },
   "organizationSetup": {
+    "identityBlocked": "Complétez et enregistrez l’identité de l’organisation avant de créer des ressources.",
+    "identityReady": "Prérequis administratif satisfait.",
+    "identityError": "Impossible de vérifier le prérequis administratif. Rechargez la page.",
+    "blocked": "Bloqué",
+    "verifyRegistries": "Enregistrer et vérifier les identifiants légaux",
+    "registryError": "Impossible de terminer la vérification des identifiants.",
+    "fields": {
+      "legalName": "Raison sociale",
+      "shortName": "Nom court",
+      "country": "Pays (code ISO à deux lettres)",
+      "address": "Adresse du siège",
+      "postalCode": "Code postal",
+      "city": "Ville",
+      "email": "E-mail principal",
+      "phone": "Téléphone",
+      "managerName": "Responsable",
+      "siret": "SIRET",
+      "trainingDeclarationNumber": "Numéro de déclaration d’activité"
+    },
+    "registryStatus": {
+      "NotChecked": "Non vérifié",
+      "Verified": "Vérifié",
+      "Invalid": "Non trouvé ou non valide",
+      "Unavailable": "Service indisponible"
+    },
     "title": "Configurer votre organisation",
     "subtitle": "Suivez les étapes dans l’ordre. Les données proviennent de vos services API. Un prérequis présent ne signifie pas nécessairement qu’il est actif ou publié.",
     "progress": "{{done}} sur {{total}} prérequis vérifiés",
@@ -5438,6 +5466,7 @@
     "open": "Ouvrir",
     "contextHint": "Le Contexte de travail est conservé. Une sélection est automatique uniquement lorsqu’il n’existe qu’un choix compatible.",
     "steps": {
+      "identity": "Identité de l’organisation",
       "access": "Responsables et accès",
       "sites": "Établissements",
       "programs": "Formations",
@@ -5447,6 +5476,7 @@
       "planning": "Planning"
     },
     "help": {
+      "identity": "Renseignez les informations administratives et effectuez les vérifications exigées.",
       "access": "Le propriétaire actif peut être responsable d’établissement. Invitez ou affectez les autres responsables habilités avant de les sélectionner dans les formulaires.",
       "sites": "Créez le premier établissement. Un responsable éligible doit être affecté pour un établissement actif ou en attention ; un établissement inactif peut être préparé sans responsable.",
       "programs": "Créez une formation en brouillon dans le catalogue de l’organisation, même sans établissement. Rattachez-la ensuite aux sites concernés par une offre de formation. Son activation exige un responsable pédagogique actif, un référentiel actif et au moins un module.",

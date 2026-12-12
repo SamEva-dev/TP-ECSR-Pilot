@@ -70,9 +70,30 @@ export type UpdateOrganizationAdministrationRequest = { expectedVersion: number 
   | "billingCustomerReference"
 >;
 
+export interface OrganizationOnboardingStatus {
+  organizationId: string;
+  ready: boolean;
+  requireCompleteProfile: boolean;
+  requireSiretVerification: boolean;
+  requireTrainingDeclarationVerification: boolean;
+  missingFields: string[];
+  siretStatus: string;
+  siretCheckedAtUtc: string | null;
+  ndaStatus: string;
+  ndaCheckedAtUtc: string | null;
+  siretSource: string;
+  ndaSource: string;
+}
+
 @Injectable({ providedIn: "root" })
 export class OrganizationAdministrationApiService {
   private readonly http = inject(HttpClient);
+  onboardingStatus(organizationId: string) {
+    return this.http.get<OrganizationOnboardingStatus>(`${environment.apiBaseUrl}/api/v1/organizations/${encodeURIComponent(organizationId)}/administration/onboarding/status`);
+  }
+  verifyRegistries(organizationId: string, expectedVersion: number) {
+    return this.http.post<OrganizationOnboardingStatus>(`${environment.apiBaseUrl}/api/v1/organizations/${encodeURIComponent(organizationId)}/administration/onboarding/verify-registries`, { expectedVersion });
+  }
   get(organizationId: string) {
     return this.http.get<OrganizationAdministrationDto>(
       `${environment.apiBaseUrl}/api/v1/organizations/${encodeURIComponent(organizationId)}/administration`,

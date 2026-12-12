@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from "@angular/core";
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from "@angular/core";
+import { OrganizationAdministrationApiService, type OrganizationOnboardingStatus } from "../../core/administration/organization-administration-api.service";
 import { Router } from "@angular/router";
 import { WorkspaceContextService } from "../../core/workspace/workspace-context.service";
 import { WorkspaceContextOverlayService } from "../../core/workspace/workspace-context-overlay.service";
@@ -19,6 +20,23 @@ export class OrganizationSetupComponent {
   private readonly contextOverlay = inject(WorkspaceContextOverlayService);
   readonly referentials = inject(ReferentialApiStoreService);
 
+  private readonly administration = inject(OrganizationAdministrationApiService);
+  readonly onboarding = signal<OrganizationOnboardingStatus | null>(null);
+  readonly onboardingError = signal(false);
+  readonly identityReady = computed(() => this.onboarding()?.ready === true && this.onboarding()?.organizationId === this.workspace.organization()?.apiId);
+  constructor() {
+    effect(onCleanup => {
+      const id = this.workspace.organization()?.apiId;
+      this.onboarding.set(null);
+      this.onboardingError.set(false);
+      if (!id) return;
+      const subscription = this.administration.onboardingStatus(id).subscribe({
+        next: status => { if (this.workspace.organization()?.apiId === id && status.organizationId === id) this.onboarding.set(status); },
+        error: () => { if (this.workspace.organization()?.apiId === id) this.onboardingError.set(true); },
+      });
+      onCleanup(() => subscription.unsubscribe());
+    });
+  }
   readonly ready = computed(() => this.workspace.remoteWorkspaceLoaded() && this.referentials.remoteLoaded());
   readonly steps = computed(() => {
     const sites = this.workspace.sites();
@@ -31,6 +49,7 @@ export class OrganizationSetupComponent {
     const referencesReady = versions.length > 0;
     const cohortsReady = cohorts.length > 0;
     return [
+      { key: "identity", href: "/administration", complete: this.identityReady(), verifiable: true, count: null },
       // Access provisioning is verified in S02; never falsely mark it completed.
       { key: "access", href: "/acces", complete: false, verifiable: false, count: null },
       { key: "sites", href: "/etablissements", complete: sitesReady, verifiable: true, count: sites.length },
@@ -54,6 +73,7 @@ export class OrganizationSetupComponent {
   readonly expanded = computed(() => {
     const id = this.currentOrganizationId();
     if (!id) return false;
+    if (!this.identityReady()) return true;
     const current = this.displayPreference();
     if (current !== null && current.organizationId === id) return current.expanded;
     const saved = this.readPreference(id);
@@ -88,6 +108,7 @@ export class OrganizationSetupComponent {
 
   /** Safe context preselection only when an unambiguous single child exists. */
   go(key: string, href: string): void {
+    if (key !== "identity" && !this.identityReady()) return;
     const sites = this.workspace.sites();
     if (["access", "sites"].includes(key) && this.workspace.organization()) {
       this.workspace.selectOrganization(this.workspace.organization()!.id);

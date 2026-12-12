@@ -209,7 +209,7 @@ export class CohortApiStoreService {
     } catch (error: unknown) {
       if (sameContext()) {
         const code = apiErrorCode(error);
-        this.notifications.error(code === "COHORT_CODE_ALREADY_EXISTS" ? "promotions.api.duplicateCode" : "promotions.api.createFailed", "/promotions");
+        this.notifications.error(code === "ORGANIZATION_ONBOARDING_REQUIRED" ? "errors.ORGANIZATION_ONBOARDING_REQUIRED" : code === "COHORT_CODE_ALREADY_EXISTS" ? "promotions.api.duplicateCode" : "promotions.api.createFailed", "/promotions");
       }
       return null;
     }

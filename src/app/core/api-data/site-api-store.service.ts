@@ -171,7 +171,9 @@ export class SiteApiStoreService {
     } catch (error: unknown) {
       const failure = error as { status?: number; error?: { code?: string } };
       const status = failure?.status;
-      const errorKey = status === 400 || status === 422
+      const errorKey = failure?.error?.code === "ORGANIZATION_ONBOARDING_REQUIRED"
+        ? "errors.ORGANIZATION_ONBOARDING_REQUIRED"
+        : status === 400 || status === 422
         ? "sites.validation.save.invalid"
         : status === 401 || status === 403
           ? "sites.validation.save.forbidden"
@@ -181,7 +183,7 @@ export class SiteApiStoreService {
       this.saveError.set(errorKey);
       // Do not log request payloads, credentials, or personal data.
       console.error("Site creation failed", { httpStatus: status ?? null, code: failure?.error?.code ?? null });
-      this.notifications.error("sites.real.saveError", "/etablissements");
+      this.notifications.error(errorKey, "/etablissements");
       return false;
     }
     await this.refreshAfterWrite("/etablissements");
