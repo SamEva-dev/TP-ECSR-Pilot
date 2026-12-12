@@ -26,6 +26,7 @@ import {
   type OrganizationOnboardingStatus,
   type UpdateOrganizationAdministrationRequest,
 } from "../../core/administration/organization-administration-api.service";
+import { identityFields, identityErrorKeys, missingIdentityFields, requiredForSave, type IdentityField } from "../../core/administration/organization-profile-validation";
 import { SerializedSaveQueue } from "../../core/administration/serialized-save-queue";
 import type {
   OrganizationAdminProfile,
@@ -187,6 +188,17 @@ export class AdministrationComponent {
     PREF_META.map((x) => ({ ...x, enabled: false })),
   );
   readonly onboardingStatus = signal<OrganizationOnboardingStatus | null>(null);
+  private readonly persistedIdentity = signal<OrganizationAdministrationDto | null>(null);
+  readonly profileRequired = computed(() => this.onboardingStatus()?.requireCompleteProfile ?? true);
+  readonly missingIdentity = computed(() => missingIdentityFields(this.profile(), this.persistedIdentity(), this.profileRequired()));
+  identityRequired(field: IdentityField): boolean {
+    return field === "legalName" || this.profileRequired();
+  }
+  identityRequiredForSave(field: IdentityField): boolean {
+    return requiredForSave(field, this.persistedIdentity(), this.profileRequired());
+  }
+  identityError(field: IdentityField): boolean { return this.missingIdentity().includes(field); }
+  identityErrorKey(field: IdentityField): string { return `backendErrors.${identityErrorKeys[field]}`; }
   readonly checkingRegistries = signal(false);
   readonly onboardingStatusError = signal(false);
   private onboardingSequence = 0;
@@ -215,7 +227,10 @@ export class AdministrationComponent {
         await firstValueFrom(this.api.verifyRegistries(id, dto.version));
         if (this.workspace.organization()?.apiId === id) {
           const updated = await firstValueFrom(this.api.get(id));
-          if (this.workspace.organization()?.apiId === id && updated.organizationId === id) this.lastDto = updated;
+          if (this.workspace.organization()?.apiId === id && updated.organizationId === id) {
+            this.lastDto = updated;
+            this.persistedIdentity.set(updated);
+          }
           await this.refreshOnboarding(id);
         }
         return true;
@@ -468,6 +483,7 @@ export class AdministrationComponent {
 
   private async load(organizationId: string): Promise<void> {
     const seq = ++this.loadSequence;
+    this.persistedIdentity.set(null);
     this.onboardingSequence++;
     this.onboardingStatus.set(null);
     this.onboardingStatusError.set(false);
@@ -509,6 +525,7 @@ export class AdministrationComponent {
 
   private apply(dto: OrganizationAdministrationDto): void {
     this.lastDto = dto;
+    this.persistedIdentity.set(dto);
     this.profile.set({
       legalName: dto?.legalName ?? "",
       shortName: dto?.shortName ?? "",
@@ -624,6 +641,11 @@ export class AdministrationComponent {
         return false;
       }
 
+      const missing = missingIdentityFields(draft, this.lastDto, this.profileRequired());
+      if (missing.length) {
+        this.notifications.error(this.identityErrorKey(missing[0]), "/administration");
+        return false;
+      }
       try {
         const dto = await firstValueFrom(
           this.api.update(organizationId, { ...draft, expectedVersion: storedVersion! }),
@@ -636,6 +658,7 @@ export class AdministrationComponent {
         }
         // Update the revision even when the user is editing another field during the HTTP call.
         this.lastDto = dto;
+        this.persistedIdentity.set(dto);
         if (revisionAtEnqueue === this.editRevision) this.apply(dto);
         await this.refreshOnboarding(organizationId);
         // A read-side refresh failure must not turn a committed PUT into a failed save.
@@ -651,8 +674,9 @@ export class AdministrationComponent {
       } catch (error: unknown) {
         if (this.workspace.organization()?.apiId !== organizationId) return false;
         const status = (error as { status?: number } | null)?.status ?? 0;
-        if (status === 400 && apiErrorCode(error) === "ORGANIZATION_LEGAL_NAME_REQUIRED") {
-          this.notifications.error("organizationAdmin.api.legalNameRequired", "/administration");
+        const identityField = identityFields.find(field => identityErrorKeys[field] === apiErrorCode(error));
+        if (status === 400 && identityField) {
+          this.notifications.error(this.identityErrorKey(identityField), "/administration");
         } else if (status === 400 && apiErrorCode(error) === "ORGANIZATION_POSTAL_CODE_INVALID") {
           this.notifications.error("organizationAdmin.api.postalCodeInvalid", "/administration");
         } else if (status === 400 && apiErrorCode(error) === "ORGANIZATION_WEBSITE_INVALID") {
@@ -676,6 +700,7 @@ export class AdministrationComponent {
   }
   private reset(): void {
     this.lastDto = null;
+    this.persistedIdentity.set(null);
     this.onboardingSequence++;
     this.onboardingStatus.set(null);
     this.onboardingStatusError.set(false);

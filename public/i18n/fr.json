@@ -3989,7 +3989,8 @@
       "phone": "Téléphone",
       "manager": "Responsable",
       "website": "Site web",
-      "save": "Enregistrer l’organisation"
+      "save": "Enregistrer l’organisation",
+      "requiredHint": "Les champs marqués * sont nécessaires pour déverrouiller la configuration. Un profil initial incomplet peut être enregistré progressivement. Une fois complet, ces champs ne peuvent plus être vidés."
     },
     "branding": {
       "title": "Branding",
@@ -4574,7 +4575,15 @@
     "ORGANIZATION_POSTAL_CODE_INVALID": "Le code postal français doit comporter cinq chiffres.",
     "ORGANIZATION_WEBSITE_INVALID": "Le site Web doit être une URL HTTP ou HTTPS avec un nom de domaine valide.",
     "ORGANIZATION_LEGAL_NAME_REQUIRED": "La raison sociale est obligatoire.",
-    "ORGANIZATION_LEGAL_NAME_INVALID": "La raison sociale est trop longue."
+    "ORGANIZATION_LEGAL_NAME_INVALID": "La raison sociale est trop longue.",
+    "ORGANIZATION_SHORT_NAME_REQUIRED": "Le nom court est obligatoire.",
+    "ORGANIZATION_COUNTRY_REQUIRED": "Le pays est obligatoire.",
+    "ORGANIZATION_ADDRESS_REQUIRED": "L’adresse est obligatoire.",
+    "ORGANIZATION_POSTAL_CODE_REQUIRED": "Le code postal est obligatoire.",
+    "ORGANIZATION_CITY_REQUIRED": "La ville est obligatoire.",
+    "ORGANIZATION_EMAIL_REQUIRED": "L’adresse e-mail est obligatoire.",
+    "ORGANIZATION_PHONE_REQUIRED": "Le téléphone est obligatoire.",
+    "ORGANIZATION_MANAGER_REQUIRED": "Le responsable est obligatoire."
   },
   "platformBrand": {
     "name": "Pedagora Pilot",
@@ -4900,7 +4909,15 @@
     "REFERENTIAL_ARCHIVE_DEPENDENCIES_PRESENT": "Archivage refusé : des données métier référencent cette version.",
     "AUDIT_REASON_REQUIRED": "Indiquez le motif de correction avant d’enregistrer.",
     "AUDIT_REASON_TOO_LONG": "Le motif est limité à 500 caractères.",
-    "AUDIT_EXPORT_LIMIT": "Trop de résultats pour un export. Réduisez la période ou ajoutez des filtres."
+    "AUDIT_EXPORT_LIMIT": "Trop de résultats pour un export. Réduisez la période ou ajoutez des filtres.",
+    "ORGANIZATION_SHORT_NAME_REQUIRED": "Le nom court est obligatoire.",
+    "ORGANIZATION_COUNTRY_REQUIRED": "Le pays est obligatoire.",
+    "ORGANIZATION_ADDRESS_REQUIRED": "L’adresse est obligatoire.",
+    "ORGANIZATION_POSTAL_CODE_REQUIRED": "Le code postal est obligatoire.",
+    "ORGANIZATION_CITY_REQUIRED": "La ville est obligatoire.",
+    "ORGANIZATION_EMAIL_REQUIRED": "L’adresse e-mail est obligatoire.",
+    "ORGANIZATION_PHONE_REQUIRED": "Le téléphone est obligatoire.",
+    "ORGANIZATION_MANAGER_REQUIRED": "Le responsable est obligatoire."
   },
   "reporting": {
     "liveData": "Données issues de la base Pedagora Pilot",
@@ -5183,7 +5200,15 @@
     "ORGANIZATION_POSTAL_CODE_INVALID": "Le code postal français doit comporter cinq chiffres.",
     "ORGANIZATION_WEBSITE_INVALID": "Le site Web doit être une URL HTTP ou HTTPS avec un nom de domaine valide.",
     "ORGANIZATION_LEGAL_NAME_REQUIRED": "La raison sociale est obligatoire.",
-    "ORGANIZATION_LEGAL_NAME_INVALID": "La raison sociale est trop longue."
+    "ORGANIZATION_LEGAL_NAME_INVALID": "La raison sociale est trop longue.",
+    "ORGANIZATION_SHORT_NAME_REQUIRED": "Le nom court est obligatoire.",
+    "ORGANIZATION_COUNTRY_REQUIRED": "Le pays est obligatoire.",
+    "ORGANIZATION_ADDRESS_REQUIRED": "L’adresse est obligatoire.",
+    "ORGANIZATION_POSTAL_CODE_REQUIRED": "Le code postal est obligatoire.",
+    "ORGANIZATION_CITY_REQUIRED": "La ville est obligatoire.",
+    "ORGANIZATION_EMAIL_REQUIRED": "L’adresse e-mail est obligatoire.",
+    "ORGANIZATION_PHONE_REQUIRED": "Le téléphone est obligatoire.",
+    "ORGANIZATION_MANAGER_REQUIRED": "Le responsable est obligatoire."
   },
   "accessPolicy": {
     "readOnly": "Accès en lecture seule"

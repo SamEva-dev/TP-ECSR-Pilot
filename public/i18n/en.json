@@ -3989,7 +3989,8 @@
       "phone": "Phone",
       "manager": "Manager",
       "website": "Website",
-      "save": "Save organization"
+      "save": "Save organization",
+      "requiredHint": "Fields marked * are needed to unlock setup. An incomplete initial profile can be saved progressively. Once complete, these fields cannot be cleared."
     },
     "branding": {
       "title": "Branding",
@@ -4574,7 +4575,15 @@
     "ORGANIZATION_POSTAL_CODE_INVALID": "A French postal code must contain five digits.",
     "ORGANIZATION_WEBSITE_INVALID": "The website must be an HTTP or HTTPS URL with a valid domain name.",
     "ORGANIZATION_LEGAL_NAME_REQUIRED": "Legal name is required.",
-    "ORGANIZATION_LEGAL_NAME_INVALID": "Legal name is too long."
+    "ORGANIZATION_LEGAL_NAME_INVALID": "Legal name is too long.",
+    "ORGANIZATION_SHORT_NAME_REQUIRED": "Short name is required.",
+    "ORGANIZATION_COUNTRY_REQUIRED": "Country is required.",
+    "ORGANIZATION_ADDRESS_REQUIRED": "Address is required.",
+    "ORGANIZATION_POSTAL_CODE_REQUIRED": "Postal code is required.",
+    "ORGANIZATION_CITY_REQUIRED": "City is required.",
+    "ORGANIZATION_EMAIL_REQUIRED": "Email is required.",
+    "ORGANIZATION_PHONE_REQUIRED": "Phone number is required.",
+    "ORGANIZATION_MANAGER_REQUIRED": "Manager name is required."
   },
   "platformBrand": {
     "name": "Pedagora Pilot",
@@ -4900,7 +4909,15 @@
     "REFERENTIAL_ARCHIVE_DEPENDENCIES_PRESENT": "Archiving denied: business records reference this version.",
     "AUDIT_REASON_REQUIRED": "Enter a correction reason before saving.",
     "AUDIT_REASON_TOO_LONG": "The reason is limited to 500 characters.",
-    "AUDIT_EXPORT_LIMIT": "Too many results to export. Narrow the date range or add filters."
+    "AUDIT_EXPORT_LIMIT": "Too many results to export. Narrow the date range or add filters.",
+    "ORGANIZATION_SHORT_NAME_REQUIRED": "Short name is required.",
+    "ORGANIZATION_COUNTRY_REQUIRED": "Country is required.",
+    "ORGANIZATION_ADDRESS_REQUIRED": "Address is required.",
+    "ORGANIZATION_POSTAL_CODE_REQUIRED": "Postal code is required.",
+    "ORGANIZATION_CITY_REQUIRED": "City is required.",
+    "ORGANIZATION_EMAIL_REQUIRED": "Email is required.",
+    "ORGANIZATION_PHONE_REQUIRED": "Phone number is required.",
+    "ORGANIZATION_MANAGER_REQUIRED": "Manager name is required."
   },
   "reporting": {
     "liveData": "Data from the Pedagora Pilot database",
@@ -5183,7 +5200,15 @@
     "ORGANIZATION_POSTAL_CODE_INVALID": "A French postal code must contain five digits.",
     "ORGANIZATION_WEBSITE_INVALID": "The website must be an HTTP or HTTPS URL with a valid domain name.",
     "ORGANIZATION_LEGAL_NAME_REQUIRED": "Legal name is required.",
-    "ORGANIZATION_LEGAL_NAME_INVALID": "Legal name is too long."
+    "ORGANIZATION_LEGAL_NAME_INVALID": "Legal name is too long.",
+    "ORGANIZATION_SHORT_NAME_REQUIRED": "Short name is required.",
+    "ORGANIZATION_COUNTRY_REQUIRED": "Country is required.",
+    "ORGANIZATION_ADDRESS_REQUIRED": "Address is required.",
+    "ORGANIZATION_POSTAL_CODE_REQUIRED": "Postal code is required.",
+    "ORGANIZATION_CITY_REQUIRED": "City is required.",
+    "ORGANIZATION_EMAIL_REQUIRED": "Email is required.",
+    "ORGANIZATION_PHONE_REQUIRED": "Phone number is required.",
+    "ORGANIZATION_MANAGER_REQUIRED": "Manager name is required."
   },
   "accessPolicy": {
     "readOnly": "Read-only access"

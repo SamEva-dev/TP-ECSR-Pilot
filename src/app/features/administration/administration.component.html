@@ -232,27 +232,42 @@
       } @else if (onboardingStatusError()) {
         <p role="alert" class="mt-3 text-[12px] text-red-700">{{ "organizationSetup.identityError" | t }}</p>
       }
+      @if (profileRequired()) {
+        <p class="mt-3 text-[12px] text-[#64748b]">{{ "organizationAdmin.identity.requiredHint" | t }}</p>
+      }
       <div class="mt-5 grid gap-4 sm:grid-cols-2">
         <label class="text-[12px] font-semibold text-[#334155]"
-          >{{ "organizationSetup.fields.country" | t }}
-          <input maxlength="2" [value]="profile().country" (input)="updateProfile('country', $any($event.target).value)"
+          >{{ "organizationSetup.fields.country" | t }} @if (identityRequired('country')) { <span class="text-red-700" aria-hidden="true">*</span> }
+          <input [attr.aria-required]="identityRequiredForSave('country')" [attr.aria-invalid]="identityError('country')" [attr.aria-describedby]="identityError('country') ? 'identity-country-error' : null" [class.border-red-600]="identityError('country')" maxlength="2" [value]="profile().country" (input)="updateProfile('country', $any($event.target).value)"
             class="mt-1.5 h-[42px] w-full rounded-[10px] border border-[#dbe2ea] bg-white px-3 text-[13px] outline-none focus:border-[#91acd0] focus:ring-2 focus:ring-blue-100" />
+        
+          @if (identityError('country')) {
+            <span id="identity-country-error" class="mt-1 block text-[11px] text-red-700">{{ identityErrorKey('country') | t }}</span>
+          }
         </label>
         <label class="text-[12px] font-semibold text-[#334155]"
-          >{{ "organizationAdmin.identity.legalName" | t }}
-          <input
+          >{{ "organizationAdmin.identity.legalName" | t }} @if (identityRequired('legalName')) { <span class="text-red-700" aria-hidden="true">*</span> }
+          <input [attr.aria-required]="identityRequiredForSave('legalName')" [attr.aria-invalid]="identityError('legalName')" [attr.aria-describedby]="identityError('legalName') ? 'identity-legalName-error' : null" [class.border-red-600]="identityError('legalName')"
             [value]="profile().legalName"
             (input)="updateProfile('legalName', $any($event.target).value)"
             class="mt-1.5 h-[42px] w-full rounded-[10px] border border-[#dbe2ea] bg-white px-3 text-[13px] outline-none focus:border-[#91acd0] focus:ring-2 focus:ring-blue-100"
           />
+        
+          @if (identityError('legalName')) {
+            <span id="identity-legalName-error" class="mt-1 block text-[11px] text-red-700">{{ identityErrorKey('legalName') | t }}</span>
+          }
         </label>
         <label class="text-[12px] font-semibold text-[#334155]"
-          >{{ "organizationAdmin.identity.shortName" | t }}
-          <input
+          >{{ "organizationAdmin.identity.shortName" | t }} @if (identityRequired('shortName')) { <span class="text-red-700" aria-hidden="true">*</span> }
+          <input [attr.aria-required]="identityRequiredForSave('shortName')" [attr.aria-invalid]="identityError('shortName')" [attr.aria-describedby]="identityError('shortName') ? 'identity-shortName-error' : null" [class.border-red-600]="identityError('shortName')"
             [value]="profile().shortName"
             (input)="updateProfile('shortName', $any($event.target).value)"
             class="mt-1.5 h-[42px] w-full rounded-[10px] border border-[#dbe2ea] bg-white px-3 text-[13px] outline-none focus:border-[#91acd0] focus:ring-2 focus:ring-blue-100"
           />
+        
+          @if (identityError('shortName')) {
+            <span id="identity-shortName-error" class="mt-1 block text-[11px] text-red-700">{{ identityErrorKey('shortName') | t }}</span>
+          }
         </label>
         <label class="text-[12px] font-semibold text-[#334155]"
           >{{ "organizationAdmin.identity.siret" | t }}
@@ -276,53 +291,77 @@
           />
         </label>
         <label class="text-[12px] font-semibold text-[#334155] sm:col-span-2"
-          >{{ "organizationAdmin.identity.address" | t }}
-          <input
+          >{{ "organizationAdmin.identity.address" | t }} @if (identityRequired('address')) { <span class="text-red-700" aria-hidden="true">*</span> }
+          <input [attr.aria-required]="identityRequiredForSave('address')" [attr.aria-invalid]="identityError('address')" [attr.aria-describedby]="identityError('address') ? 'identity-address-error' : null" [class.border-red-600]="identityError('address')"
             [value]="profile().address"
             (input)="updateProfile('address', $any($event.target).value)"
             class="mt-1.5 h-[42px] w-full rounded-[10px] border border-[#dbe2ea] bg-white px-3 text-[13px] outline-none focus:border-[#91acd0] focus:ring-2 focus:ring-blue-100"
           />
+        
+          @if (identityError('address')) {
+            <span id="identity-address-error" class="mt-1 block text-[11px] text-red-700">{{ identityErrorKey('address') | t }}</span>
+          }
         </label>
         <label class="text-[12px] font-semibold text-[#334155]"
-          >{{ "organizationAdmin.identity.postalCode" | t }}
-          <input
+          >{{ "organizationAdmin.identity.postalCode" | t }} @if (identityRequired('postalCode')) { <span class="text-red-700" aria-hidden="true">*</span> }
+          <input [attr.aria-required]="identityRequiredForSave('postalCode')" [attr.aria-invalid]="identityError('postalCode')" [attr.aria-describedby]="identityError('postalCode') ? 'identity-postalCode-error' : null" [class.border-red-600]="identityError('postalCode')"
             [value]="profile().postalCode"
             (input)="updateProfile('postalCode', $any($event.target).value)"
             class="mt-1.5 h-[42px] w-full rounded-[10px] border border-[#dbe2ea] bg-white px-3 text-[13px] outline-none focus:border-[#91acd0] focus:ring-2 focus:ring-blue-100"
           />
+        
+          @if (identityError('postalCode')) {
+            <span id="identity-postalCode-error" class="mt-1 block text-[11px] text-red-700">{{ identityErrorKey('postalCode') | t }}</span>
+          }
         </label>
         <label class="text-[12px] font-semibold text-[#334155]"
-          >{{ "organizationAdmin.identity.city" | t }}
-          <input
+          >{{ "organizationAdmin.identity.city" | t }} @if (identityRequired('city')) { <span class="text-red-700" aria-hidden="true">*</span> }
+          <input [attr.aria-required]="identityRequiredForSave('city')" [attr.aria-invalid]="identityError('city')" [attr.aria-describedby]="identityError('city') ? 'identity-city-error' : null" [class.border-red-600]="identityError('city')"
             [value]="profile().city"
             (input)="updateProfile('city', $any($event.target).value)"
             class="mt-1.5 h-[42px] w-full rounded-[10px] border border-[#dbe2ea] bg-white px-3 text-[13px] outline-none focus:border-[#91acd0] focus:ring-2 focus:ring-blue-100"
           />
+        
+          @if (identityError('city')) {
+            <span id="identity-city-error" class="mt-1 block text-[11px] text-red-700">{{ identityErrorKey('city') | t }}</span>
+          }
         </label>
         <label class="text-[12px] font-semibold text-[#334155]"
-          >{{ "organizationAdmin.identity.email" | t }}
-          <input
+          >{{ "organizationAdmin.identity.email" | t }} @if (identityRequired('email')) { <span class="text-red-700" aria-hidden="true">*</span> }
+          <input [attr.aria-required]="identityRequiredForSave('email')" [attr.aria-invalid]="identityError('email')" [attr.aria-describedby]="identityError('email') ? 'identity-email-error' : null" [class.border-red-600]="identityError('email')"
             type="email"
             [value]="profile().email"
             (input)="updateProfile('email', $any($event.target).value)"
             class="mt-1.5 h-[42px] w-full rounded-[10px] border border-[#dbe2ea] bg-white px-3 text-[13px] outline-none focus:border-[#91acd0] focus:ring-2 focus:ring-blue-100"
           />
+        
+          @if (identityError('email')) {
+            <span id="identity-email-error" class="mt-1 block text-[11px] text-red-700">{{ identityErrorKey('email') | t }}</span>
+          }
         </label>
         <label class="text-[12px] font-semibold text-[#334155]"
-          >{{ "organizationAdmin.identity.phone" | t }}
-          <input
+          >{{ "organizationAdmin.identity.phone" | t }} @if (identityRequired('phone')) { <span class="text-red-700" aria-hidden="true">*</span> }
+          <input [attr.aria-required]="identityRequiredForSave('phone')" [attr.aria-invalid]="identityError('phone')" [attr.aria-describedby]="identityError('phone') ? 'identity-phone-error' : null" [class.border-red-600]="identityError('phone')"
             [value]="profile().phone"
             (input)="updateProfile('phone', $any($event.target).value)"
             class="mt-1.5 h-[42px] w-full rounded-[10px] border border-[#dbe2ea] bg-white px-3 text-[13px] outline-none focus:border-[#91acd0] focus:ring-2 focus:ring-blue-100"
           />
+        
+          @if (identityError('phone')) {
+            <span id="identity-phone-error" class="mt-1 block text-[11px] text-red-700">{{ identityErrorKey('phone') | t }}</span>
+          }
         </label>
         <label class="text-[12px] font-semibold text-[#334155]"
-          >{{ "organizationAdmin.identity.manager" | t }}
-          <input
+          >{{ "organizationAdmin.identity.manager" | t }} @if (identityRequired('managerName')) { <span class="text-red-700" aria-hidden="true">*</span> }
+          <input [attr.aria-required]="identityRequiredForSave('managerName')" [attr.aria-invalid]="identityError('managerName')" [attr.aria-describedby]="identityError('managerName') ? 'identity-managerName-error' : null" [class.border-red-600]="identityError('managerName')"
             [value]="profile().managerName"
             (input)="updateProfile('managerName', $any($event.target).value)"
             class="mt-1.5 h-[42px] w-full rounded-[10px] border border-[#dbe2ea] bg-white px-3 text-[13px] outline-none focus:border-[#91acd0] focus:ring-2 focus:ring-blue-100"
           />
+        
+          @if (identityError('managerName')) {
+            <span id="identity-managerName-error" class="mt-1 block text-[11px] text-red-700">{{ identityErrorKey('managerName') | t }}</span>
+          }
         </label>
         <label class="text-[12px] font-semibold text-[#334155]"
           >{{ "organizationAdmin.identity.website" | t }}
@@ -338,7 +377,8 @@
         <button
           type="button"
           (click)="saveOrganization()"
-          class="inline-flex h-[38px] items-center gap-2 rounded-[10px] bg-[#2b66a4] px-4 text-[12px] font-semibold text-white shadow-sm hover:bg-[#255b93]"
+          [disabled]="missingIdentity().length > 0"
+          class="inline-flex h-[38px] items-center gap-2 rounded-[10px] bg-[#2b66a4] px-4 text-[12px] font-semibold text-white shadow-sm hover:bg-[#255b93] disabled:cursor-not-allowed disabled:opacity-50"
         >
           <i class="ph ph-floppy-disk text-[16px]"></i
           >{{ "organizationAdmin.identity.save" | t }}
