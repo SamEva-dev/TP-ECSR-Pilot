@@ -4520,6 +4520,8 @@
     }
   },
   "backendErrors": {
+    "ORGANIZATION_SIRET_REQUIRED": "Le SIRET de l’organisation est obligatoire.",
+    "ORGANIZATION_NDA_REQUIRED": "Le numéro de déclaration d’activité est obligatoire.",
     "ORGANIZATION_ONBOARDING_REQUIRED": "Complétez et enregistrez l’identité de l’organisation avant de créer des ressources.",
     "COHORT_CAPACITY_BELOW_ENROLLMENT_COUNT": "La capacité ne peut pas être inférieure au nombre de places déjà occupées.",
     "LEARNER_CONTACT_SHARED_PROFILE": "Ce profil est partagé entre plusieurs organisations. La modification des coordonnées est indisponible ici.",
@@ -4597,6 +4599,7 @@
     "tagline": "Piloter les parcours de formation, de l’apprentissage à la certification."
   },
   "errors": {
+    "ORGANIZATION_NDA_REQUIRED": "Le numéro de déclaration d’activité est obligatoire.",
     "ORGANIZATION_ONBOARDING_REQUIRED": "Complétez et enregistrez l’identité de l’organisation avant de créer des ressources.",
     "VIEWER_ASSIGNMENT_ORGANIZATION_REQUIRED": "Une organisation est obligatoire pour cette affectation Lecture seule.",
     "VIEWER_ASSIGNMENT_COHORT_REQUIRED": "Une promotion est obligatoire pour cette affectation Lecture seule.",
@@ -4938,6 +4941,7 @@
     "audit": "Journal d’audit"
   },
   "apiErrors": {
+    "ORGANIZATION_NDA_REQUIRED": "Le numéro de déclaration d’activité est obligatoire.",
     "ORGANIZATION_ONBOARDING_REQUIRED": "Complétez et enregistrez l’identité de l’organisation avant de créer des ressources.",
     "ACCESS_LIFECYCLE_REVIEW": "Cette modification nécessite une vérification des rôles et de l’état du membre.",
     "ACCESS_LIFECYCLE_PENDING": "Transition en attente. L’accès reste bloqué. Relancez la même opération après vérification. Pour un retrait en attente, utilisez de nouveau Retirer.",
@@ -5479,6 +5483,9 @@
     "inviteProgram": "Gérer les accès — inviter un responsable pédagogique"
   },
   "organizationSetup": {
+    "registryRequired": "obligatoire",
+    "siretForNda": "Le SIRET est également nécessaire pour vérifier le NDA auprès du registre.",
+    "registrySaveHint": "La sauvegarde progressive reste possible pendant la configuration initiale. Un profil complet ne peut être enregistré ici sans les identifiants requis ; leur vérification reste nécessaire pour débloquer les créations.",
     "identityBlocked": "Complétez et enregistrez l’identité de l’organisation avant de créer des ressources.",
     "identityReady": "Prérequis administratif satisfait.",
     "identityError": "Impossible de vérifier le prérequis administratif. Rechargez la page.",
@@ -5499,6 +5506,10 @@
       "trainingDeclarationNumber": "Numéro de déclaration d’activité"
     },
     "registryStatus": {
+      "Missing": "Non renseigné",
+      "NotRequired": "Non obligatoire",
+      "FormatInvalid": "Format invalide",
+      "Checking": "Vérification en cours",
       "NotChecked": "Non vérifié",
       "Verified": "Vérifié",
       "Invalid": "Non trouvé ou non valide",

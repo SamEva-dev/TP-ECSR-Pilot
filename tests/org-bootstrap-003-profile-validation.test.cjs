@@ -34,7 +34,7 @@ test('every field has inline validation and translated error in both languages',
     assert.ok(html.includes(`identityRequired('${field}')`),field);
     for(const lang of ['fr','en']){const d=JSON.parse(read(`public/i18n/${lang}.json`));assert.ok(d.backendErrors[identityErrorKeys[field]]);}
   }
-  assert.ok(html.includes('[disabled]="missingIdentity().length > 0 || hasFormatErrors()"'));
+  assert.ok(html.includes('[disabled]="identitySaveBlocked()"'));
 });
 test('all queued PUTs validate against latest committed snapshot before HTTP',()=>{
   const s=read('src/app/features/administration/administration.component.ts');

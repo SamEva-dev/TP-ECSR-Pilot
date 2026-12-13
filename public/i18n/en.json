@@ -4520,6 +4520,8 @@
     }
   },
   "backendErrors": {
+    "ORGANIZATION_SIRET_REQUIRED": "The organization SIRET is required.",
+    "ORGANIZATION_NDA_REQUIRED": "The training declaration number is required.",
     "ORGANIZATION_ONBOARDING_REQUIRED": "Complete and save the organization identity before creating resources.",
     "COHORT_CAPACITY_BELOW_ENROLLMENT_COUNT": "Capacity cannot be lower than the number of occupied seats.",
     "LEARNER_CONTACT_SHARED_PROFILE": "This profile is shared across organizations. Contact editing is unavailable here.",
@@ -4597,6 +4599,7 @@
     "tagline": "Manage training journeys from learning to certification."
   },
   "errors": {
+    "ORGANIZATION_NDA_REQUIRED": "The training declaration number is required.",
     "ORGANIZATION_ONBOARDING_REQUIRED": "Complete and save the organization identity before creating resources.",
     "VIEWER_ASSIGNMENT_ORGANIZATION_REQUIRED": "An organization is required for this read-only assignment.",
     "VIEWER_ASSIGNMENT_COHORT_REQUIRED": "A cohort is required for this read-only assignment.",
@@ -4938,6 +4941,7 @@
     "audit": "Audit trail"
   },
   "apiErrors": {
+    "ORGANIZATION_NDA_REQUIRED": "The training declaration number is required.",
     "ORGANIZATION_ONBOARDING_REQUIRED": "Complete and save the organization identity before creating resources.",
     "ACCESS_LIFECYCLE_REVIEW": "This change requires a review of the member’s roles and status.",
     "ACCESS_LIFECYCLE_PENDING": "Transition pending. Access remains blocked. Retry the same operation after verification. For a pending removal, use Remove again.",
@@ -5479,6 +5483,9 @@
     "inviteProgram": "Manage access — invite a pedagogical manager"
   },
   "organizationSetup": {
+    "registryRequired": "required",
+    "siretForNda": "A SIRET is also needed to check the NDA against the registry.",
+    "registrySaveHint": "Progressive saving remains possible during initial setup. A complete profile cannot be saved here without required identifiers; verification is still necessary to unlock creation.",
     "identityBlocked": "Complete and save the organization identity before creating resources.",
     "identityReady": "Administrative prerequisite satisfied.",
     "identityError": "Unable to check the administrative prerequisite. Reload the page.",
@@ -5499,6 +5506,10 @@
       "trainingDeclarationNumber": "Training declaration number"
     },
     "registryStatus": {
+      "Missing": "Not provided",
+      "NotRequired": "Not required",
+      "FormatInvalid": "Invalid format",
+      "Checking": "Checking",
       "NotChecked": "Not checked",
       "Verified": "Verified",
       "Invalid": "Not found or invalid",

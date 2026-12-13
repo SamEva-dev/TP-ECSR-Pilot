@@ -27,7 +27,7 @@ import {
   type OrganizationOnboardingStatus,
   type UpdateOrganizationAdministrationRequest,
 } from "../../core/administration/organization-administration-api.service";
-import { identityErrorKeys, missingIdentityFields, requiredForSave, type IdentityField, type ProfileField, countryCodes, profileFormatErrors, profileFieldForError } from "../../core/administration/organization-profile-validation";
+import { identityErrorKeys, missingIdentityFields, requiredForSave, type IdentityField, type ProfileField, countryCodes, profileFormatErrors, profileFieldForError, completeIdentity, registryRequired, missingRegistryFields, registryRequiredKeys, registryDisplayStatus, type RegistryField } from "../../core/administration/organization-profile-validation";
 import { SerializedSaveQueue } from "../../core/administration/serialized-save-queue";
 import type {
   OrganizationAdminProfile,
@@ -210,10 +210,24 @@ export class AdministrationComponent {
   });
   readonly formatErrors = computed(() => profileFormatErrors(this.profile()));
   readonly hasFormatErrors = computed(() => Object.keys(this.formatErrors()).length > 0);
+  readonly missingRegistries = computed(() => missingRegistryFields(this.profile(), this.onboardingStatus()));
+  registryIsRequired(field: RegistryField): boolean { return registryRequired(field, this.onboardingStatus()); }
+  readonly identitySaveBlocked = computed(() => !this.onboardingStatus() || this.checkingRegistries() || this.missingIdentity().length > 0 || this.hasFormatErrors() || (completeIdentity(this.persistedIdentity()) && this.missingRegistries().length > 0));
+  readonly registryVerificationBlocked = computed(() => !this.onboardingStatus() || this.checkingRegistries() || this.missingIdentity().length > 0 || this.hasFormatErrors() || this.missingRegistries().length > 0);
+  registryStatusLabel(field: RegistryField): string {
+    const status = this.onboardingStatus();
+    const profile = this.profile();
+    const persisted = this.persistedIdentity();
+    const commonChanged = profile.country !== persisted?.country || profile.legalName !== persisted?.legalName;
+    const dependencyChanged = commonChanged || (field === "trainingDeclarationNumber" && profile.siret !== persisted?.siret);
+    const required = field === "siret" ? !!status?.requireSiretVerification : !!status?.requireTrainingDeclarationVerification;
+    return "organizationSetup.registryStatus." + registryDisplayStatus(required, profile[field], persisted?.[field], (field === "siret" ? status?.siretStatus : status?.ndaStatus) ?? "NotChecked", !!this.formatErrors()[field], this.checkingRegistries(), dependencyChanged);
+  }
   readonly serverFieldErrors = signal<Partial<Record<ProfileField, string>>>({});
   readonly saveError = signal("");
   identityError(field: ProfileField): boolean { return !!this.fieldErrorCode(field); }
   private fieldErrorCode(field: ProfileField): string | undefined {
+    if (this.missingRegistries().includes(field as RegistryField)) return registryRequiredKeys[field as RegistryField];
     return this.missingIdentity().includes(field as IdentityField) ? identityErrorKeys[field as IdentityField] : this.formatErrors()[field] ?? this.serverFieldErrors()[field];
   }
   identityErrorKey(field: ProfileField): string { return `backendErrors.${this.fieldErrorCode(field) ?? identityErrorKeys[field as IdentityField]}`; }
@@ -234,14 +248,16 @@ export class AdministrationComponent {
   }
   async verifyOrganizationRegistries(): Promise<void> {
     const id = this.workspace.organization()?.apiId;
-    if (!id || this.checkingRegistries()) return;
+    if (!id || this.registryVerificationBlocked()) return;
+    const verificationRevision = this.editRevision;
+    const requirements = this.onboardingStatus();
     this.checkingRegistries.set(true);
     try {
       // Persist current identifiers before verifying, then use the server revision.
       if (!await this.persist("organizationAdmin.api.saveError")) return;
       await this.saveQueue.enqueue(async () => {
         const dto = this.lastDto;
-        if (!dto || dto.organizationId !== id || this.workspace.organization()?.apiId !== id) return false;
+        if (!dto || dto.organizationId !== id || this.workspace.organization()?.apiId !== id || this.editRevision !== verificationRevision || missingRegistryFields(dto, requirements).length) return false;
         await firstValueFrom(this.api.verifyRegistries(id, dto.version));
         if (this.workspace.organization()?.apiId === id) {
           const updated = await firstValueFrom(this.api.get(id));
@@ -253,8 +269,16 @@ export class AdministrationComponent {
         }
         return true;
       });
-    } catch {
-      if (this.workspace.organization()?.apiId === id) this.notifications.error("organizationSetup.registryError", "/administration");
+    } catch (error: unknown) {
+      if (this.workspace.organization()?.apiId === id) {
+        const code = apiErrorCode(error);
+        const field = profileFieldForError(code);
+        if (this.editRevision === verificationRevision) {
+          if (field) this.serverFieldErrors.set({ [field]: code });
+          this.saveError.set(field ? "organizationAdmin.api.profileInvalid" : "organizationSetup.registryError");
+        }
+        this.notifications.error(field ? `backendErrors.${code}` : "organizationSetup.registryError", "/administration");
+      }
     } finally { this.checkingRegistries.set(false); }
   }
   readonly saved = signal(false);
@@ -458,6 +482,7 @@ export class AdministrationComponent {
     await this.persist("organizationAdmin.api.saveError");
   }
   async saveOrganization(): Promise<void> {
+    if (this.identitySaveBlocked()) return;
     if (await this.persist("organizationAdmin.api.saveError"))
       this.flash(this.saved);
   }

@@ -48,6 +48,26 @@ export function profileFormatErrors(profile: ProfileValues): Partial<Record<Prof
   check("trainingDeclarationNumber", /^[A-Z0-9]{11}$/i.test(value("trainingDeclarationNumber")));
   return errors;
 }
+export type RegistryField = "siret" | "trainingDeclarationNumber";
+export type RegistryRequirements = { requireSiretVerification: boolean; requireTrainingDeclarationVerification: boolean };
+export const registryRequiredKeys: Record<RegistryField, string> = {
+  siret: "ORGANIZATION_SIRET_REQUIRED", trainingDeclarationNumber: "ORGANIZATION_NDA_REQUIRED",
+};
+// NDA is checked against the SIREN extracted from SIRET, even if the separate SIRET check is disabled.
+export function registryRequired(field: RegistryField, requirements: RegistryRequirements | null): boolean {
+  return !!requirements && (field === "siret" ? requirements.requireSiretVerification || requirements.requireTrainingDeclarationVerification : requirements.requireTrainingDeclarationVerification);
+}
+export function missingRegistryFields(profile: ProfileValues, requirements: RegistryRequirements | null): RegistryField[] {
+  return (["siret", "trainingDeclarationNumber"] as const).filter(field => registryRequired(field, requirements) && blank(profile[field]));
+}
+export function registryDisplayStatus(required: boolean, value: string | null | undefined, persistedValue: string | null | undefined, storedStatus: string, invalid: boolean, checking: boolean, dependencyChanged = false): string {
+  if (!required) return "NotRequired";
+  if (blank(value)) return "Missing";
+  if (invalid) return "FormatInvalid";
+  if (checking) return "Checking";
+  if (value?.trim() !== persistedValue?.trim() || dependencyChanged) return "NotChecked";
+  return storedStatus;
+}
 export function profileFieldForError(code: string): ProfileField | undefined {
-  return (Object.entries(identityErrorKeys).find(([, key]) => key === code)?.[0] ?? Object.entries(formatErrorKeys).find(([, key]) => key === code)?.[0]) as ProfileField | undefined;
+  return (Object.entries(identityErrorKeys).find(([, key]) => key === code)?.[0] ?? Object.entries(formatErrorKeys).find(([, key]) => key === code)?.[0] ?? Object.entries(registryRequiredKeys).find(([, key]) => key === code)?.[0]) as ProfileField | undefined;
 }
