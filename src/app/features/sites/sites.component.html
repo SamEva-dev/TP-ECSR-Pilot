@@ -45,6 +45,32 @@
           <div class="flex shrink-0 items-center gap-2"><button type="button" (click)="editSite(site)" class="grid size-9 place-items-center rounded-[10px] border border-[#dce3eb] text-[#637083] transition hover:bg-[#f1f5f9]" [attr.aria-label]="'sites.edit' | t"><i class="ph ph-pencil-simple text-[16px]"></i></button>@if (access.can("sites.delete")) {<button type="button" (click)="deleteSite(site)" class="grid size-9 place-items-center rounded-[10px] border border-[#f1c9c9] text-[#d43b3b] transition hover:bg-[#fff1f1]" [attr.aria-label]="'sites.delete.action' | t"><i class="ph ph-trash text-[16px]"></i></button>}</div>
         </div>
 
+        @if (site.address || site.postalCode || site.city || site.email || site.phone) {
+          <dl class="mt-4 space-y-2 border-t border-[#edf1f5] pt-3 text-[12px] text-[#637083]">
+            @if (site.address || site.postalCode || site.city) {
+              <div class="flex items-start gap-2">
+                <dt class="flex shrink-0 items-center"><i class="ph ph-map-pin text-[16px]" aria-hidden="true"></i><span class="sr-only">{{ 'sites.fields.address' | t }}</span></dt>
+                <dd class="min-w-0 break-words">
+                  @if (site.address) { <span class="block">{{ site.address }}</span> }
+                  @if (site.postalCode || site.city) { <span class="block">{{ site.postalCode }} {{ site.city }}</span> }
+                </dd>
+              </div>
+            }
+            @if (site.email) {
+              <div class="flex items-start gap-2">
+                <dt class="flex shrink-0 items-center"><i class="ph ph-envelope-simple text-[16px]" aria-hidden="true"></i><span class="sr-only">{{ 'sites.fields.email' | t }}</span></dt>
+                <dd class="min-w-0 break-all">{{ site.email }}</dd>
+              </div>
+            }
+            @if (site.phone) {
+              <div class="flex items-start gap-2">
+                <dt class="flex shrink-0 items-center"><i class="ph ph-phone text-[16px]" aria-hidden="true"></i><span class="sr-only">{{ 'sites.fields.phone' | t }}</span></dt>
+                <dd class="min-w-0 break-words">{{ site.phone }}</dd>
+              </div>
+            }
+          </dl>
+        }
+
         <div class="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
           <div class="rounded-[13px] bg-[#f5f7fa] p-3"><span class="block text-[10.5px] text-[#7a8597]">{{ 'sites.card.students' | t }}</span><strong class="mt-1 block text-[16px]">{{ site.students }}</strong></div>
           <div class="rounded-[13px] bg-[#f5f7fa] p-3"><span class="block text-[10.5px] text-[#7a8597]">{{ 'sites.card.trainers' | t }}</span><strong class="mt-1 block text-[16px]">{{ site.trainers }}</strong></div>
