@@ -3990,7 +3990,9 @@
       "manager": "Manager",
       "website": "Website",
       "save": "Save organization",
-      "requiredHint": "Fields marked * are needed to unlock setup. An incomplete initial profile can be saved progressively. Once complete, these fields cannot be cleared."
+      "requiredHint": "Fields marked * are needed to unlock setup. An incomplete initial profile can be saved progressively. Once complete, these fields cannot be cleared.",
+      "countrySearch": "Search countries",
+      "countrySelect": "Select a country"
     },
     "branding": {
       "title": "Branding",
@@ -4159,7 +4161,8 @@
       "invalidResponse": "The save response was incomplete. Verify the data before continuing.",
       "legalNameRequired": "The organization legal name is required.",
       "postalCodeInvalid": "A French postal code must contain five digits.",
-      "websiteInvalid": "The website must be an HTTP or HTTPS URL with a valid domain name."
+      "websiteInvalid": "The website must be an HTTP or HTTPS URL with a valid domain name.",
+      "profileInvalid": "Correct the highlighted fields before saving."
     },
     "pedagogicalSheets": {
       "title": "Pedagogical sheets",
@@ -4539,7 +4542,7 @@
     "ORGANIZATION_NOT_FOUND": "The requested organization was not found.",
     "ORGANIZATION_CODE_INVALID": "The organization code is invalid.",
     "ORGANIZATION_OWNER_REQUIRED": "An organization owner is required.",
-    "ORGANIZATION_COUNTRY_CODE_INVALID": "The organization country code must contain two letters.",
+    "ORGANIZATION_COUNTRY_CODE_INVALID": "Select a valid country.",
     "TOPIC_EVALUATION_PROGRESS_REQUIRED": "Topic progress is required to save its evaluation.",
     "TOPIC_EVALUATION_CRITERION_CODE_REQUIRED": "The evaluation criterion code is required.",
     "TOPIC_EVALUATION_CRITERION_CODE_INVALID": "The evaluation criterion code is invalid.",
@@ -4583,7 +4586,11 @@
     "ORGANIZATION_CITY_REQUIRED": "City is required.",
     "ORGANIZATION_EMAIL_REQUIRED": "Email is required.",
     "ORGANIZATION_PHONE_REQUIRED": "Phone number is required.",
-    "ORGANIZATION_MANAGER_REQUIRED": "Manager name is required."
+    "ORGANIZATION_MANAGER_REQUIRED": "Manager name is required.",
+    "ORGANIZATION_EMAIL_INVALID": "Enter a valid email address.",
+    "ORGANIZATION_PHONE_INVALID": "Enter a valid phone number.",
+    "ORGANIZATION_NDA_INVALID": "The training declaration number must contain 11 alphanumeric characters.",
+    "ORGANIZATION_SIRET_INVALID": "The provided SIRET is invalid."
   },
   "platformBrand": {
     "name": "Pedagora Pilot",
@@ -4917,7 +4924,11 @@
     "ORGANIZATION_CITY_REQUIRED": "City is required.",
     "ORGANIZATION_EMAIL_REQUIRED": "Email is required.",
     "ORGANIZATION_PHONE_REQUIRED": "Phone number is required.",
-    "ORGANIZATION_MANAGER_REQUIRED": "Manager name is required."
+    "ORGANIZATION_MANAGER_REQUIRED": "Manager name is required.",
+    "ORGANIZATION_COUNTRY_CODE_INVALID": "Select a valid country.",
+    "ORGANIZATION_EMAIL_INVALID": "Enter a valid email address.",
+    "ORGANIZATION_PHONE_INVALID": "Enter a valid phone number.",
+    "ORGANIZATION_NDA_INVALID": "The training declaration number must contain 11 alphanumeric characters."
   },
   "reporting": {
     "liveData": "Data from the Pedagora Pilot database",
@@ -4948,7 +4959,7 @@
     "ORGANIZATION_NOT_FOUND": "The requested organization was not found.",
     "ORGANIZATION_CODE_INVALID": "The organization code is invalid.",
     "ORGANIZATION_OWNER_REQUIRED": "An organization owner is required.",
-    "ORGANIZATION_COUNTRY_CODE_INVALID": "The organization country code must contain two letters.",
+    "ORGANIZATION_COUNTRY_CODE_INVALID": "Select a valid country.",
     "SITE_NOT_FOUND": "The training site could not be found.",
     "SITE_CODE_REQUIRED": "Training site code is required.",
     "SITE_CODE_INVALID": "Training site code is invalid.",
@@ -5208,7 +5219,10 @@
     "ORGANIZATION_CITY_REQUIRED": "City is required.",
     "ORGANIZATION_EMAIL_REQUIRED": "Email is required.",
     "ORGANIZATION_PHONE_REQUIRED": "Phone number is required.",
-    "ORGANIZATION_MANAGER_REQUIRED": "Manager name is required."
+    "ORGANIZATION_MANAGER_REQUIRED": "Manager name is required.",
+    "ORGANIZATION_EMAIL_INVALID": "Enter a valid email address.",
+    "ORGANIZATION_PHONE_INVALID": "Enter a valid phone number.",
+    "ORGANIZATION_NDA_INVALID": "The training declaration number must contain 11 alphanumeric characters."
   },
   "accessPolicy": {
     "readOnly": "Read-only access"

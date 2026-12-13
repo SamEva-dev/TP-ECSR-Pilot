@@ -13,6 +13,7 @@ import { StatisticsModuleAvailabilityService } from "../../core/access/statistic
 import { validBrandColor } from "../../core/branding/branding-api.service";
 import { apiErrorCode } from "../../core/errors/api-error-code";
 import { firstValueFrom } from "rxjs";
+import { TranslateService } from "../../core/i18n/translate.service";
 import { TranslatePipe } from "../../core/i18n/translate.pipe";
 import { WorkspaceContextService } from "../../core/workspace/workspace-context.service";
 import { ApplicationNotificationService } from "../../core/notifications/application-notification.service";
@@ -26,7 +27,7 @@ import {
   type OrganizationOnboardingStatus,
   type UpdateOrganizationAdministrationRequest,
 } from "../../core/administration/organization-administration-api.service";
-import { identityFields, identityErrorKeys, missingIdentityFields, requiredForSave, type IdentityField } from "../../core/administration/organization-profile-validation";
+import { identityErrorKeys, missingIdentityFields, requiredForSave, type IdentityField, type ProfileField, countryCodes, profileFormatErrors, profileFieldForError } from "../../core/administration/organization-profile-validation";
 import { SerializedSaveQueue } from "../../core/administration/serialized-save-queue";
 import type {
   OrganizationAdminProfile,
@@ -197,8 +198,25 @@ export class AdministrationComponent {
   identityRequiredForSave(field: IdentityField): boolean {
     return requiredForSave(field, this.persistedIdentity(), this.profileRequired());
   }
-  identityError(field: IdentityField): boolean { return this.missingIdentity().includes(field); }
-  identityErrorKey(field: IdentityField): string { return `backendErrors.${identityErrorKeys[field]}`; }
+  private readonly translate = inject(TranslateService);
+  readonly countrySearch = signal("");
+  readonly countryOptions = computed(() => {
+    const names = new Intl.DisplayNames([this.translate.locale()], { type: "region" });
+    const query = this.countrySearch().trim().toLocaleLowerCase();
+    const selected = this.profile().country;
+    return countryCodes.map(code => ({ code, name: names.of(code) ?? code }))
+      .filter(x => x.code === selected || !query || `${x.name} ${x.code}`.toLocaleLowerCase().includes(query))
+      .sort((a,b) => a.name.localeCompare(b.name));
+  });
+  readonly formatErrors = computed(() => profileFormatErrors(this.profile()));
+  readonly hasFormatErrors = computed(() => Object.keys(this.formatErrors()).length > 0);
+  readonly serverFieldErrors = signal<Partial<Record<ProfileField, string>>>({});
+  readonly saveError = signal("");
+  identityError(field: ProfileField): boolean { return !!this.fieldErrorCode(field); }
+  private fieldErrorCode(field: ProfileField): string | undefined {
+    return this.missingIdentity().includes(field as IdentityField) ? identityErrorKeys[field as IdentityField] : this.formatErrors()[field] ?? this.serverFieldErrors()[field];
+  }
+  identityErrorKey(field: ProfileField): string { return `backendErrors.${this.fieldErrorCode(field) ?? identityErrorKeys[field as IdentityField]}`; }
   readonly checkingRegistries = signal(false);
   readonly onboardingStatusError = signal(false);
   private onboardingSequence = 0;
@@ -405,6 +423,8 @@ export class AdministrationComponent {
 
   updateProfile(field: keyof OrganizationAdminProfile, value: string): void {
     this.editRevision++;
+    this.serverFieldErrors.update(errors => { const next = {...errors}; delete next[field as ProfileField]; return next; });
+    this.saveError.set("");
     this.profile.update((x) => ({ ...x, [field]: value ?? "" }));
   }
   updateBranding(
@@ -484,6 +504,9 @@ export class AdministrationComponent {
   private async load(organizationId: string): Promise<void> {
     const seq = ++this.loadSequence;
     this.persistedIdentity.set(null);
+    this.serverFieldErrors.set({});
+    this.saveError.set("");
+    this.countrySearch.set("");
     this.onboardingSequence++;
     this.onboardingStatus.set(null);
     this.onboardingStatusError.set(false);
@@ -646,6 +669,12 @@ export class AdministrationComponent {
         this.notifications.error(this.identityErrorKey(missing[0]), "/administration");
         return false;
       }
+      const formats = profileFormatErrors(draft);
+      if (Object.keys(formats).length) {
+        if (revisionAtEnqueue === this.editRevision) this.saveError.set("organizationAdmin.api.profileInvalid");
+        return false;
+      }
+      if (revisionAtEnqueue === this.editRevision) { this.saveError.set(""); this.serverFieldErrors.set({}); }
       try {
         const dto = await firstValueFrom(
           this.api.update(organizationId, { ...draft, expectedVersion: storedVersion! }),
@@ -674,8 +703,13 @@ export class AdministrationComponent {
       } catch (error: unknown) {
         if (this.workspace.organization()?.apiId !== organizationId) return false;
         const status = (error as { status?: number } | null)?.status ?? 0;
-        const identityField = identityFields.find(field => identityErrorKeys[field] === apiErrorCode(error));
-        if (status === 400 && identityField) {
+        const code = apiErrorCode(error);
+        const identityField = profileFieldForError(code);
+        if (revisionAtEnqueue === this.editRevision) {
+          if (identityField) this.serverFieldErrors.set({ [identityField]: code });
+          this.saveError.set(identityField ? "organizationAdmin.api.profileInvalid" : status === 409 ? "organizationAdmin.api.conflictError" : status === 403 ? "organizationAdmin.api.forbiddenError" : errorKey);
+        }
+        if (identityField) {
           this.notifications.error(this.identityErrorKey(identityField), "/administration");
         } else if (status === 400 && apiErrorCode(error) === "ORGANIZATION_POSTAL_CODE_INVALID") {
           this.notifications.error("organizationAdmin.api.postalCodeInvalid", "/administration");
@@ -701,6 +735,9 @@ export class AdministrationComponent {
   private reset(): void {
     this.lastDto = null;
     this.persistedIdentity.set(null);
+    this.serverFieldErrors.set({});
+    this.saveError.set("");
+    this.countrySearch.set("");
     this.onboardingSequence++;
     this.onboardingStatus.set(null);
     this.onboardingStatusError.set(false);

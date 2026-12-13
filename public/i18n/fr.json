@@ -3990,7 +3990,9 @@
       "manager": "Responsable",
       "website": "Site web",
       "save": "Enregistrer l’organisation",
-      "requiredHint": "Les champs marqués * sont nécessaires pour déverrouiller la configuration. Un profil initial incomplet peut être enregistré progressivement. Une fois complet, ces champs ne peuvent plus être vidés."
+      "requiredHint": "Les champs marqués * sont nécessaires pour déverrouiller la configuration. Un profil initial incomplet peut être enregistré progressivement. Une fois complet, ces champs ne peuvent plus être vidés.",
+      "countrySearch": "Rechercher un pays",
+      "countrySelect": "Sélectionner un pays"
     },
     "branding": {
       "title": "Branding",
@@ -4159,7 +4161,8 @@
       "invalidResponse": "La réponse de sauvegarde est incomplète. Vérifiez les données avant de poursuivre.",
       "legalNameRequired": "Le nom légal de l’organisation est obligatoire.",
       "postalCodeInvalid": "Le code postal français doit comporter cinq chiffres.",
-      "websiteInvalid": "Le site Web doit être une URL HTTP ou HTTPS avec un nom de domaine valide."
+      "websiteInvalid": "Le site Web doit être une URL HTTP ou HTTPS avec un nom de domaine valide.",
+      "profileInvalid": "Corrigez les champs signalés avant d’enregistrer."
     },
     "pedagogicalSheets": {
       "title": "Fiches pédagogiques",
@@ -4539,7 +4542,7 @@
     "ORGANIZATION_NOT_FOUND": "L’organisation demandée est introuvable.",
     "ORGANIZATION_CODE_INVALID": "Le code de l’organisation n’est pas valide.",
     "ORGANIZATION_OWNER_REQUIRED": "Le responsable de l’organisation est obligatoire.",
-    "ORGANIZATION_COUNTRY_CODE_INVALID": "Le code pays de l’organisation doit contenir deux lettres.",
+    "ORGANIZATION_COUNTRY_CODE_INVALID": "Sélectionnez un pays valide.",
     "TOPIC_EVALUATION_PROGRESS_REQUIRED": "La progression de la fiche est obligatoire pour enregistrer son évaluation.",
     "TOPIC_EVALUATION_CRITERION_CODE_REQUIRED": "Le code du critère d’évaluation est obligatoire.",
     "TOPIC_EVALUATION_CRITERION_CODE_INVALID": "Le code du critère d’évaluation est invalide.",
@@ -4583,7 +4586,11 @@
     "ORGANIZATION_CITY_REQUIRED": "La ville est obligatoire.",
     "ORGANIZATION_EMAIL_REQUIRED": "L’adresse e-mail est obligatoire.",
     "ORGANIZATION_PHONE_REQUIRED": "Le téléphone est obligatoire.",
-    "ORGANIZATION_MANAGER_REQUIRED": "Le responsable est obligatoire."
+    "ORGANIZATION_MANAGER_REQUIRED": "Le responsable est obligatoire.",
+    "ORGANIZATION_EMAIL_INVALID": "Veuillez saisir une adresse e-mail valide.",
+    "ORGANIZATION_PHONE_INVALID": "Veuillez saisir un numéro de téléphone valide.",
+    "ORGANIZATION_NDA_INVALID": "Le NDA doit contenir 11 caractères alphanumériques.",
+    "ORGANIZATION_SIRET_INVALID": "Le SIRET renseigné est invalide."
   },
   "platformBrand": {
     "name": "Pedagora Pilot",
@@ -4917,7 +4924,11 @@
     "ORGANIZATION_CITY_REQUIRED": "La ville est obligatoire.",
     "ORGANIZATION_EMAIL_REQUIRED": "L’adresse e-mail est obligatoire.",
     "ORGANIZATION_PHONE_REQUIRED": "Le téléphone est obligatoire.",
-    "ORGANIZATION_MANAGER_REQUIRED": "Le responsable est obligatoire."
+    "ORGANIZATION_MANAGER_REQUIRED": "Le responsable est obligatoire.",
+    "ORGANIZATION_COUNTRY_CODE_INVALID": "Sélectionnez un pays valide.",
+    "ORGANIZATION_EMAIL_INVALID": "Veuillez saisir une adresse e-mail valide.",
+    "ORGANIZATION_PHONE_INVALID": "Veuillez saisir un numéro de téléphone valide.",
+    "ORGANIZATION_NDA_INVALID": "Le NDA doit contenir 11 caractères alphanumériques."
   },
   "reporting": {
     "liveData": "Données issues de la base Pedagora Pilot",
@@ -4948,7 +4959,7 @@
     "ORGANIZATION_NOT_FOUND": "L’organisation demandée est introuvable.",
     "ORGANIZATION_CODE_INVALID": "Le code de l’organisation n’est pas valide.",
     "ORGANIZATION_OWNER_REQUIRED": "Le responsable de l’organisation est obligatoire.",
-    "ORGANIZATION_COUNTRY_CODE_INVALID": "Le code pays de l’organisation doit contenir deux lettres.",
+    "ORGANIZATION_COUNTRY_CODE_INVALID": "Sélectionnez un pays valide.",
     "SITE_NOT_FOUND": "L’établissement est introuvable.",
     "SITE_CODE_REQUIRED": "Le code de l’établissement est obligatoire.",
     "SITE_CODE_INVALID": "Le code de l’établissement est invalide.",
@@ -5208,7 +5219,10 @@
     "ORGANIZATION_CITY_REQUIRED": "La ville est obligatoire.",
     "ORGANIZATION_EMAIL_REQUIRED": "L’adresse e-mail est obligatoire.",
     "ORGANIZATION_PHONE_REQUIRED": "Le téléphone est obligatoire.",
-    "ORGANIZATION_MANAGER_REQUIRED": "Le responsable est obligatoire."
+    "ORGANIZATION_MANAGER_REQUIRED": "Le responsable est obligatoire.",
+    "ORGANIZATION_EMAIL_INVALID": "Veuillez saisir une adresse e-mail valide.",
+    "ORGANIZATION_PHONE_INVALID": "Veuillez saisir un numéro de téléphone valide.",
+    "ORGANIZATION_NDA_INVALID": "Le NDA doit contenir 11 caractères alphanumériques."
   },
   "accessPolicy": {
     "readOnly": "Accès en lecture seule"
