@@ -108,7 +108,7 @@ export const routes: Routes = [
       {
         path: "etablissements",
         canActivate: [roleGuard],
-        data: { permission: "sites.view" },
+        data: { permission: "sites.workspace.view" },
         loadComponent: () =>
           import("./features/sites/sites.component").then(
             (m) => m.SitesComponent,
@@ -117,7 +117,7 @@ export const routes: Routes = [
       {
         path: "etablissements/:id",
         canActivate: [roleGuard],
-        data: { permission: "sites.view" },
+        data: { permission: "sites.workspace.view" },
         loadComponent: () =>
           import("./features/sites/site-detail/site-detail.component").then(
             (m) => m.SiteDetailComponent,
@@ -381,6 +381,13 @@ export const routes: Routes = [
           import("./features/statistics/statistics.component").then(
             (m) => m.StatisticsComponent,
           ),
+      },
+      {
+        path: "equipe-etablissement",
+        canActivate: [roleGuard],
+        data: { permission: "access.siteDirectory.view" },
+        loadComponent: () => import("./features/access/site-directory/site-directory.component")
+          .then(m => m.SiteDirectoryComponent),
       },
       {
         path: "acces",

@@ -477,12 +477,14 @@ export class WorkspaceContextService {
       // a previously persisted organization/site/program level. Only use the
       // actual cohort in the server-filtered workspace, never invent a scope.
       const singleScopedCohort = this.singleAuthorizedScopedSelection();
+      const preferredManagedSite = this.singleManagedSiteSelection();
       const selection =
-        singleScopedCohort ?? (restored && this.isSelectionAccessible(restored)
+        singleScopedCohort ?? (restored && this.isSelectionAccessible(restored) &&
+          (restored.siteId || !preferredManagedSite)
           ? restored
-          : defaultSelection && this.isSelectionAccessible(defaultSelection)
+          : preferredManagedSite ?? (defaultSelection && this.isSelectionAccessible(defaultSelection)
             ? defaultSelection
-            : this.resolveInitialSelection(key));
+            : this.resolveInitialSelection(key)));
       // The workspace bootstrap is the authority for the user's accessible
       // organization/site/program/cohort. Optional page data must NOT prevent
       // an authorized trainer from entering the workspace when a secondary
@@ -628,6 +630,17 @@ export class WorkspaceContextService {
       cohortId: firstCohort?.id ?? "",
       level: firstCohort ? "cohort" : firstOffering ? "program" : firstSite ? "site" : "organization",
     };
+  }
+
+  private singleManagedSiteSelection(): WorkspaceSelection | null {
+    const roles = new Set((this.sessionService.session()?.roles ?? []).map(role => role.toLowerCase()));
+    if (roles.size !== 1 || !roles.has("pedagorapilot.sitedirection")) return null;
+    // Do not infer access from role/name. These rows come only from the
+    // server-filtered operational bootstrap for the authenticated organization.
+    const allowed = this.sitesSignal().filter(site => this.canAccessSite(site.id));
+    if (allowed.length !== 1) return null;
+    return { organizationId: allowed[0].organizationId, siteId: allowed[0].id,
+      programId: "", cohortId: "", level: "site" };
   }
 
   private singleAuthorizedScopedSelection(): WorkspaceSelection | null {

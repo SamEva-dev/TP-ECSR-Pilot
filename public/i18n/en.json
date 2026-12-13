@@ -573,7 +573,8 @@
     "referentials": "Frameworks",
     "remoteWork": "Remote work",
     "distanceLearning": "Distance learning",
-    "signaturesCenter": "Signature center"
+    "signaturesCenter": "Signature center",
+    "siteDirectory": "Site team"
   },
   "students": {
     "title": "Students",
@@ -2338,6 +2339,13 @@
       "impactJury": "Jury assignments for open exams",
       "impactEnrollment": "Open learner enrollments",
       "impactTutor": "Internship tutor assignments"
+    },
+    "responsibilities": {
+      "title": "Administrative responsibilities",
+      "count": "{{count}} administrative responsibility(ies)",
+      "empty": "No administrative responsibility configured.",
+      "hint": "Site managers are updated from the Sites module.",
+      "pedagogical": "Training assignments"
     }
   },
   "administration": {
@@ -6122,5 +6130,18 @@
         "activityCount": "Activity count"
       }
     }
+  },
+  "siteDirectory": {
+    "title": "Site team",
+    "subtitle": "Members assigned to the sites you are responsible for.",
+    "readOnly": "Read-only directory. Organization administrators manage accounts, invitations and IAM grants.",
+    "refresh": "Refresh",
+    "loading": "Loading the directory…",
+    "error": "Unable to load the authorized directory. Refresh to try again.",
+    "members": "Assigned members",
+    "count": "{{count}} member(s)",
+    "search": "Search members…",
+    "empty": "No members assigned to this scope.",
+    "unknownRole": "Unknown role"
   }
 }

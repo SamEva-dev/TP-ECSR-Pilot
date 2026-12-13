@@ -37,7 +37,7 @@ export const APP_NAV_ITEMS: readonly AppNavItem[] = [
     path: "/etablissements",
     labelKey: "nav.sites",
     icon: "ph-map-pin-area",
-    permission: "sites.view",
+    permission: "sites.workspace.view",
     audiences: ["direction"],
   },
   {
@@ -197,6 +197,14 @@ export const APP_NAV_ITEMS: readonly AppNavItem[] = [
     icon: "ph-chart-line-up",
     permission: "statistics.view",
     audiences: ["direction"],
+  },
+  {
+    path: "/equipe-etablissement",
+    labelKey: "nav.siteDirectory",
+    icon: "ph-users-three",
+    permission: "access.siteDirectory.view",
+    audiences: ["direction"],
+    requiredRoles: ["site_direction"],
   },
   {
     path: "/acces",

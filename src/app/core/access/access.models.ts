@@ -5,6 +5,8 @@ export type AppPermission =
   | "organization.commercial.read"
   | "organization.commercial.manage"
   | "sites.view"
+  | "sites.workspace.view"
+  | "sites.manage"
   | "sites.delete"
   | "programs.view"
   | "programs.manage"
@@ -45,6 +47,7 @@ export type AppPermission =
   | "reports.view"
   | "statistics.view"
   | "access.manage"
+  | "access.siteDirectory.view"
   | "access.privileged.manage"
   | "administration.manage";
 

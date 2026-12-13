@@ -134,7 +134,7 @@ test('OIDC UI role projection is complete but never broadens the business princi
   const api=path.join(root,'../../../PedagoraPilotAPI/src/PedagoraPilot.Api');
   const me=fs.readFileSync(path.join(api,'Controllers/MeController.cs'),'utf8');
   const middleware=fs.readFileSync(path.join(api,'Middleware/OidcBusinessContextMiddleware.cs'),'utf8');
-  assert.match(middleware,/if \(BusinessCohortScopeResolver\.Applies\(roles\) \|\| EffectiveProductGrantPolicy\.IsReadOnlyOnly\(roles\)\)\s*claims\.AddRange\(roles/);
+  assert.match(middleware,/if \(BusinessCohortScopeResolver\.Applies\(roles\) \|\| EffectiveProductGrantPolicy\.IsReadOnlyOnly\(roles\)\s*\|\|\s*EffectiveProductGrantPolicy\.IsSiteDirectionOnly\(roles\)\)\s*claims\.AddRange\(roles/);
   assert.match(middleware,/context\.Items\[typeof\(VerifiedWorkspaceUiRoles\)\] = new VerifiedWorkspaceUiRoles\(subject, organizationId, roles\.ToArray\(\)\)/);
   assert.ok(middleware.indexOf('if (!authority.Resolved)')<middleware.indexOf('new VerifiedWorkspaceUiRoles'));
   assert.match(me,/User\.Identity\?\.AuthenticationType == "AuthGateOidcBusiness"/);

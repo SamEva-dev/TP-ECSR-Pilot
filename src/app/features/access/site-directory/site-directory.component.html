@@ -1,0 +1,29 @@
+<section class="mx-auto w-full max-w-[1450px] space-y-5">
+  <div class="flex flex-wrap items-end justify-between gap-3">
+    <div><h1 class="text-[29px] font-extrabold tracking-[-1px] text-[#172033]">{{ 'siteDirectory.title' | t }}</h1><p class="mt-1 text-[14px] text-[#6c788b]">{{ 'siteDirectory.subtitle' | t }}</p></div>
+    <button type="button" (click)="refresh()" [disabled]="loading()" class="inline-flex h-10 items-center gap-2 rounded-[11px] border border-[#dbe2ea] bg-white px-4 text-[12px] font-semibold text-[#2a64a2] disabled:opacity-50"><i class="ph ph-arrows-clockwise" aria-hidden="true"></i>{{ 'siteDirectory.refresh' | t }}</button>
+  </div>
+  <p class="rounded-[13px] bg-[#e6f1fc] px-4 py-3 text-[12px] text-[#245c97]"><i class="ph ph-shield-check mr-1" aria-hidden="true"></i>{{ 'siteDirectory.readOnly' | t }}</p>
+  @if (loading()) { <p role="status" class="rounded-[17px] border border-[#dfe5ec] bg-white p-5 text-[#667085]">{{ 'siteDirectory.loading' | t }}</p> }
+  @else if (error()) { <p role="alert" class="rounded-[17px] border border-[#f1c9c9] bg-white p-5 text-[#b42318]">{{ 'siteDirectory.error' | t }}</p> }
+  @else {
+    <div class="grid gap-3 sm:grid-cols-2">
+      @for (site of data().sites; track site.id) {
+        <article class="rounded-[17px] border border-[#dfe5ec] bg-white p-4 shadow-sm"><i class="ph ph-buildings mr-2 text-[#2a64a2]" aria-hidden="true"></i><strong class="text-[14px]">{{ site.name }}</strong><p class="mt-1 text-[12px] text-[#667085]">{{ site.code }}</p></article>
+      }
+    </div>
+    <article class="rounded-[17px] border border-[#dfe5ec] bg-white p-5 shadow-sm">
+      <div class="flex flex-wrap items-center justify-between gap-3"><div><h2 class="text-[16px] font-bold">{{ 'siteDirectory.members' | t }}</h2><p class="text-[12px] text-[#667085]">{{ 'siteDirectory.count' | t: {count: filtered().length} }}</p></div>
+        <input type="search" [value]="query()" (input)="query.set($any($event.target).value)" [placeholder]="'siteDirectory.search' | t" [attr.aria-label]="'siteDirectory.search' | t" class="h-10 w-full rounded-[10px] border border-[#dbe2ea] px-3 text-[13px] sm:w-auto" />
+      </div>
+      <div class="mt-4 space-y-2">
+        @for (member of filtered(); track member.id) {
+          <div class="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-[#dfe5ec] px-4 py-3">
+            <div class="min-w-0"><p class="font-semibold text-[#172033]">{{ member.firstName }} {{ member.lastName }}</p><p class="break-all text-[12px] text-[#667085]">{{ member.email }}</p><p class="mt-1 text-[12px] text-[#2a64a2]">{{ siteNames(member) }}</p></div>
+            <div class="flex flex-wrap gap-1">@for (role of member.roles; track role) {<span class="rounded-full bg-[#e6f1fc] px-3 py-1 text-[11px] font-semibold text-[#245c97]">{{ roleLabel(role) }}</span>}</div>
+          </div>
+        } @empty { <p class="rounded-[13px] bg-[#f5f7fa] p-5 text-center text-[12px] text-[#667085]">{{ 'siteDirectory.empty' | t }}</p> }
+      </div>
+    </article>
+  }
+</section>

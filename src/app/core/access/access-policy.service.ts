@@ -16,6 +16,7 @@ const ALL_PERMISSIONS: AppPermission[] = [
   "organization.commercial.read",
   "organization.commercial.manage",
   "sites.view",
+  "sites.manage",
   "sites.delete",
   "programs.view",
   "programs.manage",
@@ -242,6 +243,26 @@ export class AccessPolicyService {
     if (!session) return false;
     if (this.isReadOnly() && !ROLE_PERMISSIONS.read_only.includes(permission)) return false;
     const permissions = new Set(session.permissions ?? []);
+    const roles = this.effectiveRoles();
+    const siteDirector = roles.includes("site_direction");
+    const exactSiteDirector = siteDirector && roles.length === 1;
+    // SiteDirection is exclusive. A stale/conflicting role combination must not
+    // expose administrative actions before the verified snapshot is refreshed.
+    if (siteDirector && !exactSiteDirector) return false;
+    if (permission === "sites.workspace.view") {
+      // This is a UI view of the existing server-filtered workspace, not a new
+      // IAM Sites.View grant. All writes still require their actual grant.
+      return this.can("sites.view") || (exactSiteDirector && session.authMode === "authgate" &&
+        (permissions.has("home.view") || permissions.has("pedagora.home.view")));
+    }
+    if (permission === "access.siteDirectory.view") {
+      return exactSiteDirector && session.authMode === "authgate" &&
+        (permissions.has("access.manage") || permissions.has("pedagora.access.manage"));
+    }
+    if (siteDirector && (permission.startsWith("organization.") ||
+        permission === "administration.manage" || permission === "access.manage" ||
+        permission === "access.privileged.manage" || permission === "sites.manage" ||
+        permission === "sites.delete")) return false;
     const platform = (session.roles ?? []).some((role) =>
       /superadmin|platformadministrator/i.test(role),
     );
@@ -262,6 +283,7 @@ export class AccessPolicyService {
       "organization.commercial.read": ["pedagora.organization.commercial.read", "organization.commercial.read"],
       "organization.commercial.manage": ["pedagora.organization.commercial.manage", "organization.commercial.manage"],
       "sites.view": ["pedagora.sites.view", "sites.view"],
+      "sites.manage": ["pedagora.sites.manage", "sites.manage"],
       "sites.delete": ["pedagora.sites.delete", "sites.delete"],
       "programs.view": ["pedagora.programs.view", "programs.view"],
       "programs.manage": ["pedagora.programs.manage", "programs.manage"],

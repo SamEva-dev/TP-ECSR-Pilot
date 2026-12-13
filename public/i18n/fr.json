@@ -573,7 +573,8 @@
     "referentials": "Référentiels",
     "remoteWork": "Télétravail",
     "distanceLearning": "Formation à distance",
-    "signaturesCenter": "Centre de signatures"
+    "signaturesCenter": "Centre de signatures",
+    "siteDirectory": "Équipe établissement"
   },
   "students": {
     "title": "Stagiaires",
@@ -2338,6 +2339,13 @@
       "impactJury": "Jurys sur examens ouverts",
       "impactEnrollment": "Inscriptions apprenant ouvertes",
       "impactTutor": "Affectations de maître de stage"
+    },
+    "responsibilities": {
+      "title": "Responsabilités administratives",
+      "count": "{{count}} responsabilité(s) administrative(s)",
+      "empty": "Aucune responsabilité administrative configurée.",
+      "hint": "Les responsables se modifient depuis le module Établissements.",
+      "pedagogical": "Affectations pédagogiques"
     }
   },
   "administration": {
@@ -6122,5 +6130,18 @@
         "activityCount": "Nombre d’activités"
       }
     }
+  },
+  "siteDirectory": {
+    "title": "Équipe établissement",
+    "subtitle": "Membres rattachés aux établissements dont vous avez la responsabilité.",
+    "readOnly": "Annuaire en lecture seule. La gestion des comptes, invitations et droits IAM reste réservée aux administrateurs de l’organisation.",
+    "refresh": "Actualiser",
+    "loading": "Chargement de l’annuaire…",
+    "error": "Impossible de charger l’annuaire autorisé. Actualisez pour réessayer.",
+    "members": "Membres rattachés",
+    "count": "{{count}} membre(s)",
+    "search": "Rechercher un membre…",
+    "empty": "Aucun membre rattaché à ce périmètre.",
+    "unknownRole": "Rôle non renseigné"
   }
 }
