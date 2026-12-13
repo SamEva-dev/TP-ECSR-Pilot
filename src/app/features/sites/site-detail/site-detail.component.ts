@@ -7,6 +7,7 @@ import {
   signal,
 } from "@angular/core";
 import { ActivatedRoute, RouterLink } from "@angular/router";
+import { AccessPolicyService } from "../../../core/access/access-policy.service";
 import { ProgramApiStoreService } from "../../../core/api-data/program-api-store.service";
 import { SiteApiStoreService } from "../../../core/api-data/site-api-store.service";
 import { TranslatePipe } from "../../../core/i18n/translate.pipe";
@@ -32,6 +33,8 @@ export class SiteDetailComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly notifications = inject(ApplicationNotificationService);
   readonly workspace = inject(WorkspaceContextService);
+  private readonly access = inject(AccessPolicyService);
+  readonly canManageSites = computed(() => this.access.can("sites.manage"));
   readonly store = inject(SiteApiStoreService);
   readonly programStore = inject(ProgramApiStoreService);
   readonly drawerOpen = signal(false);
@@ -90,11 +93,13 @@ export class SiteDetailComponent {
   }
 
   edit(): void {
+    if (!this.canManageSites()) return;
     this.store.saveError.set(null);
     this.drawerOpen.set(true);
   }
 
   async save(value: SiteFormValue): Promise<void> {
+    if (!this.canManageSites()) return;
     if (await this.store.update(this.siteId, value)) this.drawerOpen.set(false);
   }
 

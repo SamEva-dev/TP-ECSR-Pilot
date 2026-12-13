@@ -5,10 +5,12 @@
       <h1 class="text-[29px] font-extrabold tracking-[-1px] text-[#172033]">{{ 'sites.title' | t }}</h1>
       <p class="mt-1 text-[14px] text-[#6c788b]">{{ 'sites.subtitle' | t: { organization: workspace.organization()?.name ?? '' } }}</p>
     </div>
+    @if (canManageSites()) {
     <button type="button" (click)="addSite()" [disabled]="!canAddSite()" class="inline-flex h-[40px] items-center justify-center gap-2 rounded-[11px] bg-[#2b66a4] px-4 text-[12px] font-semibold text-white shadow-sm disabled:cursor-not-allowed disabled:opacity-50"><i class="ph ph-plus text-[16px]"></i>{{ 'sites.add' | t }}</button>
+    }
   </div>
 
-  @if (onboardingState() !== 'ready') {
+  @if (canManageSites() && onboardingState() !== 'ready') {
     <div role="status" class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-[#e8d7a8] bg-[#fff8e6] px-4 py-3 text-[#805b12]">
       <div class="flex items-start gap-2 text-[13px]">
         <i class="ph ph-info mt-0.5 text-[18px]" aria-hidden="true"></i>
@@ -64,7 +66,7 @@
             <span class="grid size-11 shrink-0 place-items-center rounded-[14px] bg-[#e7f1fb] text-[#2a64a2]"><i class="ph ph-buildings text-[21px]"></i></span>
             <div class="min-w-0"><div class="flex flex-wrap items-center gap-2"><h2 class="truncate text-[16px] font-bold text-[#172033]">{{ site.name }}</h2><span [class]="'inline-flex rounded-full px-2.5 py-1 text-[10.5px] font-semibold ' + statusClass(site.status)">{{ ('sites.status.' + site.status) | t }}</span></div><p class="mt-1 text-[12px] text-[#748095]"><i class="ph ph-map-pin mr-1 text-[14px]"></i>{{ site.city }} · {{ site.code }}</p></div>
           </div>
-          <div class="flex shrink-0 items-center gap-2"><button type="button" (click)="editSite(site)" class="grid size-9 place-items-center rounded-[10px] border border-[#dce3eb] text-[#637083] transition hover:bg-[#f1f5f9]" [attr.aria-label]="'sites.edit' | t"><i class="ph ph-pencil-simple text-[16px]"></i></button>@if (access.can("sites.delete")) {<button type="button" (click)="deleteSite(site)" class="grid size-9 place-items-center rounded-[10px] border border-[#f1c9c9] text-[#d43b3b] transition hover:bg-[#fff1f1]" [attr.aria-label]="'sites.delete.action' | t"><i class="ph ph-trash text-[16px]"></i></button>}</div>
+          <div class="flex shrink-0 items-center gap-2">@if (canManageSites()) {<button type="button" (click)="editSite(site)" class="grid size-9 place-items-center rounded-[10px] border border-[#dce3eb] text-[#637083] transition hover:bg-[#f1f5f9]" [attr.aria-label]="'sites.edit' | t"><i class="ph ph-pencil-simple text-[16px]"></i></button>}@if (access.can("sites.delete")) {<button type="button" (click)="deleteSite(site)" class="grid size-9 place-items-center rounded-[10px] border border-[#f1c9c9] text-[#d43b3b] transition hover:bg-[#fff1f1]" [attr.aria-label]="'sites.delete.action' | t"><i class="ph ph-trash text-[16px]"></i></button>}</div>
         </div>
 
         @if (site.address || site.postalCode || site.city || site.email || site.phone) {
@@ -107,7 +109,7 @@
 
         <div class="mt-4 flex items-center justify-between gap-3 border-t border-[#edf1f5] pt-4">
           <p class="truncate text-[11.5px] text-[#748095]"><i class="ph ph-user-circle mr-1 text-[14px]"></i>{{ site.manager }}</p>
-          <button type="button" (click)="openSite(site)" class="inline-flex h-9 shrink-0 items-center gap-2 rounded-[10px] bg-[#2b66a4] px-3 text-[11.5px] font-semibold text-white"><span>{{ (site.status === 'inactive' ? 'sites.reactivate' : 'sites.open') | t }}</span><i class="ph ph-arrow-right text-[14px]"></i></button>
+          @if (site.status !== 'inactive' || canManageSites()) {<button type="button" (click)="openSite(site)" class="inline-flex h-9 shrink-0 items-center gap-2 rounded-[10px] bg-[#2b66a4] px-3 text-[11.5px] font-semibold text-white"><span>{{ (site.status === 'inactive' ? 'sites.reactivate' : 'sites.open') | t }}</span><i class="ph ph-arrow-right text-[14px]"></i></button>}
         </div>
       </article>
     } @empty {

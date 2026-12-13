@@ -168,6 +168,13 @@ export class AccessComponent {
       account.access === "active" ? "access.accounts.suspend" : "access.accounts.activate";
   }
 
+  responsibleSites(account: AccessAccount) {
+    if (!account.id || account.isInvitation || account.access === "invited") return [];
+    const id = account.id.toLowerCase();
+    return this.workspace.administrativeSites().filter(site =>
+      site.managerAuthGateUserId?.toLowerCase() === id);
+  }
+
   responsiblePrograms(account: AccessAccount) {
     return this.programStore.programs().filter(program => program.responsibleTrainerAuthGateUserId === account.id);
   }

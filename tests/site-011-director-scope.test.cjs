@@ -45,6 +45,6 @@ test('workspace and directory route use separate view permissions and site mutat
  const workspace=read('src/app/core/workspace/workspace-context.service.ts');assert.ok(workspace.includes('singleManagedSiteSelection()'));
 });
 test('directory response is bound to the current session and site list before rendering',()=>{
- const source=read('src/app/features/access/site-directory/site-directory.component.ts');for(const x of ['stillCurrent()','current?.userId === session.userId','current.organizationId === session.organizationId','allowed.has(site.id.toLowerCase())','subscription.unsubscribe()'])assert.ok(source.includes(x),x);
+ const source=read('src/app/features/access/site-directory/site-directory.component.ts');for(const x of ['stillCurrent()','current !== null','current.userId === session.userId','current.organizationId === session.organizationId','allowed.has(site.id.toLowerCase())','subscription.unsubscribe()'])assert.ok(source.includes(x),x);
 });
 test('FR and EN contain new directory labels',()=>{for(const lang of ['fr','en']){const d=JSON.parse(read(`public/i18n/${lang}.json`));assert.ok(d.siteDirectory);assert.ok(d.access.roles.site_direction);}});

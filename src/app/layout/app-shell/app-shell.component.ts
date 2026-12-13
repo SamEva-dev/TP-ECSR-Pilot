@@ -131,6 +131,9 @@ export class AppShellComponent {
     if (this.access.isReadOnly()) {
       return "access.roles.read_only";
     }
+    if (this.access.hasAnyRole("site_direction")) {
+      return "access.roles.site_direction";
+    }
     if (this.access.hasAnyRole("pedagogical_manager")) {
       return "common.roles.pedagogical_manager";
     }

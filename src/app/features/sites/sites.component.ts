@@ -44,7 +44,8 @@ export class SitesComponent {
     if (result.failed || !result.status) return "unavailable";
     return result.status.ready === true ? "ready" : "blocked";
   });
-  readonly canAddSite = computed(() => this.onboardingState() === "ready");
+  readonly canManageSites = computed(() => this.access.can("sites.manage"));
+  readonly canAddSite = computed(() => this.canManageSites() && this.onboardingState() === "ready");
   readonly query = signal("");
   readonly status = signal<"all" | SiteOperationalStatus>("all");
   readonly managerFilter = signal("");
@@ -82,7 +83,7 @@ export class SitesComponent {
       const userId = this.session.session()?.userId;
       const revision = this.onboardingRevision();
       this.onboardingResult.set(null);
-      if (!organizationId || !userId) return;
+      if (!organizationId || !userId || !this.canManageSites()) return;
       let active = true;
       const isCurrent = () => active && this.onboardingRevision() === revision
         && this.workspace.organization()?.apiId === organizationId
@@ -137,6 +138,7 @@ export class SitesComponent {
   }
 
   editSite(site: SiteProfile): void {
+    if (!this.canManageSites()) return;
     this.store.saveError.set(null);
     this.editingSite.set(site);
     this.drawerOpen.set(true);
@@ -150,6 +152,7 @@ export class SitesComponent {
   }
 
   async saveSite(value: SiteFormValue): Promise<void> {
+    if (!this.canManageSites()) return;
     const current = this.editingSite();
     if (!current && !this.canAddSite()) return;
     const previousSiteIds = new Set(this.store.sites().map(site => site.id));
