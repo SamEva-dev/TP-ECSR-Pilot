@@ -6,7 +6,7 @@ import { apiErrorCode } from "../../../core/errors/api-error-code";
 import { TranslatePipe } from "../../../core/i18n/translate.pipe";
 import { SessionService } from "../../../core/session/session.service";
 import { WorkspaceContextService } from "../../../core/workspace/workspace-context.service";
-import { environment } from "../../../../environments/environment";
+import { environment } from "../../../environments/environment";
 
 import { LearningApiService } from "../../../core/learning/learning-api.service";
 import type { PedagogicalTopicDto } from "../../../core/learning/learning.models";
@@ -27,9 +27,9 @@ export class ReferentialLibraryComponent {
  addDoc(){if(!this.busy()&&this.editable())this.draft.update(d=>d?[...d,{periodTypeCode:"STAGE",code:"",title:"",mandatory:true,sortOrder:d.length+1}]:null);}
  patchDoc(i:number,p:Partial<Doc>){if(!this.busy())this.draft.update(d=>d?.map((x,j)=>i===j?{...x,...p}:x)??null);}
  removeDoc(i:number){if(!this.busy())this.draft.update(d=>d?.filter((_,j)=>i!==j)??null);}
- saveDocs(){const d=this.draft(),r=this.data();if(d&&r&&this.editable())return this.run(()=>firstValueFrom(this.http.put(this.url()+"/documents",{expectedRevision:r.revision,documents:d})),true);}
+ saveDocs(){const d=this.draft(),r=this.data();if(!d||!r||!this.editable())return;return this.run(()=>firstValueFrom(this.http.put(this.url()+"/documents",{expectedRevision:r.revision,documents:d})),true);}
  editTopic(t?:PedagogicalTopicDto){if(this.topicEditable()&&!this.busy())this.topic.set(t?{...t}:{id:"",referentialVersionId:this.versionId(),code:"",number:Math.max(0,...(this.data()?.topics.map(x=>x.number??0)??[]))+1,title:"",category:"general",durationMinutes:20,active:true});}
  patchTopic(p:Partial<PedagogicalTopicDto>){if(!this.busy())this.topic.update(t=>t?{...t,...p}:null);}
  saveTopic(){const t=this.topic();if(!t||!this.topicEditable()||!t.title.trim()||!t.category.trim()||!Number.isInteger(t.number)||!t.number||t.number<1||!Number.isInteger(t.durationMinutes)||t.durationMinutes<1||t.durationMinutes>1440)return;const id=this.versionId();return this.run(()=>firstValueFrom(t.id?this.learning.updateTopicCatalog(id,t.id,t):this.learning.createTopic(id,t)),true);}
- importEcsr(){if(this.ecsr()&&this.topicEditable())return this.run(()=>firstValueFrom(this.learning.importTpEcsr58Topics(this.versionId())),true);}
+ importEcsr(){if(!this.ecsr()||!this.topicEditable())return;return this.run(()=>firstValueFrom(this.learning.importTpEcsr58Topics(this.versionId())),true);}
 }

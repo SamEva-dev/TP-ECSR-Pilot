@@ -5,7 +5,7 @@ import { firstValueFrom } from "rxjs";
 import { TranslatePipe } from "../../../core/i18n/translate.pipe";
 import { SessionService } from "../../../core/session/session.service";
 import { WorkspaceContextService } from "../../../core/workspace/workspace-context.service";
-import { environment } from "../../../../environments/environment";
+import { environment } from "../../../environments/environment";
 
 type Identity = Record<"registry" | "qualificationLevel" | "certifier" | "nsfCode" | "formacode" | "previousCertificationCode" | "officialSource" | "regulatoryFrom" | "regulatoryTo", string | null>;
 interface Result { versionId: string; revision: number; certificationCode: string | null; identity: Identity; }

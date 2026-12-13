@@ -5,7 +5,7 @@ import { firstValueFrom } from "rxjs";
 import { TranslatePipe } from "../../../core/i18n/translate.pipe";
 import { SessionService } from "../../../core/session/session.service";
 import { WorkspaceContextService } from "../../../core/workspace/workspace-context.service";
-import { environment } from "../../../../environments/environment";
+import { environment } from "../../../environments/environment";
 
 interface Result { versionId: string; revision: number; enabledModules: string[]; programModules: string[]; }
 @Component({ selector: "app-referential-modules", imports: [FormsModule, TranslatePipe], templateUrl: "./referential-modules.component.html", changeDetection: ChangeDetectionStrategy.OnPush })

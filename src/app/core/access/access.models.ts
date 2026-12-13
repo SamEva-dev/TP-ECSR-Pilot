@@ -32,6 +32,7 @@ export type AppPermission =
   | "driving.viewOthers"
   | "driving.assignTrainer"
   | "sheets.view"
+  | "sheets.manage"
   | "skills.view"
   | "attendance.view"
   | "signatures.view"

@@ -309,6 +309,7 @@ export class AccessPolicyService {
       "driving.viewOthers": ["pedagora.driving.viewOthers", "driving.viewOthers"],
       "driving.assignTrainer": ["pedagora.driving.assignTrainer", "driving.assignTrainer"],
       "sheets.view": ["pedagora.sheets.view", "sheets.view"],
+      "sheets.manage": ["pedagora.sheets.manage", "sheets.manage"],
       "skills.view": ["pedagora.skills.view", "skills.view"],
       "attendance.view": ["pedagora.attendance.view", "attendance.view"],
       "signatures.view": ["pedagora.signatures.view", "signatures.view"],

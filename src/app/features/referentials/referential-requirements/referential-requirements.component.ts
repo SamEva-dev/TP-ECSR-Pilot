@@ -6,7 +6,7 @@ import { apiErrorCode } from "../../../core/errors/api-error-code";
 import { TranslatePipe } from "../../../core/i18n/translate.pipe";
 import { SessionService } from "../../../core/session/session.service";
 import { WorkspaceContextService } from "../../../core/workspace/workspace-context.service";
-import { environment } from "../../../../environments/environment";
+import { environment } from "../../../environments/environment";
 
 type Volume = { code: string; label: string; category: string; hours: number | null; mandatory: boolean };
 type Placement = { code: string; label: string; hours: number | null; mandatory: boolean; objective: string | null };
