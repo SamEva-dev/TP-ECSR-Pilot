@@ -59,6 +59,11 @@ export class SitesComponent {
   readonly filteredSites = computed(() => filterAndSortSites(this.organizationSites(), this.query(), this.status(),
     this.selectedManager(), this.sort(), this.translate.locale()));
 
+  readonly statusTotals = computed(() => {
+    const sites = this.organizationSites();
+    return { active: sites.filter(s => s.status === "active").length, attention: sites.filter(s => s.status === "attention").length, inactive: sites.filter(s => s.status === "inactive").length };
+  });
+
   readonly totals = computed(() => this.organizationSites().reduce(
     (acc, site) => ({
       students: acc.students + (site.students ?? 0),
@@ -147,7 +152,7 @@ export class SitesComponent {
   async saveSite(value: SiteFormValue): Promise<void> {
     const current = this.editingSite();
     if (!current && !this.canAddSite()) return;
-    const previousSiteIds = new Set(this.workspace.sites().map(site => site.id));
+    const previousSiteIds = new Set(this.store.sites().map(site => site.id));
     const saved = current
       ? await this.store.update(current.id, value)
       : await this.store.create(this.workspace.organization()?.id ?? "", value);
@@ -157,14 +162,15 @@ export class SitesComponent {
     }
     await this.referentialStore.reload();
     if (!current) {
-      const newSites = this.workspace.sites().filter(site => !previousSiteIds.has(site.id));
-      if (newSites.length === 1) this.workspace.selectSite(newSites[0].id);
+      const newSites = this.store.sites().filter(site => !previousSiteIds.has(site.id));
+      if (newSites.length === 1 && newSites[0].status !== "inactive") this.workspace.selectSite(newSites[0].id);
     }
     this.drawerOpen.set(false);
     this.editingSite.set(null);
   }
 
   openSite(site: SiteProfile): void {
+    if (site.status === "inactive") { this.editSite({ ...site, status: "active" }); return; }
     this.workspace.selectSite(site.id);
     void this.router.navigate(["/etablissements", site.id]);
   }

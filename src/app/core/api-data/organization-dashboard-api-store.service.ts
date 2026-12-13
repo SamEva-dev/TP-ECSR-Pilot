@@ -27,6 +27,7 @@ type DashboardSiteRow = {
   apiId?: string;
   name?: string;
   city?: string;
+  status?: string;
 };
 type DashboardCohortRow = {
   id: string;
@@ -88,6 +89,7 @@ export class OrganizationDashboardApiStoreService {
       const ready = this.workspace.remoteWorkspaceLoaded();
       const organizationApiId = this.text(this.workspace.organization()?.apiId);
       this.translate.locale();
+      this.workspace.administrativeSites();
       const generation = ++this.generation;
       this.reset();
       if (ready && organizationApiId)
@@ -122,7 +124,7 @@ export class OrganizationDashboardApiStoreService {
     const request = ++this.request;
     this.loading.set(true);
     try {
-      const sites = this.workspace.sites() as DashboardSiteRow[];
+      const sites = this.workspace.administrativeSites() as DashboardSiteRow[];
       const cohorts = sites.flatMap(
         (site) => this.workspace.siteCohorts(site.id) as DashboardCohortRow[],
       );
@@ -301,6 +303,7 @@ export class OrganizationDashboardApiStoreService {
             siteId: this.text(site.id),
             siteName: this.text(dashboard?.siteName) || this.text(site.name),
             city: this.text(site.city),
+            status: site.status === "inactive" ? "inactive" : site.status === "attention" ? "attention" : "active",
             students: this.number(dashboard?.learners),
             trainers: siteTrainers.size,
             programs: this.workspace.sitePrograms(this.text(site.id)).filter((program) => program.active === true).length,

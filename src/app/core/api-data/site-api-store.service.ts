@@ -33,7 +33,7 @@ export class SiteApiStoreService {
   private request = 0;
 
   readonly sites = computed<SiteProfile[]>(() =>
-    this.workspace.sites().map((site) => {
+    this.workspace.administrativeSites().map((site) => {
       const report = this.reports()[site.id];
       const cohorts = this.workspace.siteCohorts(site.id);
       const fallbackStudents = cohorts.reduce(
@@ -76,7 +76,7 @@ export class SiteApiStoreService {
 
     effect(() => {
       const sites = this.workspace
-        .sites()
+        .administrativeSites()
         .map((site) => ({ id: this.text(site.id), apiId: this.text(site.apiId) }))
         .filter((site) => site.apiId.length > 0);
       const ready = this.workspace.remoteWorkspaceLoaded();
@@ -103,7 +103,7 @@ export class SiteApiStoreService {
 
   async refresh(
     sites = this.workspace
-      .sites()
+      .administrativeSites()
       .map((site) => ({ id: this.text(site.id), apiId: this.text(site.apiId) }))
       .filter((site) => site.apiId.length > 0),
     generation = this.generation,
@@ -199,7 +199,7 @@ export class SiteApiStoreService {
   async update(id: string, value: SiteFormValue): Promise<boolean> {
     this.saveError.set(null);
     try {
-      const site = this.workspace.sites().find((item) => item.id === id);
+      const site = this.workspace.administrativeSites().find((item) => item.id === id);
       const org = this.workspace
         .organizations()
         .find((item) => item.id === site?.organizationId);
@@ -234,7 +234,7 @@ export class SiteApiStoreService {
   }
 
   async delete(id: string): Promise<boolean> {
-    const site = this.workspace.sites().find((item) => item.id === id);
+    const site = this.workspace.administrativeSites().find((item) => item.id === id);
     const org = this.workspace.organizations().find((item) => item.id === site?.organizationId);
     if (!site?.apiId || !org?.apiId) return false;
     try {

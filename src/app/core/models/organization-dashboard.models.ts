@@ -18,6 +18,7 @@ export interface SitePerformance {
   siteId: string;
   siteName: string;
   city: string;
+  status?: "active" | "attention" | "inactive";
   students: number;
   trainers: number;
   programs: number;

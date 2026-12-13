@@ -8,7 +8,7 @@ import {
   untracked,
 } from "@angular/core";
 import { RealtimeService } from "../realtime/realtime.service";
-import { WorkspaceApiService } from "./workspace-api.service";
+import { WorkspaceApiService, type WorkspaceSiteApi } from "./workspace-api.service";
 import { SessionService } from "../session/session.service";
 import { OidcApplicationSessionService } from "../oidc/oidc-application-session.service";
 import { RuntimeDataLoaderService } from "../api-data/runtime-data-loader.service";
@@ -34,6 +34,7 @@ export class WorkspaceContextService {
   private readonly notifications = inject(ApplicationNotificationService);
   private readonly organizationsSignal = signal<any[]>([]);
   private readonly sitesSignal = signal<any[]>([]);
+  private readonly inactiveSitesSignal = signal<any[]>([]);
   private readonly programsSignal = signal<any[]>([]);
   private readonly offeringsSignal = signal<any[]>([]);
   private readonly cohortsSignal = signal<any[]>([]);
@@ -84,6 +85,17 @@ export class WorkspaceContextService {
       (site) =>
         site.organizationId === organizationId && this.canAccessSite(site.id),
     );
+  });
+
+  /** Administrative inventory only; never used to select an operational context. */
+  readonly administrativeSites = computed(() => {
+    const organizationId = this.selectionSignal().organizationId;
+    if (!organizationId || !this.canAccessOrganization(organizationId)) return [];
+    const operational = this.sites();
+    const ids = new Set(operational.map(site => site.id));
+    return [...operational, ...this.inactiveSitesSignal().filter(site =>
+      site.organizationId === organizationId && !ids.has(site.id) &&
+      (this.access().organizationIds || this.access().scope === "platform" || this.access().siteIds?.includes(site.id)))];
   });
 
   readonly programs = computed(() => {
@@ -307,6 +319,7 @@ export class WorkspaceContextService {
     clearRuntimeData();
     this.organizationsSignal.set([]);
     this.sitesSignal.set([]);
+    this.inactiveSitesSignal.set([]);
     this.programsSignal.set([]);
     this.offeringsSignal.set([]);
     this.cohortsSignal.set([]);
@@ -376,7 +389,7 @@ export class WorkspaceContextService {
       const orgApiToKey = new Map(
         dto.organizations.map((item) => [item.id, item.key]),
       );
-      const sites = dto.sites.map((item) => ({
+      const mapSite = (item: WorkspaceSiteApi) => ({
         id: item.key,
         apiId: item.id,
         organizationId:
@@ -394,9 +407,12 @@ export class WorkspaceContextService {
         managerAuthGateUserId: item.managerAuthGateUserId ?? null,
         status: item.status ?? (item.active ? "active" : "inactive"),
         active: item.active ?? false,
-      }));
+      });
+      const sites = dto.sites.map(mapSite);
+      const inactiveSites = (dto.inactiveSites ?? []).filter(item => item.status === "inactive" && !item.active).map(mapSite);
       this.organizationsSignal.set(organizations);
       this.sitesSignal.set(sites);
+      this.inactiveSitesSignal.set(inactiveSites);
       const programs = (dto.programs ?? []).map((item) => ({
         id: item.key,
         apiId: item.id,
@@ -498,6 +514,7 @@ export class WorkspaceContextService {
       clearRuntimeData();
       this.organizationsSignal.set([]);
       this.sitesSignal.set([]);
+      this.inactiveSitesSignal.set([]);
       this.programsSignal.set([]);
       this.offeringsSignal.set([]);
       this.cohortsSignal.set([]);

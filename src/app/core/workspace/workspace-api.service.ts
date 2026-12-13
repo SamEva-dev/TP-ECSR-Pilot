@@ -73,6 +73,7 @@ export interface WorkspaceCohortApi {
 export interface WorkspaceBootstrapApi {
   organizations: WorkspaceOrganizationApi[];
   sites: WorkspaceSiteApi[];
+  inactiveSites?: WorkspaceSiteApi[];
   programs: WorkspaceProgramApi[];
   offerings: WorkspaceOfferingApi[];
   cohorts: WorkspaceCohortApi[];
@@ -114,18 +115,9 @@ export function normalizeWorkspaceBootstrapResponse(
         primaryColor: text(x["primaryColor"]), secondaryColor: text(x["secondaryColor"]),
       }))
       .filter((x) => !!x.id && !!x.key),
-    sites: records(source["sites"])
-      .map((x) => ({
-        id: text(x["id"]), key: text(x["key"]),
-        organizationId: text(x["organizationId"]),
-        organizationKey: text(x["organizationKey"]),
-        code: text(x["code"]), name: text(x["name"]), city: text(x["city"]),
-        address: text(x["address"]), postalCode: text(x["postalCode"]),
-        phone: text(x["phone"]), email: text(x["email"]),
-        manager: text(x["manager"]), managerAuthGateUserId: text(x["managerAuthGateUserId"]) || null, status: text(x["status"]),
-        active: x["active"] === true,
-      }))
-      .filter((x) => !!x.id && !!x.key),
+    sites: normalizeSites(source["sites"]),
+    inactiveSites: normalizeSites(source["inactiveSites"])
+      .filter(x => !x.active && x.status === "inactive"),
     programs: records(source["programs"])
       .map((x) => ({
         id: text(x["id"]), key: text(x["key"]), code: text(x["code"]),
@@ -188,4 +180,19 @@ function normalizeSelection(value: unknown): WorkspaceBootstrapApi["defaultSelec
     programId: text(x["programId"]),
     cohortId: text(x["cohortId"]),
   } : null;
+}
+
+function normalizeSites(value: unknown): WorkspaceSiteApi[] {
+  return records(value)
+      .map((x) => ({
+        id: text(x["id"]), key: text(x["key"]),
+        organizationId: text(x["organizationId"]),
+        organizationKey: text(x["organizationKey"]),
+        code: text(x["code"]), name: text(x["name"]), city: text(x["city"]),
+        address: text(x["address"]), postalCode: text(x["postalCode"]),
+        phone: text(x["phone"]), email: text(x["email"]),
+        manager: text(x["manager"]), managerAuthGateUserId: text(x["managerAuthGateUserId"]) || null, status: text(x["status"]),
+        active: x["active"] === true,
+      }))
+      .filter((x) => !!x.id && !!x.key);
 }

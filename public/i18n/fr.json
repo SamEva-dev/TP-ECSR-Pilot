@@ -3327,6 +3327,7 @@
     }
   },
   "sites": {
+    "reactivate": "Réactiver",
     "badge": "Organisation & réseau",
     "title": "Établissements",
     "subtitle": "Pilotez les établissements de {{organization}} et leurs performances locales.",

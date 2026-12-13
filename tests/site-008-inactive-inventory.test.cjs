@@ -1,0 +1,14 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const ts=require('typescript');
+const root=path.join(__dirname,'..');
+const read=p=>fs.readFileSync(path.join(root,p),'utf8');
+const src=read('src/app/core/workspace/workspace-api.service.ts');
+const js=ts.transpileModule(src,{reportDiagnostics:true,compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,experimentalDecorators:true}});
+assert.deepEqual(js.diagnostics.filter(d=>d.category===ts.DiagnosticCategory.Error),[]);
+const m={exports:{}};new Function('require','exports','module',js.outputText)(n=>n==='@angular/core'?{Injectable:()=>x=>x,inject:x=>x}:{},m.exports,m);
+const normalize=m.exports.normalizeWorkspaceBootstrapResponse;
+test('normalizer preserves inactive identity and rejects malformed or operational entries in separate inventory',()=>{const row={id:'i',key:'i',organizationId:'o',organizationKey:'org',status:'inactive',active:false,managerAuthGateUserId:'owner',address:'address'};const data=normalize({sites:[{...row,id:'a',key:'a',status:'attention',active:true}],inactiveSites:[row,{...row,id:'',key:''},{...row,id:'x',key:'x',status:'active',active:true}]});assert.equal(data.sites[0].status,'attention');assert.equal(data.inactiveSites.length,1);assert.equal(data.inactiveSites[0].managerAuthGateUserId,'owner');assert.equal(data.inactiveSites[0].address,'address');assert.deepEqual(normalize(null).inactiveSites,[]);});
+test('administrative UI uses separate inventory for update/delete and dashboards; status counts are visible',()=>{const store=read('src/app/core/api-data/site-api-store.service.ts');assert.match(store,/this\.workspace\.administrativeSites\(\)\.find/);const dashboard=read('src/app/core/api-data/organization-dashboard-api-store.service.ts');assert.match(dashboard,/this\.workspace\.administrativeSites\(\)/);const html=read('src/app/features/sites/sites.component.html');for(const status of ['active','attention','inactive'])assert.ok(html.includes('statusTotals().'+status));for(const lang of ['fr','en'])assert.equal(typeof JSON.parse(read('public/i18n/'+lang+'.json')).sites.reactivate,'string');});

@@ -3327,6 +3327,7 @@
     }
   },
   "sites": {
+    "reactivate": "Reactivate",
     "badge": "Organization & network",
     "title": "Sites",
     "subtitle": "Manage {{organization}} sites and their local performance.",

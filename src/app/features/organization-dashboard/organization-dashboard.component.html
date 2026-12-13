@@ -180,6 +180,7 @@
                   {{ site.siteName }}
                 </p>
                 <p class="mt-0.5 text-[12px] text-[#758196]">{{ site.city }}</p>
+                @if (site.status) { <span class="mt-1 inline-block text-[11px] font-semibold" [class.text-emerald-700]="site.status === 'active'" [class.text-amber-700]="site.status === 'attention'" [class.text-slate-500]="site.status === 'inactive'">{{ ('sites.status.' + site.status) | t }}</span> }
               </div>
               <span
                 class="grid size-9 place-items-center rounded-full bg-[#e7f1fb] text-[#2a64a2] transition group-hover:bg-[#2a64a2] group-hover:text-white"
