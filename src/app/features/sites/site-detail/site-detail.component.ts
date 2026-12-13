@@ -90,6 +90,7 @@ export class SiteDetailComponent {
   }
 
   edit(): void {
+    this.store.saveError.set(null);
     this.drawerOpen.set(true);
   }
 

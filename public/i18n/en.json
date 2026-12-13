@@ -3483,7 +3483,18 @@
         "forbidden": "You do not have permission to create this site.",
         "conflict": "A conflict prevents site creation. Check the details and try again.",
         "unavailable": "Unable to save the site. Check the details and try again."
-      }
+      },
+      "tooLong": "The value is too long.",
+      "managersLoading": "Loading managers…"
+    },
+    "placeholders": {
+      "code": "E.g. HOR-NICE-01",
+      "name": "Site name",
+      "city": "City",
+      "postalCode": "Postal code",
+      "address": "Street number and name",
+      "phone": "E.g. +33 4 00 00 00 00",
+      "email": "contact@example.com"
     }
   },
   "programs": {
@@ -4594,7 +4605,20 @@
     "ORGANIZATION_EMAIL_INVALID": "Enter a valid email address.",
     "ORGANIZATION_PHONE_INVALID": "Enter a valid phone number.",
     "ORGANIZATION_NDA_INVALID": "The training declaration number must contain 11 alphanumeric characters.",
-    "ORGANIZATION_SIRET_INVALID": "The provided SIRET is invalid."
+    "ORGANIZATION_SIRET_INVALID": "The provided SIRET is invalid.",
+    "SITE_ADDRESS_REQUIRED": "Address is required.",
+    "SITE_POSTAL_CODE_REQUIRED": "Postal code is required.",
+    "SITE_PHONE_REQUIRED": "Phone is required.",
+    "SITE_EMAIL_REQUIRED": "Email is required.",
+    "SITE_MANAGER_ID_REQUIRED": "Select a site manager.",
+    "SITE_MANAGER_REQUIRED": "Select a site manager.",
+    "SITE_MANAGER_MEMBER_REQUIRED": "The manager must be an active member.",
+    "SITE_MANAGER_DIRECTION_REQUIRED": "The manager must have the required role.",
+    "SITE_CODE_ALREADY_EXISTS": "This site code already exists.",
+    "SITE_STATUS_INVALID": "Invalid site status.",
+    "SITE_CODE_REQUIRED": "Training site code is required.",
+    "SITE_NAME_REQUIRED": "Training site name is required.",
+    "SITE_CITY_REQUIRED": "Training site city is required."
   },
   "platformBrand": {
     "name": "Pedagora Pilot",
@@ -4933,7 +4957,17 @@
     "ORGANIZATION_COUNTRY_CODE_INVALID": "Select a valid country.",
     "ORGANIZATION_EMAIL_INVALID": "Enter a valid email address.",
     "ORGANIZATION_PHONE_INVALID": "Enter a valid phone number.",
-    "ORGANIZATION_NDA_INVALID": "The training declaration number must contain 11 alphanumeric characters."
+    "ORGANIZATION_NDA_INVALID": "The training declaration number must contain 11 alphanumeric characters.",
+    "SITE_ADDRESS_REQUIRED": "Address is required.",
+    "SITE_POSTAL_CODE_REQUIRED": "Postal code is required.",
+    "SITE_PHONE_REQUIRED": "Phone is required.",
+    "SITE_EMAIL_REQUIRED": "Email is required.",
+    "SITE_MANAGER_ID_REQUIRED": "Select a site manager.",
+    "SITE_MANAGER_REQUIRED": "Select a site manager.",
+    "SITE_MANAGER_MEMBER_REQUIRED": "The manager must be an active member.",
+    "SITE_MANAGER_DIRECTION_REQUIRED": "The manager must have the required role.",
+    "SITE_STATUS_INVALID": "Invalid site status.",
+    "VALIDATION_MAX_LENGTH": "The value is too long."
   },
   "reporting": {
     "liveData": "Data from the Pedagora Pilot database",
@@ -5228,7 +5262,16 @@
     "ORGANIZATION_MANAGER_REQUIRED": "Manager name is required.",
     "ORGANIZATION_EMAIL_INVALID": "Enter a valid email address.",
     "ORGANIZATION_PHONE_INVALID": "Enter a valid phone number.",
-    "ORGANIZATION_NDA_INVALID": "The training declaration number must contain 11 alphanumeric characters."
+    "ORGANIZATION_NDA_INVALID": "The training declaration number must contain 11 alphanumeric characters.",
+    "SITE_ADDRESS_REQUIRED": "Address is required.",
+    "SITE_POSTAL_CODE_REQUIRED": "Postal code is required.",
+    "SITE_PHONE_REQUIRED": "Phone is required.",
+    "SITE_EMAIL_REQUIRED": "Email is required.",
+    "SITE_MANAGER_ID_REQUIRED": "Select a site manager.",
+    "SITE_MANAGER_REQUIRED": "Select a site manager.",
+    "SITE_MANAGER_MEMBER_REQUIRED": "The manager must be an active member.",
+    "SITE_MANAGER_DIRECTION_REQUIRED": "The manager must have the required role.",
+    "SITE_STATUS_INVALID": "Invalid site status."
   },
   "accessPolicy": {
     "readOnly": "Read-only access"

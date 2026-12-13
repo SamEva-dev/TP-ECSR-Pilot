@@ -3483,7 +3483,18 @@
         "forbidden": "Vous ne disposez pas des droits nécessaires pour créer cet établissement.",
         "conflict": "Un conflit empêche la création de cet établissement. Vérifiez les données et réessayez.",
         "unavailable": "Impossible d’enregistrer l’établissement. Vérifiez les informations et réessayez."
-      }
+      },
+      "tooLong": "La valeur est trop longue.",
+      "managersLoading": "Chargement des responsables…"
+    },
+    "placeholders": {
+      "code": "Ex. HOR-NICE-01",
+      "name": "Nom de l’établissement",
+      "city": "Ex. Nice",
+      "postalCode": "Ex. 06000",
+      "address": "Numéro et nom de rue",
+      "phone": "Ex. +33 4 00 00 00 00",
+      "email": "contact@exemple.fr"
     }
   },
   "programs": {
@@ -4594,7 +4605,20 @@
     "ORGANIZATION_EMAIL_INVALID": "Veuillez saisir une adresse e-mail valide.",
     "ORGANIZATION_PHONE_INVALID": "Veuillez saisir un numéro de téléphone valide.",
     "ORGANIZATION_NDA_INVALID": "Le NDA doit contenir 11 caractères alphanumériques.",
-    "ORGANIZATION_SIRET_INVALID": "Le SIRET renseigné est invalide."
+    "ORGANIZATION_SIRET_INVALID": "Le SIRET renseigné est invalide.",
+    "SITE_ADDRESS_REQUIRED": "L’adresse est obligatoire.",
+    "SITE_POSTAL_CODE_REQUIRED": "Le code postal est obligatoire.",
+    "SITE_PHONE_REQUIRED": "Le téléphone est obligatoire.",
+    "SITE_EMAIL_REQUIRED": "L’adresse e-mail est obligatoire.",
+    "SITE_MANAGER_ID_REQUIRED": "Sélectionnez un responsable d’établissement.",
+    "SITE_MANAGER_REQUIRED": "Sélectionnez un responsable d’établissement.",
+    "SITE_MANAGER_MEMBER_REQUIRED": "Le responsable doit être un membre actif.",
+    "SITE_MANAGER_DIRECTION_REQUIRED": "Le responsable doit disposer du rôle requis.",
+    "SITE_CODE_ALREADY_EXISTS": "Ce code établissement existe déjà.",
+    "SITE_STATUS_INVALID": "Le statut est invalide.",
+    "SITE_CODE_REQUIRED": "Le code de l’établissement est obligatoire.",
+    "SITE_NAME_REQUIRED": "Le nom de l’établissement est obligatoire.",
+    "SITE_CITY_REQUIRED": "La ville de l’établissement est obligatoire."
   },
   "platformBrand": {
     "name": "Pedagora Pilot",
@@ -4933,7 +4957,17 @@
     "ORGANIZATION_COUNTRY_CODE_INVALID": "Sélectionnez un pays valide.",
     "ORGANIZATION_EMAIL_INVALID": "Veuillez saisir une adresse e-mail valide.",
     "ORGANIZATION_PHONE_INVALID": "Veuillez saisir un numéro de téléphone valide.",
-    "ORGANIZATION_NDA_INVALID": "Le NDA doit contenir 11 caractères alphanumériques."
+    "ORGANIZATION_NDA_INVALID": "Le NDA doit contenir 11 caractères alphanumériques.",
+    "SITE_ADDRESS_REQUIRED": "L’adresse est obligatoire.",
+    "SITE_POSTAL_CODE_REQUIRED": "Le code postal est obligatoire.",
+    "SITE_PHONE_REQUIRED": "Le téléphone est obligatoire.",
+    "SITE_EMAIL_REQUIRED": "L’adresse e-mail est obligatoire.",
+    "SITE_MANAGER_ID_REQUIRED": "Sélectionnez un responsable d’établissement.",
+    "SITE_MANAGER_REQUIRED": "Sélectionnez un responsable d’établissement.",
+    "SITE_MANAGER_MEMBER_REQUIRED": "Le responsable doit être un membre actif.",
+    "SITE_MANAGER_DIRECTION_REQUIRED": "Le responsable doit disposer du rôle requis.",
+    "SITE_STATUS_INVALID": "Le statut est invalide.",
+    "VALIDATION_MAX_LENGTH": "La valeur est trop longue."
   },
   "reporting": {
     "liveData": "Données issues de la base Pedagora Pilot",
@@ -5228,7 +5262,16 @@
     "ORGANIZATION_MANAGER_REQUIRED": "Le responsable est obligatoire.",
     "ORGANIZATION_EMAIL_INVALID": "Veuillez saisir une adresse e-mail valide.",
     "ORGANIZATION_PHONE_INVALID": "Veuillez saisir un numéro de téléphone valide.",
-    "ORGANIZATION_NDA_INVALID": "Le NDA doit contenir 11 caractères alphanumériques."
+    "ORGANIZATION_NDA_INVALID": "Le NDA doit contenir 11 caractères alphanumériques.",
+    "SITE_ADDRESS_REQUIRED": "L’adresse est obligatoire.",
+    "SITE_POSTAL_CODE_REQUIRED": "Le code postal est obligatoire.",
+    "SITE_PHONE_REQUIRED": "Le téléphone est obligatoire.",
+    "SITE_EMAIL_REQUIRED": "L’adresse e-mail est obligatoire.",
+    "SITE_MANAGER_ID_REQUIRED": "Sélectionnez un responsable d’établissement.",
+    "SITE_MANAGER_REQUIRED": "Sélectionnez un responsable d’établissement.",
+    "SITE_MANAGER_MEMBER_REQUIRED": "Le responsable doit être un membre actif.",
+    "SITE_MANAGER_DIRECTION_REQUIRED": "Le responsable doit disposer du rôle requis.",
+    "SITE_STATUS_INVALID": "Le statut est invalide."
   },
   "accessPolicy": {
     "readOnly": "Accès en lecture seule"

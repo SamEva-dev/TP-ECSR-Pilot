@@ -13,6 +13,7 @@ import {
   ReactiveFormsModule,
   Validators,
 } from "@angular/forms";
+import { siteFieldError, siteFields, siteApiField, type SiteField } from "./site-form-validation";
 import { Router } from "@angular/router";
 import { PedagoraAccessApiService } from "../../../core/access/pedagora-access-api.service";
 import { WorkspaceContextService } from "../../../core/workspace/workspace-context.service";
@@ -66,6 +67,7 @@ export class SiteDrawerComponent {
   readonly closed = output<void>();
   readonly saved = output<SiteFormValue>();
 
+  readonly dismissedApiError = signal<string | null>(null);
   readonly form = new FormGroup({
     code: new FormControl("", {
       nonNullable: true,
@@ -87,10 +89,10 @@ export class SiteDrawerComponent {
       nonNullable: true,
       validators: [Validators.required],
     }),
-    phone: new FormControl("", { nonNullable: true }),
+    phone: new FormControl("", { nonNullable: true, validators: [Validators.required] }),
     email: new FormControl("", {
       nonNullable: true,
-      validators: [Validators.email],
+      validators: [Validators.required],
     }),
     manager: new FormControl("", { nonNullable: true }),
     managerAuthGateUserId: new FormControl<string | null>(null),
@@ -107,6 +109,7 @@ export class SiteDrawerComponent {
       void this.loadManagers();
       const site = this.site();
       this.submissionError.set(null);
+      this.dismissedApiError.set(null);
       this.form.reset({
         code: site?.code ?? "",
         name: site?.name ?? "",
@@ -132,37 +135,42 @@ export class SiteDrawerComponent {
     await this.router.navigate(["/acces"], { queryParams: { inviteRole: "site_direction" } });
   }
 
+  managerRequired(): boolean { return this.form.controls.status.value !== "inactive"; }
+  managerInvalid(): boolean {
+    const id = this.form.controls.managerAuthGateUserId.value;
+    return this.managerRequired() && (!id || (!this.eligibleManagers().some(x => x.id === id) && id !== this.site()?.managerAuthGateUserId));
+  }
+  localFieldError(field: SiteField): string {
+    return siteFieldError(field, this.form.getRawValue(), this.workspace.organization()?.countryCode ?? "FR");
+  }
+  apiFieldError(field: SiteField | "managerAuthGateUserId"): string {
+    const key = this.saveError();
+    return key && key !== this.dismissedApiError() && siteApiField(key) === field ? key : "";
+  }
+  generalApiError(): string {
+    const key = this.saveError();
+    return key && key !== this.dismissedApiError() && !siteApiField(key) ? key : "";
+  }
+  fieldError(field: SiteField): string { return this.localFieldError(field) || this.apiFieldError(field); }
+  managerError(): string {
+    return (!this.managersLoading() && this.managerInvalid() ? "sites.validation.managerRequired" : "") || this.apiFieldError("managerAuthGateUserId");
+  }
+  clearFieldError(field: SiteField | "managerAuthGateUserId"): void {
+    if (this.apiFieldError(field)) this.dismissedApiError.set(this.saveError());
+    this.submissionError.set(null);
+  }
+  canSubmit(): boolean {
+    return !!this.open() && (this.site() !== null || !this.creationBlocked()) && !this.managersLoading()
+      && ["active", "attention", "inactive"].includes(this.form.controls.status.value)
+      && !this.form.invalid && !siteFields.some(field => !!this.localFieldError(field)) && !this.managerInvalid();
+  }
   submit(): void {
-    if (!this.site() && this.creationBlocked()) return;
+    if (!this.canSubmit()) return;
+    this.dismissedApiError.set(null);
     this.submissionError.set(null);
     const selectedId = this.form.controls.managerAuthGateUserId.value;
     const selectedManager = this.eligibleManagers().find(x => x.id === selectedId);
-    const existing = this.site();
-    const preservingLegacyManager = !!existing && !existing.managerAuthGateUserId && !selectedId;
-    const preservingAssignedManager = !!existing?.managerAuthGateUserId && selectedId === existing.managerAuthGateUserId;
-
-    // Do not submit while the authoritative list of eligible managers is being refreshed.
-    if (this.managersLoading()) {
-      this.submissionError.set("loading");
-      return;
-    }
-
-    const managerRequired = this.form.controls.status.value !== "inactive";
-    const managerInvalid = managerRequired && !selectedManager && !preservingLegacyManager && !preservingAssignedManager;
-    const managerControl = this.form.controls.managerAuthGateUserId;
-    if (managerInvalid) {
-      managerControl.setErrors({ ...(managerControl.errors ?? {}), required: true });
-    } else if (managerControl.hasError("required")) {
-      const { required: _required, ...remaining } = managerControl.errors ?? {};
-      managerControl.setErrors(Object.keys(remaining).length ? remaining : null);
-    }
-
     if (selectedManager) this.form.controls.manager.setValue(selectedManager.name);
-    if (this.form.invalid) {
-      this.form.markAllAsTouched();
-      this.submissionError.set(managerInvalid ? "manager" : "fields");
-      return;
-    }
     this.saved.emit(this.form.getRawValue());
   }
 }

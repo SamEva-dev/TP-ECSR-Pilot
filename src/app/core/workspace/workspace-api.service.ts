@@ -12,6 +12,7 @@ export interface WorkspaceOrganizationApi {
   active: boolean;
   primaryColor: string;
   secondaryColor: string;
+  countryCode?: string;
 }
 export interface WorkspaceSiteApi {
   id: string;

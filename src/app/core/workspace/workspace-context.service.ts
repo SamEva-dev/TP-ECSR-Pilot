@@ -371,6 +371,7 @@ export class WorkspaceContextService {
         active: item.active,
         primaryColor: item.primaryColor,
         secondaryColor: item.secondaryColor,
+        countryCode: item.countryCode,
       }));
       const orgApiToKey = new Map(
         dto.organizations.map((item) => [item.id, item.key]),

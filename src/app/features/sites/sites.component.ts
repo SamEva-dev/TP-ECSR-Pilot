@@ -117,11 +117,13 @@ export class SitesComponent {
 
   addSite(): void {
     if (!this.canAddSite()) return;
+    this.store.saveError.set(null);
     this.editingSite.set(null);
     this.drawerOpen.set(true);
   }
 
   editSite(site: SiteProfile): void {
+    this.store.saveError.set(null);
     this.editingSite.set(site);
     this.drawerOpen.set(true);
   }

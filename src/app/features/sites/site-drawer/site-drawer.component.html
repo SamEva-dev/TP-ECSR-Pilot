@@ -56,46 +56,66 @@
             <label class="block"
               ><span
                 class="mb-2 block text-[11px] font-bold uppercase tracking-[0.04em] text-[#687589]"
-                >{{ "sites.fields.code" | t }}</span
+                >{{ "sites.fields.code" | t }} <span class="text-red-600">*</span></span
               ><input
                 formControlName="code"
                 class="h-11 w-full rounded-[11px] border border-[#d9e1ea] px-3 text-[13px] outline-none focus:border-[#8eafd2] focus:ring-2 focus:ring-blue-100"
-            /></label>
+            [placeholder]="'sites.placeholders.code' | t"
+                [attr.aria-invalid]="!!fieldError('code')" [attr.aria-describedby]="'site-error-code'"
+                [class.border-red-500]="!!fieldError('code')" (input)="clearFieldError('code')"
+              />
+              @if (fieldError('code')) { <span id="site-error-code" class="mt-1 block text-xs text-red-700">{{ fieldError('code') | t }}</span> }</label>
             <label class="block"
               ><span
                 class="mb-2 block text-[11px] font-bold uppercase tracking-[0.04em] text-[#687589]"
-                >{{ "sites.fields.name" | t }}</span
+                >{{ "sites.fields.name" | t }} <span class="text-red-600">*</span></span
               ><input
                 formControlName="name"
                 class="h-11 w-full rounded-[11px] border border-[#d9e1ea] px-3 text-[13px] outline-none focus:border-[#8eafd2] focus:ring-2 focus:ring-blue-100"
-            /></label>
+            [placeholder]="'sites.placeholders.name' | t"
+                [attr.aria-invalid]="!!fieldError('name')" [attr.aria-describedby]="'site-error-name'"
+                [class.border-red-500]="!!fieldError('name')" (input)="clearFieldError('name')"
+              />
+              @if (fieldError('name')) { <span id="site-error-name" class="mt-1 block text-xs text-red-700">{{ fieldError('name') | t }}</span> }</label>
           </div>
           <div class="mt-4 grid gap-4 sm:grid-cols-2">
             <label class="block"
               ><span
                 class="mb-2 block text-[11px] font-bold uppercase tracking-[0.04em] text-[#687589]"
-                >{{ "sites.fields.city" | t }}</span
+                >{{ "sites.fields.city" | t }} <span class="text-red-600">*</span></span
               ><input
                 formControlName="city"
                 class="h-11 w-full rounded-[11px] border border-[#d9e1ea] px-3 text-[13px] outline-none focus:border-[#8eafd2] focus:ring-2 focus:ring-blue-100"
-            /></label>
+            [placeholder]="'sites.placeholders.city' | t"
+                [attr.aria-invalid]="!!fieldError('city')" [attr.aria-describedby]="'site-error-city'"
+                [class.border-red-500]="!!fieldError('city')" (input)="clearFieldError('city')"
+              />
+              @if (fieldError('city')) { <span id="site-error-city" class="mt-1 block text-xs text-red-700">{{ fieldError('city') | t }}</span> }</label>
             <label class="block"
               ><span
                 class="mb-2 block text-[11px] font-bold uppercase tracking-[0.04em] text-[#687589]"
-                >{{ "sites.fields.postalCode" | t }}</span
+                >{{ "sites.fields.postalCode" | t }} <span class="text-red-600">*</span></span
               ><input
                 formControlName="postalCode"
                 class="h-11 w-full rounded-[11px] border border-[#d9e1ea] px-3 text-[13px] outline-none focus:border-[#8eafd2] focus:ring-2 focus:ring-blue-100"
-            /></label>
+            [placeholder]="'sites.placeholders.postalCode' | t"
+                [attr.aria-invalid]="!!fieldError('postalCode')" [attr.aria-describedby]="'site-error-postalCode'"
+                [class.border-red-500]="!!fieldError('postalCode')" (input)="clearFieldError('postalCode')"
+              />
+              @if (fieldError('postalCode')) { <span id="site-error-postalCode" class="mt-1 block text-xs text-red-700">{{ fieldError('postalCode') | t }}</span> }</label>
           </div>
           <label class="mt-4 block"
             ><span
               class="mb-2 block text-[11px] font-bold uppercase tracking-[0.04em] text-[#687589]"
-              >{{ "sites.fields.address" | t }}</span
+              >{{ "sites.fields.address" | t }} <span class="text-red-600">*</span></span
             ><input
               formControlName="address"
               class="h-11 w-full rounded-[11px] border border-[#d9e1ea] px-3 text-[13px] outline-none focus:border-[#8eafd2] focus:ring-2 focus:ring-blue-100"
-          /></label>
+          [placeholder]="'sites.placeholders.address' | t"
+                [attr.aria-invalid]="!!fieldError('address')" [attr.aria-describedby]="'site-error-address'"
+                [class.border-red-500]="!!fieldError('address')" (input)="clearFieldError('address')"
+              />
+              @if (fieldError('address')) { <span id="site-error-address" class="mt-1 block text-xs text-red-700">{{ fieldError('address') | t }}</span> }</label>
         </div>
 
         <div
@@ -108,29 +128,37 @@
             <label class="block"
               ><span
                 class="mb-2 block text-[11px] font-bold uppercase tracking-[0.04em] text-[#687589]"
-                >{{ "sites.fields.phone" | t }}</span
+                >{{ "sites.fields.phone" | t }} <span class="text-red-600">*</span></span
               ><input
                 formControlName="phone"
                 type="tel"
                 class="h-11 w-full rounded-[11px] border border-[#d9e1ea] px-3 text-[13px] outline-none focus:border-[#8eafd2] focus:ring-2 focus:ring-blue-100"
-            /></label>
+            [placeholder]="'sites.placeholders.phone' | t"
+                [attr.aria-invalid]="!!fieldError('phone')" [attr.aria-describedby]="'site-error-phone'"
+                [class.border-red-500]="!!fieldError('phone')" (input)="clearFieldError('phone')"
+              />
+              @if (fieldError('phone')) { <span id="site-error-phone" class="mt-1 block text-xs text-red-700">{{ fieldError('phone') | t }}</span> }</label>
             <label class="block"
               ><span
                 class="mb-2 block text-[11px] font-bold uppercase tracking-[0.04em] text-[#687589]"
-                >{{ "sites.fields.email" | t }}</span
+                >{{ "sites.fields.email" | t }} <span class="text-red-600">*</span></span
               ><input
                 formControlName="email"
                 type="email"
                 class="h-11 w-full rounded-[11px] border border-[#d9e1ea] px-3 text-[13px] outline-none focus:border-[#8eafd2] focus:ring-2 focus:ring-blue-100"
-            /></label>
+            [placeholder]="'sites.placeholders.email' | t"
+                [attr.aria-invalid]="!!fieldError('email')" [attr.aria-describedby]="'site-error-email'"
+                [class.border-red-500]="!!fieldError('email')" (input)="clearFieldError('email')"
+              />
+              @if (fieldError('email')) { <span id="site-error-email" class="mt-1 block text-xs text-red-700">{{ fieldError('email') | t }}</span> }</label>
           </div>
           <label class="mt-4 block"
             ><span
               class="mb-2 block text-[11px] font-bold uppercase tracking-[0.04em] text-[#687589]"
-              >{{ "sites.fields.manager" | t }}</span
+              >{{ "sites.fields.manager" | t }} @if (managerRequired()) { <span class="text-red-600">*</span> }</span
             ><select
               formControlName="managerAuthGateUserId"
-              (change)="submissionError.set(null)"
+              (change)="clearFieldError('managerAuthGateUserId')" [attr.aria-invalid]="!!managerError()" [class.border-red-500]="!!managerError()" aria-describedby="site-error-manager"
               class="h-11 w-full rounded-[11px] border border-[#d9e1ea] bg-white px-3 text-[13px] outline-none focus:border-[#8eafd2] focus:ring-2 focus:ring-blue-100"
             >
               <option [ngValue]="null">{{ "sites.manager.choose" | t }}</option>
@@ -144,8 +172,8 @@
           @if (site()?.manager && !site()?.managerAuthGateUserId) {
             <p class="mt-2 text-xs text-[#64748b]">{{ "sites.fields.manager" | t }} : {{ site()!.manager }}</p>
           }
-          @if (form.controls.managerAuthGateUserId.invalid && (form.controls.managerAuthGateUserId.touched || submissionError() === "manager")) {
-            <p role="alert" class="mt-2 text-xs font-semibold text-red-700">{{ "sites.validation.managerRequired" | t }}</p>
+          @if (managerError()) {
+            <p id="site-error-manager" role="alert" class="mt-2 text-xs font-semibold text-red-700">{{ managerError() | t }}</p>
           }
           @if (managersLoading()) {
             <p class="mt-2 text-xs text-[#64748b]">{{ "setupResponsibles.loading" | t }}</p>
@@ -158,7 +186,7 @@
           <label class="mt-4 block"
             ><span
               class="mb-2 block text-[11px] font-bold uppercase tracking-[0.04em] text-[#687589]"
-              >{{ "sites.fields.status" | t }}</span
+              >{{ "sites.fields.status" | t }} <span class="text-red-600">*</span></span
             ><select
               formControlName="status"
               class="h-11 w-full rounded-[11px] border border-[#d9e1ea] bg-white px-3 text-[13px] outline-none focus:border-[#8eafd2] focus:ring-2 focus:ring-blue-100"
@@ -180,9 +208,9 @@
           {{ (submissionError() === "manager" ? "sites.validation.managerRequired" : submissionError() === "loading" ? "sites.validation.managersLoading" : "sites.validation.fieldsRequired") | t }}
         </p>
       }
-      @if (saveError()) {
+      @if (generalApiError()) {
         <p role="alert" aria-live="assertive" class="mx-6 mb-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700">
-          {{ saveError()! | t }}
+          {{ generalApiError() | t }}
         </p>
       }
       <footer
@@ -197,7 +225,7 @@
         </button>
         <button
           type="submit"
-          [disabled]="!site() && creationBlocked()"
+          [disabled]="!canSubmit()"
           class="inline-flex h-10 items-center gap-2 rounded-[11px] bg-[#2b66a4] px-4 text-[12px] font-semibold text-white shadow-sm disabled:cursor-not-allowed disabled:opacity-50"
         >
           <i class="ph ph-check text-[15px]"></i

@@ -337,6 +337,7 @@
     <app-site-drawer
       [open]="drawerOpen()"
       [site]="current"
+      [saveError]="store.saveError()"
       (closed)="drawerOpen.set(false)"
       (saved)="save($event)"
     />

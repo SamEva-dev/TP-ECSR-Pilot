@@ -138,6 +138,11 @@ export class SiteApiStoreService {
     }
   }
 
+  private fieldSaveError(error: unknown): string | null {
+    const code = apiErrorCode(error);
+    return ["SITE_CODE_REQUIRED", "SITE_CODE_INVALID", "SITE_NAME_REQUIRED", "SITE_CITY_REQUIRED", "SITE_ADDRESS_REQUIRED", "SITE_POSTAL_CODE_REQUIRED", "SITE_PHONE_REQUIRED", "SITE_EMAIL_REQUIRED", "SITE_MANAGER_ID_REQUIRED", "SITE_MANAGER_REQUIRED", "SITE_MANAGER_MEMBER_REQUIRED", "SITE_MANAGER_DIRECTION_REQUIRED", "SITE_CODE_ALREADY_EXISTS", "ORGANIZATION_EMAIL_INVALID", "ORGANIZATION_PHONE_INVALID", "ORGANIZATION_POSTAL_CODE_INVALID", "SITE_STATUS_INVALID", "VALIDATION_MAX_LENGTH"].includes(code) ? `errors.${code}` : null;
+  }
+
   async create(organizationId: string, value: SiteFormValue): Promise<boolean> {
     this.saveError.set(null);
     try {
@@ -172,7 +177,7 @@ export class SiteApiStoreService {
     } catch (error: unknown) {
       const failure = error as { status?: number; error?: { code?: string } };
       const status = failure?.status;
-      const errorKey = apiErrorCode(error) === "ORGANIZATION_ONBOARDING_REQUIRED"
+      const errorKey = this.fieldSaveError(error) ?? (apiErrorCode(error) === "ORGANIZATION_ONBOARDING_REQUIRED"
         ? "errors.ORGANIZATION_ONBOARDING_REQUIRED"
         : status === 400 || status === 422
         ? "sites.validation.save.invalid"
@@ -180,7 +185,7 @@ export class SiteApiStoreService {
           ? "sites.validation.save.forbidden"
           : status === 409
             ? "sites.validation.save.conflict"
-            : "sites.validation.save.unavailable";
+            : "sites.validation.save.unavailable");
       this.saveError.set(errorKey);
       // Do not log request payloads, credentials, or personal data.
       console.error("Site creation failed", { httpStatus: status ?? null, code: failure?.error?.code ?? null });
@@ -192,6 +197,7 @@ export class SiteApiStoreService {
   }
 
   async update(id: string, value: SiteFormValue): Promise<boolean> {
+    this.saveError.set(null);
     try {
       const site = this.workspace.sites().find((item) => item.id === id);
       const org = this.workspace
@@ -217,8 +223,10 @@ export class SiteApiStoreService {
         ),
       );
 
-    } catch {
-      this.notifications.error("sites.real.saveError", `/etablissements/${id}`);
+    } catch (error: unknown) {
+      const key = this.fieldSaveError(error) ?? "sites.real.saveError";
+      this.saveError.set(key);
+      this.notifications.error(key, `/etablissements/${id}`);
       return false;
     }
     await this.refreshAfterWrite(`/etablissements/${id}`);
