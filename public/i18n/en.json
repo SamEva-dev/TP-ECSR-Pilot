@@ -3982,6 +3982,8 @@
       "shortName": "Short name",
       "siret": "Company ID",
       "declaration": "Training activity declaration no.",
+      "siretPlaceholder": "14 digits",
+      "declarationPlaceholder": "11 characters",
       "address": "Head office address",
       "postalCode": "Postal code",
       "city": "City",

@@ -280,6 +280,7 @@
         <label class="text-[12px] font-semibold text-[#334155]"
           >{{ "organizationAdmin.identity.siret" | t }} @if (registryIsRequired('siret')) { <span class="text-red-700" aria-hidden="true">*</span> }
           <input [attr.aria-required]="registryIsRequired('siret')" [attr.aria-invalid]="identityError('siret')" [class.border-red-600]="identityError('siret')" [attr.aria-describedby]="identityError('siret') ? 'identity-siret-error' : null"
+            [placeholder]="'organizationAdmin.identity.siretPlaceholder' | t"
             [value]="profile().siret"
             (input)="updateProfile('siret', $any($event.target).value)"
             class="mt-1.5 h-[42px] w-full rounded-[10px] border border-[#dbe2ea] bg-white px-3 text-[13px] outline-none focus:border-[#91acd0] focus:ring-2 focus:ring-blue-100"
@@ -289,6 +290,7 @@
         <label class="text-[12px] font-semibold text-[#334155]"
           >{{ "organizationAdmin.identity.declaration" | t }} @if (registryIsRequired('trainingDeclarationNumber')) { <span class="text-red-700" aria-hidden="true">*</span> }
           <input [attr.aria-required]="registryIsRequired('trainingDeclarationNumber')" [attr.aria-invalid]="identityError('trainingDeclarationNumber')" [class.border-red-600]="identityError('trainingDeclarationNumber')" [attr.aria-describedby]="identityError('trainingDeclarationNumber') ? 'identity-trainingDeclarationNumber-error' : null"
+            [placeholder]="'organizationAdmin.identity.declarationPlaceholder' | t"
             [value]="profile().trainingDeclarationNumber"
             (input)="
               updateProfile(

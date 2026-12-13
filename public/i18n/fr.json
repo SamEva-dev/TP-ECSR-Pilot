@@ -3982,6 +3982,8 @@
       "shortName": "Nom court",
       "siret": "SIRET",
       "declaration": "N° de déclaration d’activité",
+      "siretPlaceholder": "14 chiffres",
+      "declarationPlaceholder": "11 caractères",
       "address": "Adresse du siège",
       "postalCode": "Code postal",
       "city": "Ville",
