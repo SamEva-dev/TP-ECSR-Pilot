@@ -10,6 +10,7 @@ import { TranslateService } from "../../core/i18n/translate.service";
 import type { SiteFormValue, SiteOperationalStatus, SiteProfile } from "../../core/models/sites.models";
 import { ApplicationNotificationService } from "../../core/notifications/application-notification.service";
 import { WorkspaceContextService } from "../../core/workspace/workspace-context.service";
+import { filterAndSortSites, siteManagerOptions, type SiteSort } from "./site-list-filters";
 import { SiteDrawerComponent } from "./site-drawer/site-drawer.component";
 
 @Component({
@@ -44,6 +45,8 @@ export class SitesComponent {
   readonly canAddSite = computed(() => this.onboardingState() === "ready");
   readonly query = signal("");
   readonly status = signal<"all" | SiteOperationalStatus>("all");
+  readonly managerFilter = signal("");
+  readonly sort = signal<SiteSort>("nameAsc");
   readonly drawerOpen = signal(false);
   readonly editingSite = signal<SiteProfile | null>(null);
 
@@ -51,17 +54,10 @@ export class SitesComponent {
     this.store.sites().filter((site) => site.organizationId === (this.workspace.organization()?.id ?? "")),
   );
 
-  readonly filteredSites = computed(() => {
-    const query = this.query().trim().toLocaleLowerCase("fr-FR");
-    const status = this.status();
-    return this.organizationSites().filter((site) => {
-      const matchesQuery = !query || [site.name, site.city, site.code, site.manager]
-        .map((value) => value ?? "")
-        .some((value) => value.toLocaleLowerCase("fr-FR").includes(query));
-      const matchesStatus = status === "all" || site.status === status;
-      return matchesQuery && matchesStatus;
-    });
-  });
+  readonly managerOptions = computed(() => siteManagerOptions(this.organizationSites(), this.translate.locale()));
+  readonly selectedManager = computed(() => this.managerOptions().some(option => option.key === this.managerFilter()) ? this.managerFilter() : "");
+  readonly filteredSites = computed(() => filterAndSortSites(this.organizationSites(), this.query(), this.status(),
+    this.selectedManager(), this.sort(), this.translate.locale()));
 
   readonly totals = computed(() => this.organizationSites().reduce(
     (acc, site) => ({
@@ -104,6 +100,17 @@ export class SitesComponent {
 
   setStatus(value: string): void {
     this.status.set(value as "all" | SiteOperationalStatus);
+  }
+
+  setSort(value: string): void {
+    if (value === "nameAsc" || value === "nameDesc" || value === "codeAsc" || value === "codeDesc") this.sort.set(value);
+  }
+
+  resetFilters(): void {
+    this.query.set("");
+    this.status.set("all");
+    this.managerFilter.set("");
+    this.sort.set("nameAsc");
   }
 
   retryOnboarding(): void {

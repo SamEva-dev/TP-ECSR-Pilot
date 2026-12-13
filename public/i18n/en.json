@@ -3341,7 +3341,18 @@
       "alerts": "Alerts"
     },
     "filters": {
-      "all": "All statuses"
+      "all": "All statuses",
+      "searchLabel": "Search",
+      "statusLabel": "Status",
+      "managerLabel": "Manager",
+      "allManagers": "All managers",
+      "sortLabel": "Sort by",
+      "nameAsc": "Name: A — Z",
+      "nameDesc": "Name: Z — A",
+      "codeAsc": "Code: ascending",
+      "codeDesc": "Code: descending",
+      "results": "{{count}} result(s) out of {{total}}",
+      "reset": "Reset filters"
     },
     "status": {
       "active": "Active",

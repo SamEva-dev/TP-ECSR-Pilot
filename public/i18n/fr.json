@@ -3341,7 +3341,18 @@
       "alerts": "Alertes"
     },
     "filters": {
-      "all": "Tous les statuts"
+      "all": "Tous les statuts",
+      "searchLabel": "Recherche",
+      "statusLabel": "Statut",
+      "managerLabel": "Responsable",
+      "allManagers": "Tous les responsables",
+      "sortLabel": "Trier par",
+      "nameAsc": "Nom : A — Z",
+      "nameDesc": "Nom : Z — A",
+      "codeAsc": "Code : croissant",
+      "codeDesc": "Code : décroissant",
+      "results": "{{count}} résultat(s) sur {{total}}",
+      "reset": "Réinitialiser les filtres"
     },
     "status": {
       "active": "Actif",
