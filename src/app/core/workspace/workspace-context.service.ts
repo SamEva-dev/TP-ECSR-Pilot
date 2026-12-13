@@ -390,6 +390,7 @@ export class WorkspaceContextService {
         phone: item.phone ?? "",
         email: item.email ?? "",
         manager: item.manager ?? "",
+        managerAuthGateUserId: item.managerAuthGateUserId ?? null,
         status: item.status ?? (item.active ? "active" : "inactive"),
         active: item.active ?? false,
       }));

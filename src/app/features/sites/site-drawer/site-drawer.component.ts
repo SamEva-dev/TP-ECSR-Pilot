@@ -42,6 +42,7 @@ export class SiteDrawerComponent {
     const request = ++this.managerRequest;
     const context = this.workspace.organization()?.apiId;
     this.managersLoading.set(true);
+    this.eligibleManagers.set([]);
     this.submissionError.set(null);
     this.managersLoadError.set(false);
     try {
@@ -119,6 +120,11 @@ export class SiteDrawerComponent {
         status: site?.status ?? "active",
       });
     });
+  }
+
+  assignedManagerOutsideList(): boolean {
+    const id = this.site()?.managerAuthGateUserId;
+    return !!id && !this.eligibleManagers().some(manager => manager.id === id);
   }
 
   async manageResponsible(): Promise<void> {

@@ -42,6 +42,7 @@ export interface TrainingSite {
   phone?: string;
   email?: string;
   manager?: string;
+  managerAuthGateUserId?: string | null;
   status?: "active" | "attention" | "inactive" | string;
   active: boolean;
 }
