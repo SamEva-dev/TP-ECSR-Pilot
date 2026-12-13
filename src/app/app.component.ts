@@ -1,11 +1,12 @@
 import { ChangeDetectionStrategy, Component, inject } from "@angular/core";
+import { ConfirmationDialogComponent } from "./shared/ui/confirmation-dialog.component";
 import { RouterOutlet } from "@angular/router";
 import { TranslateService } from "./core/i18n/translate.service";
 
 @Component({
   selector: "app-root",
-  imports: [RouterOutlet],
-  template: "<router-outlet />",
+  imports: [RouterOutlet, ConfirmationDialogComponent],
+  template: "<router-outlet /><app-confirmation-dialog />",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AppComponent {

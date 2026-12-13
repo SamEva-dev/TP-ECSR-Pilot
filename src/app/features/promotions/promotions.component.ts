@@ -1,3 +1,4 @@
+import { ConfirmationService } from "../../core/confirmation/confirmation.service";
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from "@angular/core";
 import { apiErrorCode } from "../../core/errors/api-error-code";
 import { FormsModule } from "@angular/forms";
@@ -28,6 +29,7 @@ type PromotionStatusFilter = "all" | WorkspaceCohort["status"];
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PromotionsComponent {
+  private readonly confirmation = inject(ConfirmationService);
   readonly workspace = inject(WorkspaceContextService);
   private readonly session = inject(SessionService);
   private readonly cohortsApi = inject(TrainingCatalogApiService);
@@ -302,10 +304,8 @@ export class PromotionsComponent {
 
   async deletePromotion(item: ContextualPromotionSummary): Promise<void> {
     if (!this.access.can("promotions.delete")) return;
-    const confirmed = typeof window === "undefined" || window.confirm(
-      this.translate.instant("promotions.delete.confirm", { name: item.name }),
-    );
-    if (!confirmed) return;
+    const confirmed = await this.confirmation.ask({ message: this.translate.instant("promotions.delete.confirm", { name: item.name }), titleKey: "confirmation.deleteTitle", confirmKey: "confirmation.delete", tone: "danger", subject: item.name });
+    if (!confirmed || !this.access.can("promotions.delete")) return;
     await this.store.delete(item.id);
   }
 

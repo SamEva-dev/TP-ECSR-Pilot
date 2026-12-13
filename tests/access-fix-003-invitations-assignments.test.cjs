@@ -71,6 +71,7 @@ function fixture(options = {}) {
   c.assignmentFeedback = signal(''); c.uncertainAssignmentTargets = new Set();
   c.selectedId = signal(''); c.accounts = signal([current]); c.loadSequence = 0;
   c.accessPolicy = { can: () => options.manage !== false };
+  c.confirmation = { ask: async () => global.window.confirm() };
   c.translate = { instant: key => key };
   c.studentStore = { reload: async () => { calls.students++; return true; } };
   c.reload = async () => { calls.reload++; };

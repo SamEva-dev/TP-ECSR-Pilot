@@ -1,4 +1,19 @@
 {
+  "confirmation": {
+    "title": "Confirm this action",
+    "deleteSiteTitle": "Delete this site?",
+    "deleteTitle": "Delete this item?",
+    "removeTitle": "Remove this item?",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "delete": "Delete",
+    "remove": "Remove",
+    "discard": "Discard",
+    "restore": "Restore",
+    "revokeInvitation": "Cancel this invitation?",
+    "revokeMember": "Remove this member’s access to this organization? Educational contributions will be retained.",
+    "resetBranding": "Restore the original PedagoraPilot design for this organization? Previous revisions will be retained."
+  },
   "workspaceAccessSync": {
     "retry": "Retry",
     "title": "Checking access",

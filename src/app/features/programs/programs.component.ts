@@ -1,3 +1,4 @@
+import { ConfirmationService } from "../../core/confirmation/confirmation.service";
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from "@angular/core";
 import { Router } from "@angular/router";
 import { firstValueFrom } from "rxjs";
@@ -19,6 +20,7 @@ import { ProgramDrawerComponent } from "./program-drawer/program-drawer.componen
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProgramsComponent {
+  private readonly confirmation = inject(ConfirmationService);
   private readonly router = inject(Router);
   private readonly accessApi = inject(PedagoraAccessApiService);
   private readonly realtime = inject(RealtimeService);
@@ -213,10 +215,8 @@ export class ProgramsComponent {
 
   async deleteProgram(program: ProgramCatalogItem): Promise<void> {
     if (!this.access.can("programs.delete")) return;
-    const confirmed = typeof window === "undefined" || window.confirm(
-      this.translate.instant("programs.delete.confirm", { name: program.name }),
-    );
-    if (!confirmed) return;
+    const confirmed = await this.confirmation.ask({ message: this.translate.instant("programs.delete.confirm", { name: program.name }), titleKey: "confirmation.deleteTitle", confirmKey: "confirmation.delete", tone: "danger", subject: program.name });
+    if (!confirmed || !this.access.can("programs.delete")) return;
     await this.store.delete(program.id);
   }
 

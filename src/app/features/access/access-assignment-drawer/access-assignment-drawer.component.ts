@@ -1,3 +1,4 @@
+import { ConfirmationService } from "../../../core/confirmation/confirmation.service";
 import { ChangeDetectionStrategy, Component, OnInit, effect, inject, input, output, signal } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { TranslateService } from "../../../core/i18n/translate.service";
@@ -9,6 +10,7 @@ import { assignmentBlockReason, isBusinessAssignmentRole } from "../assignment-p
 
 @Component({ selector: "app-access-assignment-drawer", imports: [FormsModule, TranslatePipe], templateUrl: "./access-assignment-drawer.component.html", changeDetection: ChangeDetectionStrategy.OnPush })
 export class AccessAssignmentDrawerComponent implements OnInit {
+  private readonly confirmation = inject(ConfirmationService);
   private readonly workspace = inject(WorkspaceContextService);
   private readonly translate = inject(TranslateService);
   readonly account = input.required<AccessAccount>();
@@ -49,9 +51,11 @@ export class AccessAssignmentDrawerComponent implements OnInit {
 
   blockReason(): string { return assignmentBlockReason(this.account()); }
   canEdit(): boolean { return this.writeAllowed() && !this.busy() && !this.needsRefresh() && !this.blockReason(); }
-  requestRemove(assignmentId: string): void {
+  async requestRemove(assignmentId: string): Promise<void> {
     if (!this.canEdit() || !this.account().assignments.some(row => row.id === assignmentId)) return;
-    if (!window.confirm(this.translate.instant("access.assignments.removeConfirm"))) return;
+    const accountId = this.account().id;
+    if (!await this.confirmation.ask({ message: this.translate.instant("access.assignments.removeConfirm"), titleKey: "confirmation.removeTitle", confirmKey: "confirmation.remove", tone: "danger" })) return;
+    if (this.account().id !== accountId) return;
     if (this.canEdit() && this.account().assignments.some(row => row.id === assignmentId)) this.assignmentRemoved.emit(assignmentId);
   }
   canRecoverQa(): boolean {

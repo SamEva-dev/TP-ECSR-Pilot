@@ -1,3 +1,4 @@
+import { ConfirmationService } from "../../core/confirmation/confirmation.service";
 import {
   ChangeDetectionStrategy,
   Component,
@@ -39,6 +40,7 @@ const EMPTY_HISTORY: DrivingHistoryItem = {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DrivingComponent {
+  private readonly confirmation = inject(ConfirmationService);
   readonly sessionService = inject(SessionService);
   readonly store = inject(DrivingApiStoreService);
   readonly accessPolicy = inject(AccessPolicyService);
@@ -302,7 +304,7 @@ export class DrivingComponent {
     this.saved.set(false);
   }
 
-  updateStudent(event: Event) {
+  async updateStudent(event: Event) {
     const select = event.target as HTMLSelectElement;
     const current = this.selectedStudentId();
     const id = select.value ?? "";
@@ -311,9 +313,13 @@ export class DrivingComponent {
       return;
     }
     if (id === current) return;
-    if (this.draftDirty() && !window.confirm(this.translate.instant("drivingSession.draft.confirmDiscard"))) {
+    if (this.draftDirty()) {
+      const owner = this.currentDraftOwner();
+      const revision = this.draftRevision;
       select.value = current;
-      return;
+      if (!await this.confirmation.ask({ message: this.translate.instant("drivingSession.draft.confirmDiscard"), confirmKey: "confirmation.discard", tone: "warning" })) return;
+      if (owner !== this.currentDraftOwner() || revision !== this.draftRevision || this.saving() || this.isStudent() || !this.students.some(student => student.id === id)) return;
+      select.value = id;
     }
     const discarded = this.draftDirty();
     this.selectedStudentId.set(id);

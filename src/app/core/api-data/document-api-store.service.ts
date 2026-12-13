@@ -1,3 +1,4 @@
+import { ConfirmationService } from "../confirmation/confirmation.service";
 import {
   Injectable,
   computed,
@@ -43,6 +44,7 @@ export interface DocumentLibraryItem {
 
 @Injectable({ providedIn: "root" })
 export class DocumentApiStoreService {
+  private readonly confirmation = inject(ConfirmationService);
   private readonly api = inject(DocumentApiService);
   private readonly workspace = inject(WorkspaceContextService);
   private readonly contextData = inject(ContextualTrainingDataService);
@@ -206,11 +208,8 @@ export class DocumentApiStoreService {
     if (this.mutating() || !this.workspace.remoteWorkspaceLoaded() || !this.hasPermission("documents.delete") || !this.documents().some(row => row.id === item.id)) return false;
     const generation = this.generation;
     const scope = this.scopeFingerprint();
-    if (
-      typeof window !== "undefined" &&
-      !window.confirm(this.translate.instant("documents.real.confirmDelete"))
-    )
-      return false;
+    if (!await this.confirmation.ask({ message: this.translate.instant("documents.real.confirmDelete"), titleKey: "confirmation.deleteTitle", confirmKey: "confirmation.delete", tone: "danger" })) return false;
+    if (!this.isCurrentScope(generation, scope) || this.mutating() || !this.hasPermission("documents.delete") || !this.documents().some(row => row.id === item.id)) return false;
 
     this.mutating.set(true);
     try {

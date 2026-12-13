@@ -33,6 +33,7 @@ function fixture(t, options = {}) {
   x.ownershipPreview = signal(null); x.ownershipOperation = signal(null);
   x.ownershipContext = () => context; x.ownershipKey = a => `${context}:${a.id}:1`;
   x.canPreviewOwnership = () => true; x.selectedAccount = () => account;
+  x.confirmation = { ask: async () => options.confirm !== false };
   x.translate = { instant: () => 'Confirm' }; x.notifications = { error: () => {} };
   x.api = { ownershipTransferPreflight: () => options.preview ? options.preview(preflight) : preflight,
     transferOwnership: async (target, id, expectedRole) => {

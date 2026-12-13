@@ -1,3 +1,5 @@
+import { TranslateService } from "../../../core/i18n/translate.service";
+import { ConfirmationService } from "../../../core/confirmation/confirmation.service";
 import { ChangeDetectionStrategy, Component, OnDestroy, computed, effect, inject, signal } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { RouterLink } from "@angular/router";
@@ -22,6 +24,8 @@ const uid=()=>crypto.randomUUID();
 type DragState={ pointerId:number; startX:number;startY:number; rect:DOMRect; positions:Map<string,{x:number;y:number}>; };
 @Component({selector:"app-branding-studio",standalone:true,imports:[FormsModule,RouterLink,TranslatePipe],templateUrl:"./branding-studio.component.html",changeDetection:ChangeDetectionStrategy.OnPush})
 export class BrandingStudioComponent implements OnDestroy {
+  private readonly confirmation = inject(ConfirmationService);
+  private readonly translate = inject(TranslateService);
  private readonly api=inject(BrandingApiService);
  private readonly publishedBranding=inject(PublishedBrandingService);
  readonly workspace=inject(WorkspaceContextService);
@@ -70,7 +74,8 @@ export class BrandingStudioComponent implements OnDestroy {
  async resetToDefault(){
   const id=this.organizationId();
   if(!id||this.busy())return;
-  if(!window.confirm("Restaurer le design PedagoraPilot initial pour cette organisation ? Cette action sera immédiatement visible par les utilisateurs. Les anciennes révisions seront conservées."))return;
+  if(!await this.confirmation.ask({message: this.translate.instant("confirmation.resetBranding"), tone:"warning", confirmKey:"confirmation.restore"}))return;
+  if(id!==this.organizationId()||this.busy())return;
   this.busy.set(true);this.error.set("");this.info.set("");
   try{
     const state=await firstValueFrom(this.api.resetToDefault(id));

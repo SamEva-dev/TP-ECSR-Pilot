@@ -1,3 +1,4 @@
+import { ConfirmationService } from "../../core/confirmation/confirmation.service";
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { ActivatedRoute } from "@angular/router";
@@ -25,6 +26,7 @@ import { assignmentBlockReason, assignmentErrorKey, isBusinessAssignmentRole, is
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AccessComponent {
+  private readonly confirmation = inject(ConfirmationService);
   private readonly api = inject(PedagoraAccessApiService);
   private readonly translate = inject(TranslateService);
   private readonly route = inject(ActivatedRoute);
@@ -298,7 +300,7 @@ export class AccessComponent {
     }
     const context = this.ownershipContext();
     const key = this.ownershipKey(account);
-    if (!window.confirm(this.translate.instant("access.ownership.confirm", { name: `${account.firstName} ${account.lastName}`.trim() }))) return;
+    if (!await this.confirmation.ask({ message: this.translate.instant("access.ownership.confirm", { name: `${account.firstName} ${account.lastName}`.trim() }), tone: "warning" })) return;
     if (context !== this.ownershipContext() || key !== this.ownershipKey(account) || !this.canSubmitOwnership(account)) return;
     const sequence = ++this.ownershipOperationSequence;
     const operationId = globalThis.crypto.randomUUID();
@@ -381,9 +383,11 @@ export class AccessComponent {
 
   async deleteAccount(account: AccessAccount): Promise<void> {
     if (!this.canManageAccount(account)) return;
+    const context = this.ownershipContext();
     try {
       if (account.isInvitation) {
-        if (!window.confirm('Annuler cette invitation ?')) return;
+        if (!await this.confirmation.ask({ message: this.translate.instant("confirmation.revokeInvitation"), confirmKey: "confirmation.remove", tone: "danger" })) return;
+        if (context !== this.ownershipContext() || !this.canManageAccount(account)) return;
         await firstValueFrom(this.api.revokeInvitation(account.id));
       } else {
         const impact = await firstValueFrom(this.api.removalImpact(account.id));
@@ -404,7 +408,9 @@ export class AccessComponent {
           window.alert(`${this.translate.instant('access.api.activeBusinessDependencies')}\n\n${summary}`);
           return;
         }
-        if (!window.confirm('Retirer les accès de ce membre à cette organisation ? Les contributions pédagogiques seront conservées.')) return;
+        if (context !== this.ownershipContext()) return;
+        if (!await this.confirmation.ask({ message: this.translate.instant("confirmation.revokeMember"), confirmKey: "confirmation.remove", tone: "danger" })) return;
+        if (context !== this.ownershipContext() || !this.canManageAccount(account)) return;
         await firstValueFrom(this.api.revoke(account.id));
       }
       await this.reload(false);
@@ -568,7 +574,8 @@ export class AccessComponent {
     const selected = this.assignmentDrawerAccount();
     if (!target || !selected || !this.canWriteDrawerAccount(selected) || !selected.isInvitation || !selected.qaRecoveryAvailable ||
         this.assignmentBusy() || this.assignmentNeedsRefresh() || !selected.invitationCohortId) return;
-    if (!window.confirm(this.translate.instant("access.assignments.qaRecoveryConfirm"))) return;
+    if (!await this.confirmation.ask({ message: this.translate.instant("access.assignments.qaRecoveryConfirm"), tone: "warning" })) return;
+    if (!this.isCurrentDrawer(target) || this.assignmentBusy() || this.assignmentNeedsRefresh() || !this.canWriteDrawerAccount(selected)) return;
     this.assignmentBusy.set(true);
     this.markAssignmentRefresh(target, true);
     this.assignmentFeedback.set("");

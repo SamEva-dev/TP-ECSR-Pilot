@@ -1,3 +1,4 @@
+import { ConfirmationService } from "../../core/confirmation/confirmation.service";
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from "@angular/core";
 import { OrganizationAdministrationApiService, type OrganizationOnboardingStatus } from "../../core/administration/organization-administration-api.service";
 import { SessionService } from "../../core/session/session.service";
@@ -20,6 +21,7 @@ import { SiteDrawerComponent } from "./site-drawer/site-drawer.component";
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SitesComponent {
+  private readonly confirmation = inject(ConfirmationService);
   private readonly router = inject(Router);
   private readonly notifications = inject(ApplicationNotificationService);
   private readonly translate = inject(TranslateService);
@@ -142,10 +144,8 @@ export class SitesComponent {
 
   async deleteSite(site: SiteProfile): Promise<void> {
     if (!this.access.can("sites.delete")) return;
-    const confirmed = typeof window === "undefined" || window.confirm(
-      this.translate.instant("sites.delete.confirm", { name: site.name }),
-    );
-    if (!confirmed) return;
+    const confirmed = await this.confirmation.ask({ message: this.translate.instant("sites.delete.confirm", { name: site.name }), titleKey: "confirmation.deleteSiteTitle", confirmKey: "confirmation.delete", tone: "danger", subject: site.name, detail: site.code });
+    if (!confirmed || !this.access.can("sites.delete") || !this.organizationSites().some(item => item.id === site.id)) return;
     await this.store.delete(site.id);
   }
 

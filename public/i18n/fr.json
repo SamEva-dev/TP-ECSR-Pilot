@@ -1,4 +1,19 @@
 {
+  "confirmation": {
+    "title": "Confirmer cette action",
+    "deleteSiteTitle": "Supprimer cet établissement ?",
+    "deleteTitle": "Supprimer cet élément ?",
+    "removeTitle": "Retirer cet élément ?",
+    "cancel": "Annuler",
+    "confirm": "Confirmer",
+    "delete": "Supprimer",
+    "remove": "Retirer",
+    "discard": "Abandonner",
+    "restore": "Restaurer",
+    "revokeInvitation": "Annuler cette invitation ?",
+    "revokeMember": "Retirer les accès de ce membre à cette organisation ? Les contributions pédagogiques seront conservées.",
+    "resetBranding": "Restaurer le design PedagoraPilot initial pour cette organisation ? Les anciennes révisions seront conservées."
+  },
   "workspaceAccessSync": {
     "retry": "Réessayer",
     "title": "Vérification des accès",
