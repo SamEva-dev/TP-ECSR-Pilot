@@ -6,6 +6,7 @@ import { TranslatePipe } from "../../../core/i18n/translate.pipe";
 import { TranslateService } from "../../../core/i18n/translate.service";
 import { PROGRAM_MODULES } from "../../../core/api-data/runtime-data.store";
 import type { ProgramCatalogCategory, ProgramCatalogItem, ProgramCatalogStatus, ProgramFormValue } from "../../../core/models/programs.models";
+import { PROGRAM_TEMPLATES, templateDefaults } from "../../../core/models/program-templates";
 import type { ProgramModule } from "../../../core/models/workspace.models";
 
 @Component({
@@ -27,6 +28,8 @@ export class ProgramDrawerComponent {
   readonly closed = output<void>();
   readonly saved = output<ProgramFormValue>();
   readonly modules = PROGRAM_MODULES;
+  readonly templates = PROGRAM_TEMPLATES;
+  readonly selectedTemplate = signal("");
   readonly selectedModules = signal<ProgramModule[]>([]);
   readonly submissionError = signal<"" | "required" | "responsible">("");
 
@@ -55,10 +58,21 @@ export class ProgramDrawerComponent {
         status: program?.status ?? "draft",
         responsibleTrainerAuthGateUserId: program?.responsibleTrainerAuthGateUserId ?? "",
       });
+      this.selectedTemplate.set("");
       this.submissionError.set("");
       this.selectedModules.set(program ? [...program.enabledModules] : ["planning", "attendance", "sessions", "documents", "certification"]);
       void this.loadTrainers();
     });
+  }
+
+  applyTemplate(id: string): void {
+    if (!this.open() || this.program()) return;
+    const defaults = templateDefaults(id);
+    if (!defaults) return;
+    this.selectedTemplate.set(id);
+    if (defaults.category) this.form.controls.category.setValue(defaults.category);
+    this.form.controls.referenceVersion.setValue(defaults.referenceVersion);
+    this.selectedModules.set(defaults.enabledModules);
   }
 
   hasModule(module: ProgramModule): boolean {

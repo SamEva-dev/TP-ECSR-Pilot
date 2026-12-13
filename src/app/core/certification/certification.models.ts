@@ -21,6 +21,7 @@ export interface CertificationScheme {
   status: string;
   effectiveFrom?: string | null;
   effectiveTo?: string | null;
+  version?: number;
   units: CertificationUnit[];
   steps: CertificationStep[];
 }

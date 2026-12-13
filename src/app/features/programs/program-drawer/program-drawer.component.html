@@ -7,12 +7,29 @@
     </header>
 
     <form class="min-h-0 flex-1 overflow-y-auto px-6 py-5" [formGroup]="form" (ngSubmit)="submit()">
+      @if (!program()) {
+        <section class="mb-4 rounded-[17px] border border-[#dfe5ec] bg-white p-5 shadow-sm">
+          <h3 class="text-[14px] font-bold text-[#172033]">{{ 'programs.templates.title' | t }}</h3>
+          <p class="mt-1 text-[12px] text-[#748095]">{{ 'programs.templates.help' | t }}</p>
+          <div class="mt-3 grid gap-2 sm:grid-cols-2">
+            @for (template of templates; track template.id) {
+              <button type="button" (click)="applyTemplate(template.id)" [attr.aria-pressed]="selectedTemplate() === template.id"
+                [class]="'rounded-xl border p-3 text-left ' + (selectedTemplate() === template.id ? 'border-[#2a64a2] bg-[#edf5fc]' : 'border-[#dfe5ec] bg-white')">
+                <i [class]="'ph ' + template.icon + ' text-xl text-[#2a64a2]'" aria-hidden="true"></i>
+                <span class="block text-sm font-semibold">{{ ('programs.templates.' + template.id) | t }}</span>
+                @if (template.reference) { <span class="block text-xs text-[#637083]">{{ template.reference }}</span> }
+              </button>
+            }
+          </div>
+          @if (selectedTemplate() === 'custom') { <p class="mt-2 text-xs text-[#637083]">{{ 'programs.templates.customHint' | t }}</p> }
+        </section>
+      }
       <section class="rounded-[17px] border border-[#dfe5ec] bg-white p-5 shadow-sm">
         <h3 class="text-[14px] font-bold text-[#172033]">{{ 'programs.drawer.identity' | t }}</h3>
         <div class="mt-4 grid gap-4 sm:grid-cols-2">
           <label class="text-[12px] font-semibold text-[#4b5870]">{{ 'programs.fields.code' | t }}<input formControlName="code" class="mt-1.5 h-11 w-full rounded-[10px] border border-[#d9e1ea] px-3 text-[13px] outline-none focus:border-[#9ab8d7] focus:ring-2 focus:ring-blue-100" /></label>
           <label class="text-[12px] font-semibold text-[#4b5870]">{{ 'programs.fields.name' | t }}<input formControlName="name" class="mt-1.5 h-11 w-full rounded-[10px] border border-[#d9e1ea] px-3 text-[13px] outline-none focus:border-[#9ab8d7] focus:ring-2 focus:ring-blue-100" /></label>
-          <label class="text-[12px] font-semibold text-[#4b5870]">{{ 'programs.fields.category' | t }}<select formControlName="category" class="mt-1.5 h-11 w-full rounded-[10px] border border-[#d9e1ea] bg-white px-3 text-[13px] outline-none"><option value="teacher">{{ 'programs.categories.teacher' | t }}</option><option value="motorcycle">{{ 'programs.categories.motorcycle' | t }}</option><option value="heavy-vehicle">{{ 'programs.categories.heavyVehicle' | t }}</option><option value="passenger-transport">{{ 'programs.categories.passengerTransport' | t }}</option><option value="ambulance">{{ 'programs.categories.ambulance' | t }}</option><option value="first-aid">{{ 'programs.categories.firstAid' | t }}</option></select></label>
+          <label class="text-[12px] font-semibold text-[#4b5870]">{{ 'programs.fields.category' | t }}<select formControlName="category" class="mt-1.5 h-11 w-full rounded-[10px] border border-[#d9e1ea] bg-white px-3 text-[13px] outline-none"><option value="teacher">{{ 'programs.categories.teacher' | t }}</option><option value="motorcycle">{{ 'programs.categories.motorcycle' | t }}</option><option value="heavy-vehicle">{{ 'programs.categories.heavyVehicle' | t }}</option><option value="passenger-transport">{{ 'programs.categories.passengerTransport' | t }}</option><option value="ambulance">{{ 'programs.categories.ambulance' | t }}</option><option value="first-aid">{{ 'programs.categories.firstAid' | t }}</option><option value="custom">{{ 'programs.categories.custom' | t }}</option></select></label>
 
           <label class="text-[12px] font-semibold text-[#4b5870]">{{ 'programs.fields.referenceVersion' | t }}<input formControlName="referenceVersion" class="mt-1.5 h-11 w-full rounded-[10px] border border-[#d9e1ea] px-3 text-[13px] outline-none focus:border-[#9ab8d7] focus:ring-2 focus:ring-blue-100" /></label>
           <label class="text-[12px] font-semibold text-[#4b5870]">{{ 'programs.fields.duration' | t }}<div class="relative mt-1.5"><input type="number" min="1" formControlName="durationHours" class="h-11 w-full rounded-[10px] border border-[#d9e1ea] px-3 pr-10 text-[13px] outline-none focus:border-[#9ab8d7] focus:ring-2 focus:ring-blue-100" /><span class="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-[#7a8597]">h</span></div></label>

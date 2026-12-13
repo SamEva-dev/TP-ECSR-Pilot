@@ -12,12 +12,14 @@ import { FormsModule } from "@angular/forms";
 import { firstValueFrom } from "rxjs";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { CertificationApiService } from "../../../core/certification/certification-api.service";
-import type { CertificationScheme } from "../../../core/certification/certification.models";
+import { ConfirmationService } from "../../../core/confirmation/confirmation.service";
+import type { CertificationScheme, CertificationUnit, CertificationStep } from "../../../core/certification/certification.models";
 import { ActivatedRoute, RouterLink } from "@angular/router";
 import { AccessPolicyService } from "../../../core/access/access-policy.service";
 import { ReferentialApiStoreService } from "../../../core/api-data/referential-api-store.service";
 import { ProgramApiStoreService } from "../../../core/api-data/program-api-store.service";
 import { TranslatePipe } from "../../../core/i18n/translate.pipe";
+import { draftModuleDifference, knownPlacementHours, usesRoadBlocks } from "../../../core/models/referential-presentation";
 import { apiErrorCode } from "../../../core/errors/api-error-code";
 import type {
   ReferentialStatus,
@@ -36,7 +38,12 @@ import { ReferentialVersionDrawerComponent } from "../referential-version-drawer
 
 import { CompetenciesConfigurationComponent } from "../../administration/competencies-configuration/competencies-configuration.component";
 
-type DetailTab = "overview" | "skills" | "hours" | "stages" | "certification";
+import { ReferentialLibraryComponent } from "../referential-library/referential-library.component";
+import { ReferentialRequirementsComponent } from "../referential-requirements/referential-requirements.component";
+import { ReferentialModulesComponent } from "../referential-modules/referential-modules.component";
+import { RegulatoryIdentityComponent } from "../regulatory-identity/regulatory-identity.component";
+
+import { detailTabsFor, publicationBlockerTab, type DetailTab } from "./referential-detail-navigation";
 
 @Component({
   selector: "app-referential-detail",
@@ -48,6 +55,10 @@ type DetailTab = "overview" | "skills" | "hours" | "stages" | "certification";
     ReferentialVersionDrawerComponent,
     DeaStructureComponent,
     CompetenciesConfigurationComponent,
+    RegulatoryIdentityComponent,
+    ReferentialModulesComponent,
+    ReferentialRequirementsComponent,
+    ReferentialLibraryComponent,
   ],
   templateUrl: "./referential-detail.component.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -56,6 +67,7 @@ export class ReferentialDetailComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly accessPolicy = inject(AccessPolicyService);
   readonly canManage = computed(() => this.accessPolicy.can("administration.manage"));
+  readonly canManageTopics = computed(() => this.accessPolicy.can("sheets.manage"));
   readonly canManageDea = computed(() => this.accessPolicy.can("referentials.manage"));
   readonly canPublish = computed(() => this.accessPolicy.can("referentials.publish"));
   readonly canManageCertification = computed(() => this.accessPolicy.can("certification.manage"));
@@ -63,8 +75,44 @@ export class ReferentialDetailComponent {
   readonly certificationSchemes = signal<CertificationScheme[]>([]);
   readonly selectedCertificationId = signal("");
   readonly certificationBusy = signal(false);
+  readonly certificationLoading = signal(false);
+  private certificationRequest = 0;
   readonly certificationError = signal("");
   readonly selectedCertificationScheme = computed(() => this.certificationSchemes().find(x => x.id === this.selectedCertificationId()) ?? null);
+  private readonly confirmation = inject(ConfirmationService);
+  editingUnitId = "";
+  editingStepId = "";
+  editingUnitOrder = 0;
+  editingStepOrder = 0;
+  editingUnitVersion = 0;
+  editingStepVersion = 0;
+  readonly certificationDuration = computed(() => this.selectedCertificationScheme()?.steps.reduce((sum, step) => sum + step.durationMinutes, 0) ?? 0);
+  selectCertification(id: string): void {
+    this.selectedCertificationId.set(id);
+    this.cancelUnitEdit(); this.cancelStepEdit();
+    this.effectiveFrom = ""; this.effectiveTo = "";
+  }
+  editUnit(unit: CertificationUnit): void {
+    this.editingUnitId = unit.id; this.editingUnitOrder = unit.sortOrder; this.editingUnitVersion = this.selectedCertificationScheme()?.version ?? 0;
+    this.newUnitCode = unit.code; this.newUnitTitle = unit.title;
+  }
+  editStep(step: CertificationStep): void {
+    this.editingStepId = step.id; this.editingStepOrder = step.sortOrder; this.editingStepVersion = this.selectedCertificationScheme()?.version ?? 0;
+    this.newStepCode = step.code; this.newStepTitle = step.title; this.newStepKind = step.kind;
+    this.newStepUnitId = step.unitId ?? ""; this.newStepDuration = step.durationMinutes;
+  }
+  cancelUnitEdit(): void { this.editingUnitId = ""; this.newUnitCode = ""; this.newUnitTitle = ""; }
+  cancelStepEdit(): void { this.editingStepId = ""; this.newStepCode = ""; this.newStepTitle = ""; this.newStepUnitId = ""; this.newStepKind = "Practical"; this.newStepDuration = 60; }
+  async removeCertificationItem(kind: "unit" | "step", id: string, title: string): Promise<void> {
+    const scheme = this.selectedCertificationScheme();
+    if (!scheme || scheme.status.toLowerCase() !== "draft" || !scheme.version || !this.canManageCertification() || this.certificationBusy()) return;
+    if (!await this.confirmation.ask({ message: "certification.schemeSetup.confirmRemove", subject: title, tone: "danger" })) return;
+    if (this.selectedCertificationScheme()?.id !== scheme.id) return;
+    await this.performCertificationMutation(async () => {
+      await firstValueFrom(kind === "unit" ? this.certificationApi.removeSchemeUnit(scheme.id, id, scheme.version!) : this.certificationApi.removeSchemeStep(scheme.id, id, scheme.version!));
+      this.cancelUnitEdit(); this.cancelStepEdit();
+    });
+  }
   newSchemeCode = "";
   newSchemeName = "";
   newUnitCode = "";
@@ -80,19 +128,26 @@ export class ReferentialDetailComponent {
   private async refreshCertificationSchemes(): Promise<void> {
     const versionId = this.referential()?.apiId;
     if (!versionId) return;
+    const request = ++this.certificationRequest;
+    const isCurrent = () => request === this.certificationRequest && this.referential()?.apiId === versionId;
+    this.certificationLoading.set(true);
+    this.certificationError.set("");
     try {
       const rows = await firstValueFrom(this.certificationApi.getSchemes(versionId));
-      if (this.referential()?.apiId !== versionId) return;
+      if (!isCurrent()) return;
       this.certificationSchemes.set(rows ?? []);
       if (!rows?.some(x => x.id === this.selectedCertificationId()))
-        this.selectedCertificationId.set(rows?.[0]?.id ?? "");
+        this.selectCertification(rows?.[0]?.id ?? "");
     } catch {
-      this.certificationError.set("load");
-    }
+      if (isCurrent()) {
+        this.certificationSchemes.set([]); this.selectCertification("");
+        this.certificationError.set("load");
+      }
+    } finally { if (isCurrent()) this.certificationLoading.set(false); }
   }
 
   private async performCertificationMutation(action: () => Promise<unknown>): Promise<void> {
-    if (!this.canManageCertification() || this.certificationBusy()) return;
+    if (this.referential()?.status !== "draft" || !this.canManageCertification() || this.certificationBusy() || this.certificationLoading()) return;
     this.certificationBusy.set(true);
     this.certificationError.set("");
     try {
@@ -100,8 +155,7 @@ export class ReferentialDetailComponent {
       await this.refreshCertificationSchemes();
       await this.store.reload();
     } catch (error: unknown) {
-      const payload = (error as { error?: { code?: string; errorCode?: string } })?.error;
-      this.certificationError.set(payload?.code ?? payload?.errorCode ?? "request");
+      this.certificationError.set(apiErrorCode(error) || "request");
     } finally {
       this.certificationBusy.set(false);
     }
@@ -114,7 +168,7 @@ export class ReferentialDetailComponent {
       const result = await firstValueFrom(this.certificationApi.createScheme({
         referentialVersionId: versionId, code: this.newSchemeCode.trim(), name: this.newSchemeName.trim(),
       }));
-      this.selectedCertificationId.set(result.id);
+      this.selectCertification(result.id);
       this.newSchemeCode = "";
       this.newSchemeName = "";
     });
@@ -124,25 +178,23 @@ export class ReferentialDetailComponent {
     const scheme = this.selectedCertificationScheme();
     if (!scheme || !this.newUnitCode.trim() || !this.newUnitTitle.trim()) return;
     await this.performCertificationMutation(async () => {
-      await firstValueFrom(this.certificationApi.addSchemeUnit(scheme.id, {
-        code: this.newUnitCode.trim(), title: this.newUnitTitle.trim(), sortOrder: scheme.units.length + 1,
-      }));
-      this.newUnitCode = "";
-      this.newUnitTitle = "";
+      const body = { code: this.newUnitCode.trim(), title: this.newUnitTitle.trim(), sortOrder: this.editingUnitId ? this.editingUnitOrder : Math.max(0, ...scheme.units.map(x => x.sortOrder)) + 1 };
+      await firstValueFrom(this.editingUnitId ? this.certificationApi.updateSchemeUnit(scheme.id, this.editingUnitId, { ...body, expectedVersion: this.editingUnitVersion }) : this.certificationApi.addSchemeUnit(scheme.id, body));
+      this.cancelUnitEdit();
     });
   }
 
   async addCertificationStep(): Promise<void> {
     const scheme = this.selectedCertificationScheme();
-    if (!scheme || !this.newStepCode.trim() || !this.newStepTitle.trim() || this.newStepDuration <= 0) return;
+    if (!scheme || !this.newStepCode.trim() || !this.newStepTitle.trim() || !Number.isInteger(this.newStepDuration) || this.newStepDuration <= 0 || this.newStepDuration > 10080) return;
     await this.performCertificationMutation(async () => {
-      await firstValueFrom(this.certificationApi.addSchemeStep(scheme.id, {
+      const body = {
         code: this.newStepCode.trim(), title: this.newStepTitle.trim(), kind: this.newStepKind,
         unitId: this.newStepUnitId || null, durationMinutes: this.newStepDuration,
-        sortOrder: scheme.steps.length + 1,
-      }));
-      this.newStepCode = "";
-      this.newStepTitle = "";
+        sortOrder: this.editingStepId ? this.editingStepOrder : Math.max(0, ...scheme.steps.map(x => x.sortOrder)) + 1,
+      };
+      await firstValueFrom(this.editingStepId ? this.certificationApi.updateSchemeStep(scheme.id, this.editingStepId, { ...body, expectedVersion: this.editingStepVersion }) : this.certificationApi.addSchemeStep(scheme.id, body));
+      this.cancelStepEdit();
     });
   }
 
@@ -172,6 +224,8 @@ export class ReferentialDetailComponent {
   readonly isDea = computed(() =>
     (this.referential()?.familyCode || this.program()?.familyCode || "").toUpperCase() === "EMERGENCY_MEDICAL"
   );
+  readonly detailTabs = computed(() => detailTabsFor(this.isDea()));
+  blockerTab(code: string): DetailTab | null { return publicationBlockerTab(code, this.isDea()); }
   readonly deaDocument = signal<DeaStructureDocument | null>(null);
   readonly deaUpdatedAt = signal<string | null>(null);
   readonly deaBusy = signal(false);
@@ -198,7 +252,18 @@ export class ReferentialDetailComponent {
   private deaDestroyed = false;
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => { this.deaDestroyed = true; ++this.deaRequestId; });
+    effect(() => {
+      this.referentialId();
+      untracked(() => {
+        this.activeTab.set("overview");
+        ++this.certificationRequest; this.certificationLoading.set(false);
+        this.certificationSchemes.set([]);
+        this.selectCertification("");
+        this.certificationError.set("");
+        this.newSchemeCode = ""; this.newSchemeName = "";
+      });
+    });
+    inject(DestroyRef).onDestroy(() => { this.deaDestroyed = true; ++this.deaRequestId; ++this.certificationRequest; });
     effect(() => {
       const key = this.deaScope();
       untracked(() => {
@@ -214,7 +279,7 @@ export class ReferentialDetailComponent {
         this.deaEditing.set(false);
         this.deaRemoteChange.set(false);
         if (key) {
-          if (this.activeTab() !== "overview" && this.activeTab() !== "certification") this.activeTab.set("overview");
+          if (!this.detailTabs().includes(this.activeTab())) this.activeTab.set("overview");
           void this.loadDeaStructure();
         }
       });
@@ -357,8 +422,10 @@ export class ReferentialDetailComponent {
     () =>
       this.programStore
         .programs()
-        .find((item) => item.id === this.referential()?.programId) ?? null,
+        .find((item) => !!item.apiId && item.apiId === this.referential()?.programApiId) ?? null,
   );
+  readonly roadBlocks = computed(() => usesRoadBlocks(this.referential()?.familyCode, this.referential()?.certificationCode));
+  readonly moduleDifference = computed(() => draftModuleDifference(this.referential(), this.program()));
   readonly comparisonCandidates = computed(() =>
     this.store
       .items()
@@ -386,14 +453,14 @@ export class ReferentialDetailComponent {
   );
   readonly internshipHours = computed(
     () => this.isDea() ? (this.deaState() === "ready" ? sumDeaHours(this.deaDocument(), "stages") : null)
-      : (this.referential()?.stageRequirements.reduce((sum, item) => sum + item.hours, 0) ?? 0),
+      : knownPlacementHours(this.referential()?.stageRequirements ?? []),
   );
   readonly deaCompetencyCount = computed(() => this.deaState() === "ready" ? rowsOf(this.deaDocument(), "competencies").length : null);
   readonly deaBlockCount = computed(() => this.deaState() === "ready" ? rowsOf(this.deaDocument(), "blocks").length : null);
 
   async publishDraft(): Promise<void> {
     const item = this.referential();
-    if (!item || item.status !== "draft" || !this.canPublish() || this.publishing() || (this.isDea() && !this.deaReadyToPublish())) return;
+    if (!item || item.status !== "draft" || !this.canPublish() || this.publishing() || this.store.loading() || this.store.loadError() || !item.publicationBlockers || item.publicationBlockers.length > 0 || (this.isDea() && !this.deaReadyToPublish())) return;
     this.publishing.set(true);
     try {
       await this.store.publish(item.apiId);
@@ -403,6 +470,7 @@ export class ReferentialDetailComponent {
   }
 
   selectTab(tab: DetailTab): void {
+    if (!this.detailTabs().includes(tab)) return;
     this.activeTab.set(tab);
     if (tab === "certification") void this.refreshCertificationSchemes();
   }
@@ -428,6 +496,11 @@ export class ReferentialDetailComponent {
         ? "bg-[#fff1d2] text-[#8b6100]"
         : "bg-[#eef1f5] text-[#667085]";
   }
+  readonly allocatedHours = computed(() => (this.referential()?.volumes ?? []).reduce((total, row) => total + row.hours, 0));
+  readonly allocationPercent = computed(() => {
+    const total = this.referential()?.totalHours ?? 0;
+    return total > 0 ? Math.min(100, 100 * this.allocatedHours() / total) : 0;
+  });
   volumeIcon(category: VolumeCategory): string {
     return category === "classroom"
       ? "ph-chalkboard-teacher"

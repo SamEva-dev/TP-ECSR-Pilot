@@ -150,9 +150,8 @@ export class ProgramApiStoreService {
         this.programsSignal.update(items => items.some(item => item.apiId === createdId)
           ? items : [...items, mapped]);
       }
-    } catch (error) {
-      const failure = error as { error?: { code?: string } };
-      this.notifications.error(failure?.error?.code === "ORGANIZATION_ONBOARDING_REQUIRED" ? "errors.ORGANIZATION_ONBOARDING_REQUIRED" : "programs.real.saveError", "/formations");
+    } catch {
+      this.notifications.error("programs.real.saveError", "/formations");
       return false;
     }
 
@@ -414,6 +413,7 @@ export class ProgramApiStoreService {
       "passenger-transport": "PASSENGER_TRANSPORT",
       ambulance: "EMERGENCY_MEDICAL",
       "first-aid": "FIRST_AID",
+      custom: "CUSTOM",
     };
     if (!families[category]) throw new Error("Unsupported program family");
     return families[category];
@@ -428,6 +428,7 @@ export class ProgramApiStoreService {
         "passenger-transport": "ph-bus",
         ambulance: "ph-ambulance",
         "first-aid": "ph-first-aid-kit",
+        custom: "ph-pencil-simple",
       } as Record<string, string>
     )[category] ?? "";
   }

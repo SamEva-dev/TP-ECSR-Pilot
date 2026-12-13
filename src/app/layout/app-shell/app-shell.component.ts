@@ -19,6 +19,8 @@ import { firstValueFrom } from "rxjs";
 import { AccessPolicyService } from "../../core/access/access-policy.service";
 import { AttentionService } from "../../core/attention/attention.service";
 import { TranslatePipe } from "../../core/i18n/translate.pipe";
+import { contextModuleVisible } from "../../core/navigation/context-module-policy";
+import { ReferentialApiStoreService } from "../../core/api-data/referential-api-store.service";
 import { APP_NAV_ITEMS } from "../../core/navigation/app-navigation.config";
 import { DrivingModuleAvailabilityService } from "../../core/access/driving-module-availability.service";
 import { StatisticsModuleAvailabilityService } from "../../core/access/statistics-module-availability.service";
@@ -82,10 +84,14 @@ export class AppShellComponent {
 
   readonly homePath = computed(() => this.access.defaultPath());
 
+  private readonly referentialStore = inject(ReferentialApiStoreService);
   readonly navItems = computed(() =>
     APP_NAV_ITEMS.filter(
       (item) =>
         this.access.can(item.permission) &&
+        contextModuleVisible(item.module, this.workspace.program()?.enabledModules ?? null,
+          this.referentialStore.items().find(r => !!this.workspace.cohort()?.referentialVersionId && (r.apiId === this.workspace.cohort()?.referentialVersionId || r.id === this.workspace.cohort()?.referentialVersionId))?.enabledModules ?? null,
+          !!this.workspace.cohort()) &&
         (item.path !== "/statistiques" || this.statisticsAvailability.isEnabledForCurrentOrganization()) &&
         (item.path !== "/conduite" || this.drivingAvailability.isEnabledForCurrentOrganization()) &&
         (item.path !== "/mes-stages-tuteur" || this.access.canOpenTutorWorkspace()) &&

@@ -16,6 +16,7 @@ export interface CompetencyDefinitionDto {
   kind: string;
   sortOrder: number;
   active: boolean;
+  evaluationCriteria?: string | null;
 }
 export interface LearnerCompetencyDto {
   id: string;

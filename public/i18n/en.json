@@ -1,4 +1,46 @@
 {
+  "referentialReadiness": {
+    "title": "Publication readiness",
+    "ready": "Completeness checks passed.",
+    "unavailable": "Readiness unavailable. Refresh the data.",
+    "refresh": "Refresh checks",
+    "loading": "Loading data…",
+    "blockers": "Blocking issues",
+    "responsible": "Program lead"
+  },
+  "regulatoryIdentity": {
+    "ecsrTemplate": "Complete using the TP ECSR template",
+    "motorcycleTemplate": "Complete with the motorcycle CCS template",
+    "heavyVehicleTemplate": "Complete with the heavy vehicle CCS template",
+    "deaTemplate": "Initialize DEA template",
+    "motorcycleTemplateHelp": "Fills identity and the motorcycle CCS scheme without overwriting existing data. Training and placement hours remain configurable.",
+    "heavyVehicleTemplateHelp": "Fills identity and the heavy vehicle CCS scheme without overwriting existing data. Training and placement hours remain configurable.",
+    "deaTemplateHelp": "Fills identity and creates the DEA structure only if absent and total hours equal 801. Existing content is preserved.",
+    "ecsrTemplateHelp": "Adds missing RNCP41862 template data without replacing existing topics or schemes. Review placements and training hours before publication.",
+    "title": "Regulatory identity",
+    "help": "Regulatory dates are independent of this internal version’s effective dates. Fields are optional.",
+    "code": "Certification reference",
+    "registry": "Register",
+    "qualificationLevel": "Qualification level",
+    "certifier": "Certifying body",
+    "nsfCode": "NSF code",
+    "formacode": "Formacode",
+    "previousCertificationCode": "Previous certification",
+    "officialSource": "Official documentary source",
+    "regulatoryFrom": "Regulatory validity start",
+    "regulatoryTo": "Regulatory validity end",
+    "empty": "Not configured",
+    "edit": "Edit",
+    "cancel": "Cancel",
+    "save": "Save",
+    "invalid": "Check field lengths and date order.",
+    "loadError": "Could not load regulatory identity.",
+    "saveError": "Save refused or unavailable. Check permissions and values.",
+    "conflict": "The version has changed or is no longer editable. Reload before continuing.",
+    "reload": "Reload (discard edits)",
+    "saved": "Regulatory identity saved.",
+    "loading": "Loading…"
+  },
   "confirmation": {
     "title": "Confirm this action",
     "deleteSiteTitle": "Delete this site?",
@@ -3056,6 +3098,12 @@
       "session": "Certification session"
     },
     "schemeSetup": {
+      "minutes": "total minutes",
+      "edit": "Edit",
+      "remove": "Delete",
+      "save": "Save",
+      "cancel": "Cancel",
+      "confirmRemove": "Delete this item from the certification scheme?",
       "title": "Certification scheme setup",
       "help": "Configure units and assessment steps according to the applicable official framework. No steps are generated automatically.",
       "error": "The operation could not be completed",
@@ -3533,6 +3581,16 @@
     }
   },
   "programs": {
+    "templates": {
+      "title": "Training templates",
+      "help": "A preset replaces the category, reference and selected modules. Fields remain editable.",
+      "ecsr": "Driving and road safety instructor",
+      "moto": "Motorcycle CCS",
+      "heavy": "Heavy vehicle CCS",
+      "dea": "State ambulance diploma",
+      "custom": "Custom configuration",
+      "customHint": "The custom family has no predefined regulatory curriculum. Configure modules and the framework as needed."
+    },
     "badge": "Training catalog",
     "title": "Programs",
     "subtitle": "Manage the programs offered by {{organization}} and their business modules.",
@@ -3556,7 +3614,8 @@
       "heavyVehicle": "Heavy vehicle",
       "passengerTransport": "Passenger transport",
       "ambulance": "Ambulance",
-      "firstAid": "First aid"
+      "firstAid": "First aid",
+      "custom": "Custom training"
     },
     "status": {
       "active": "Active",
@@ -3728,6 +3787,7 @@
       "allStatuses": "All statuses"
     },
     "card": {
+      "roadBlocks": "Blocks / CCP / CCS",
       "hours": "Hours",
       "deaStructure": "Training structure",
       "deaDetailsHint": "Open the details for competencies, training modules and placements.",
@@ -3749,7 +3809,12 @@
       "skills": "Competencies",
       "hours": "Training hours",
       "stages": "Placements",
-      "certification": "Certification"
+      "certification": "Certification",
+      "library": "Resources and documents",
+      "identity": "Regulatory identity",
+      "modules": "Business modules",
+      "dea": "Ambulance curriculum",
+      "roadSkills": "Blocks and competencies"
     },
     "evaluator": {
       "jury": "Assessed by jury",
@@ -3760,19 +3825,26 @@
       "back": "Back to frameworks",
       "duplicate": "Duplicate as new version",
       "kpis": {
+        "professionalCompetencies": "Professional competencies",
         "subSkills": "Sub-competencies",
         "stageHours": "Placement hours",
         "cohorts": "Linked cohorts"
       },
       "identity": {
+        "notConfigured": "Not specified",
+        "certificationCode": "Certification reference",
         "title": "Framework identity",
-        "effectiveFrom": "Effective from",
-        "effectiveTo": "Effective until",
+        "effectiveFrom": "Internal effective start",
+        "effectiveTo": "Internal effective end",
         "noEnd": "No end date",
         "documents": "Required documents",
         "certification": "Certification scheme"
       },
       "modules": {
+        "versionOnly": "Enabled only in this framework",
+        "programOnly": "Enabled only in the program",
+        "differenceHelp": "The version retains its own module list. Review this difference before publication; no automatic synchronization is performed.",
+        "differenceTitle": "Program configuration differs",
         "title": "Enabled modules",
         "subtitle": "These modules define the features available to cohorts using this framework."
       },
@@ -3787,6 +3859,7 @@
         "empty": "No cohort is using this version yet."
       },
       "hours": {
+        "empty": "No training-hour allocation has been recorded for this version.",
         "title": "Training hour allocation",
         "subtitle": "Learning volumes configured for this version.",
         "mandatory": "Mandatory",
@@ -3795,6 +3868,7 @@
         "totalHint": "The category totals should remain consistent with the overall training volume assigned to the cohort."
       },
       "stages": {
+        "obligationUnknown": "Mandatory status not specified",
         "empty": "No placement requirement is configured for this framework."
       },
       "certification": {
@@ -4689,6 +4763,14 @@
     "REFERENTIAL_CLONE_SOURCE_INVALID": "The source version must belong to the same curriculum.",
     "REFERENTIAL_CLONE_DRAFT_REQUIRED": "A copied curriculum must be created as a draft.",
     "REFERENTIAL_COMPETENCIES_REQUIRED": "The referential must contain at least one active competency before publication or program activation.",
+    "REFERENTIAL_PUBLICATION_MODULES_REQUIRED": "Enable at least one module.",
+    "REFERENTIAL_PUBLICATION_BLOCKS_INCOMPLETE": "Complete the expected blocks and competencies.",
+    "REFERENTIAL_PUBLICATION_IDENTITY_REQUIRED": "Enter the certification code, registry and certifier.",
+    "REFERENTIAL_PUBLICATION_HOURS_INCOMPLETE": "Allocate the full declared training duration.",
+    "REFERENTIAL_PUBLICATION_STAGES_REQUIRED": "Configure at least one mandatory placement requirement.",
+    "REFERENTIAL_PUBLICATION_STAGE_HOURS_INCOMPLETE": "Allocated placement hours must cover mandatory requirements.",
+    "REFERENTIAL_PUBLICATION_RESOURCES_REQUIRED": "Add at least one active learning resource.",
+    "REFERENTIAL_PUBLICATION_SCHEME_REQUIRED": "Publish a certification scheme with units and assessments.",
     "REFERENTIAL_REVIEW_REQUIRED": "Create a draft version and review its content before publication.",
     "REFERENTIAL_CLONE_HIERARCHY_INVALID": "The source competency hierarchy is invalid. The copy was cancelled.",
     "REFERENTIAL_TOTAL_HOURS_INVALID": "The referential total hours must be greater than zero.",
@@ -4963,6 +5045,16 @@
     "WORKPLACE_LIFECYCLE_INVALID": "Invalid status transition.",
     "WORKPLACE_LIFECYCLE_REASON_INVALID": "A reason of 1 to 500 characters is required.",
     "WORKPLACE_LIFECYCLE_NOTES_FULL": "Notes history is full; operation rejected.",
+    "CERTIFICATION_UNIT_IN_USE": "This unit contains assessment steps.",
+    "CERTIFICATION_UNIT_NOT_FOUND": "Unit not found.",
+    "CERTIFICATION_UNIT_DUPLICATE": "Unit code already used.",
+    "CERTIFICATION_STEP_DUPLICATE": "Step code already used.",
+    "CERTIFICATION_STEP_DURATION_INVALID": "Duration must be between 1 and 10,080 minutes.",
+    "CERTIFICATION_SCHEME_LOCKED": "Scheme locked.",
+    "CERTIFICATION_UNIT_CODE_REQUIRED": "Unit code required (80 characters maximum).",
+    "CERTIFICATION_UNIT_TITLE_REQUIRED": "Unit title required (300 characters maximum).",
+    "CERTIFICATION_STEP_CODE_REQUIRED": "Step code required (100 characters maximum).",
+    "CERTIFICATION_STEP_TITLE_REQUIRED": "Step title required (300 characters maximum).",
     "CERTIFICATION_SCHEME_ALREADY_EXISTS": "A certification scheme with this code already exists for this version.",
     "CERTIFICATION_SCHEME_INCOMPLETE": "Add at least one unit and one assessment step before publishing.",
     "CERTIFICATION_STEP_KIND_INVALID": "Unknown assessment step type. Select a valid type.",
@@ -5002,7 +5094,15 @@
     "SITE_MANAGER_MEMBER_REQUIRED": "The manager must be an active member.",
     "SITE_MANAGER_DIRECTION_REQUIRED": "The manager must have the required role.",
     "SITE_STATUS_INVALID": "Invalid site status.",
-    "VALIDATION_MAX_LENGTH": "The value is too long."
+    "VALIDATION_MAX_LENGTH": "The value is too long.",
+    "COMPETENCY_CRITERIA_TOO_LONG": "Criteria exceed 8,000 characters.",
+    "REFERENTIAL_REQUIREMENTS_INVALID": "Check unique codes, labels, positive whole hours and allocated total.",
+    "REFERENTIAL_REQUIREMENTS_USE_DEA": "Use the DEA editor.",
+    "REFERENTIAL_LIBRARY_DOCUMENT_INVALID": "Invalid or duplicate placement document.",
+    "REFERENTIAL_TEMPLATE_MOTORCYCLE_ONLY": "Template restricted to motorcycle CCS RNCP41862BC03.",
+    "REFERENTIAL_TEMPLATE_HEAVY_VEHICLE_ONLY": "Template restricted to heavy vehicle CCS RNCP41862BC04.",
+    "REFERENTIAL_TEMPLATE_DEA_ONLY": "Template restricted to DEA RNCP36542.",
+    "REFERENTIAL_LIBRARY_ECSR_ONLY": "Import restricted to TP ECSR."
   },
   "reporting": {
     "liveData": "Data from the Pedagora Pilot database",
@@ -5056,6 +5156,14 @@
     "REFERENTIAL_CLONE_SOURCE_INVALID": "The source version must belong to the same curriculum.",
     "REFERENTIAL_CLONE_DRAFT_REQUIRED": "A copied curriculum must be created as a draft.",
     "REFERENTIAL_COMPETENCIES_REQUIRED": "The referential must contain at least one active competency before publication or program activation.",
+    "REFERENTIAL_PUBLICATION_MODULES_REQUIRED": "Enable at least one module.",
+    "REFERENTIAL_PUBLICATION_BLOCKS_INCOMPLETE": "Complete the expected blocks and competencies.",
+    "REFERENTIAL_PUBLICATION_IDENTITY_REQUIRED": "Enter the certification code, registry and certifier.",
+    "REFERENTIAL_PUBLICATION_HOURS_INCOMPLETE": "Allocate the full declared training duration.",
+    "REFERENTIAL_PUBLICATION_STAGES_REQUIRED": "Configure at least one mandatory placement requirement.",
+    "REFERENTIAL_PUBLICATION_STAGE_HOURS_INCOMPLETE": "Allocated placement hours must cover mandatory requirements.",
+    "REFERENTIAL_PUBLICATION_RESOURCES_REQUIRED": "Add at least one active learning resource.",
+    "REFERENTIAL_PUBLICATION_SCHEME_REQUIRED": "Publish a certification scheme with units and assessments.",
     "REFERENTIAL_REVIEW_REQUIRED": "Create a draft version and review its content before publication.",
     "REFERENTIAL_CLONE_HIERARCHY_INVALID": "The source competency hierarchy is invalid. The copy was cancelled.",
     "REFERENTIAL_TOTAL_HOURS_INVALID": "The referential total hours must be greater than zero.",
@@ -5279,6 +5387,16 @@
     "SIGNATURE_TIME_INVALID": "The signature request timestamps are inconsistent.",
     "SIGNATURE_ATTENDANCE_CHANGED": "The attendance sheet or session has changed. Prepare a new request from the saved record.",
     "SIGNATURE_ATTENDANCE_SESSION_NOT_FINISHED": "The session must be finished before requesting attendance acknowledgement.",
+    "CERTIFICATION_UNIT_IN_USE": "This unit contains assessment steps.",
+    "CERTIFICATION_UNIT_NOT_FOUND": "Unit not found.",
+    "CERTIFICATION_UNIT_DUPLICATE": "Unit code already used.",
+    "CERTIFICATION_STEP_DUPLICATE": "Step code already used.",
+    "CERTIFICATION_STEP_DURATION_INVALID": "Duration must be between 1 and 10,080 minutes.",
+    "CERTIFICATION_SCHEME_LOCKED": "Scheme locked.",
+    "CERTIFICATION_UNIT_CODE_REQUIRED": "Unit code required (80 characters maximum).",
+    "CERTIFICATION_UNIT_TITLE_REQUIRED": "Unit title required (300 characters maximum).",
+    "CERTIFICATION_STEP_CODE_REQUIRED": "Step code required (100 characters maximum).",
+    "CERTIFICATION_STEP_TITLE_REQUIRED": "Step title required (300 characters maximum).",
     "CERTIFICATION_SCHEME_ALREADY_EXISTS": "A certification scheme with this code already exists for this version.",
     "CERTIFICATION_SCHEME_INCOMPLETE": "Add at least one unit and one assessment step before publishing.",
     "CERTIFICATION_STEP_KIND_INVALID": "Unknown assessment step type. Select a valid type.",
@@ -5306,7 +5424,15 @@
     "SITE_MANAGER_REQUIRED": "Select a site manager.",
     "SITE_MANAGER_MEMBER_REQUIRED": "The manager must be an active member.",
     "SITE_MANAGER_DIRECTION_REQUIRED": "The manager must have the required role.",
-    "SITE_STATUS_INVALID": "Invalid site status."
+    "SITE_STATUS_INVALID": "Invalid site status.",
+    "COMPETENCY_CRITERIA_TOO_LONG": "Criteria exceed 8,000 characters.",
+    "REFERENTIAL_REQUIREMENTS_INVALID": "Check unique codes, labels, positive whole hours and allocated total.",
+    "REFERENTIAL_REQUIREMENTS_USE_DEA": "Use the DEA editor.",
+    "REFERENTIAL_LIBRARY_DOCUMENT_INVALID": "Invalid or duplicate placement document.",
+    "REFERENTIAL_TEMPLATE_MOTORCYCLE_ONLY": "Template restricted to motorcycle CCS RNCP41862BC03.",
+    "REFERENTIAL_TEMPLATE_HEAVY_VEHICLE_ONLY": "Template restricted to heavy vehicle CCS RNCP41862BC04.",
+    "REFERENTIAL_TEMPLATE_DEA_ONLY": "Template restricted to DEA RNCP36542.",
+    "REFERENTIAL_LIBRARY_ECSR_ONLY": "Import restricted to TP ECSR."
   },
   "accessPolicy": {
     "readOnly": "Read-only access"
@@ -5348,15 +5474,15 @@
     "back": "Back to administration",
     "title": "Competency configuration",
     "subtitle": "Competencies are attached to the referential version in the current context. Only active competencies appear in the Competencies menu.",
-    "addRoot": "Add competency",
-    "addChild": "Add sub-competency",
+    "addRoot": "Add block / main competency",
+    "addChild": "Add linked competency",
     "chooseProgram": "Select a program or cohort to configure its referential.",
     "total": "Items",
-    "roots": "Competencies",
+    "roots": "Blocks / main competencies",
     "active": "Active",
     "search": "Search by code or label…",
     "empty": "No competency is configured for this referential.",
-    "noChildren": "No sub-competency.",
+    "noChildren": "No linked competencies.",
     "enable": "Enable",
     "disable": "Disable",
     "noParent": "None (main competency)",
@@ -5375,13 +5501,17 @@
       "parent": "Parent competency",
       "kind": "Type",
       "order": "Display order",
-      "active": "Active"
+      "active": "Active",
+      "criteria": "Assessment criteria"
     },
     "api": {
       "loadError": "Unable to load competency configuration.",
       "saveError": "Unable to save the competency.",
       "deleteError": "Unable to delete this competency. It may already be in use."
-    }
+    },
+    "criteriaPlaceholder": "One observable criterion per line",
+    "criteriaHint": "Optional. Maximum 8,000 characters.",
+    "criteriaTooLong": "Criteria exceed 8,000 characters."
   },
   "signatures": {
     "hours": {
@@ -6143,5 +6273,48 @@
     "search": "Search members…",
     "empty": "No members assigned to this scope.",
     "unknownRole": "Unknown role"
+  },
+  "referentialModules": {
+    "help": "Draft modules can be selected from the program modules. Published versions remain unchanged.",
+    "copy": "Copy program modules",
+    "invalid": "Select at least one allowed module. Copy program modules to remove obsolete modules."
+  },
+  "trainingRequirements": {
+    "hoursHelp": "Allocate the declared volume. Allocated hours cannot exceed the referential total; partial allocation is allowed in a draft.",
+    "stagesHelp": "Define placement requirements independently of training hours. Do not count the same hours twice; no operational placement is created here.",
+    "allocated": "Allocated hours",
+    "code": "Code",
+    "label": "Label",
+    "hours": "Hours",
+    "category": "Category",
+    "objective": "Objective",
+    "mandatory": "Mandatory",
+    "remove": "Remove",
+    "add": "Add row",
+    "invalid": "Check unique codes, labels, positive whole hours and allocated total.",
+    "saved": "Requirements saved.",
+    "categories": {
+      "classroom": "Classroom / theory",
+      "driving": "Driving / practice",
+      "internship": "Placement",
+      "assessment": "Assessment",
+      "other": "Other"
+    },
+    "remaining": "Hours remaining to allocate"
+  },
+  "referentialLibrary": {
+    "topics": "Learning library",
+    "documents": "Placement documents",
+    "addTopic": "Add resource",
+    "import": "Import 58 ECSR topics",
+    "inactive": "Inactive",
+    "number": "Number",
+    "minutes": "Duration (min)",
+    "reference": "Reference",
+    "example": "Example",
+    "correction": "Correction",
+    "active": "Active",
+    "period": "Placement type",
+    "order": "Order"
   }
 }

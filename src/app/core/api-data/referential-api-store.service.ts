@@ -162,11 +162,10 @@ export class ReferentialApiStoreService {
       if (generation !== this.generation) return null;
       return this.itemsSignal().find((item) => item.apiId === mapped.apiId) ?? mapped;
     } catch (error: unknown) {
-      // A version can also be created with publish=true. Preserve a precise DEA
-      // publication validation error instead of reporting an unrelated access issue.
+      // Creation is always a draft; publication is a separate authorized operation.
       const code = apiErrorCode(error);
       if (generation !== this.generation) return null;
-      const key = ["REFERENTIAL_CLONE_SOURCE_INVALID", "REFERENTIAL_CLONE_DRAFT_REQUIRED", "REFERENTIAL_CLONE_HIERARCHY_INVALID"].includes(code ?? "")
+      const key = ["REFERENTIAL_CLONE_SOURCE_INVALID", "REFERENTIAL_CLONE_DRAFT_REQUIRED", "REFERENTIAL_CLONE_HIERARCHY_INVALID", "REFERENTIAL_REVIEW_REQUIRED"].includes(code ?? "")
         ? `errors.${code}` : "referentials.api.saveError";
       this.notifications.error(key, "/referentiels");
       return null;
@@ -192,8 +191,8 @@ export class ReferentialApiStoreService {
       const code = apiErrorCode(error);
       // Only map this known DEA validation to the DEA message. Permissions,
       // dates and unexpected failures retain their existing generic fallback.
-      const key = code === "DEA_REFERENTIAL_STRUCTURE_INCOMPLETE"
-        ? "errors.DEA_REFERENTIAL_STRUCTURE_INCOMPLETE"
+      const key = code && (code.startsWith("REFERENTIAL_PUBLICATION_") || code === "REFERENTIAL_COMPETENCIES_REQUIRED" || code === "DEA_REFERENTIAL_STRUCTURE_INCOMPLETE")
+        ? `errors.${code}`
         : "referentials.api.publishError";
       this.notifications.error(key, `/referentiels/${current.id}`);
       return false;
@@ -234,9 +233,13 @@ export class ReferentialApiStoreService {
       ...item,
       competencies,
       sheetCount: this.number(details?.topicCount),
-      stageRequirements: (Array.isArray(details?.workplacePeriodTypes) ? details.workplacePeriodTypes : [])
-        .filter((code): code is string => typeof code === "string" && code.trim().length > 0)
-        .map((code) => ({ id: code, label: code, hours: 0, description: "", mandatory: true })),
+      publicationBlockers: details.publicationBlockers,
+      volumes: (details.volumes ?? []).map(row => ({ id: row.code, label: row.label, category: row.category, hours: row.hours, mandatory: row.mandatory })),
+      stageRequirements: [
+        ...(details.placements ?? []).map(row => ({ id: row.code, label: row.label, hours: row.hours, description: row.objective ?? "", mandatory: row.mandatory })),
+        ...(details.workplacePeriodTypes ?? []).filter(code => typeof code === "string" && code.trim() && !(details.placements ?? []).some(row => row.code.toUpperCase() === code.toUpperCase()))
+          .map(code => ({ id: code, label: code, hours: null, description: "", mandatory: null })),
+      ],
       certificationSchemeName: this.text(details?.certificationSchemeName),
       certificationSteps,
       linkedCohorts: (Array.isArray(details?.linkedCohorts) ? details.linkedCohorts : []).map((cohort) => ({

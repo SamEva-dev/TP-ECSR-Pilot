@@ -14,7 +14,7 @@ import { SessionService } from "../../../core/session/session.service";
 import { RealtimeService } from "../../../core/realtime/realtime.service";
 import { apiErrorCode } from "../../../core/errors/api-error-code";
 
-type Draft = { id?: string; parentId: string; code: string; title: string; kind: string; sortOrder: number; active: boolean };
+type Draft = { id?: string; parentId: string; code: string; title: string; kind: string; sortOrder: number; active: boolean; evaluationCriteria: string };
 
 @Component({
   selector: "app-competencies-configuration",
@@ -102,18 +102,18 @@ export class CompetenciesConfigurationComponent {
   openEdit(item: CompetencyDefinitionDto) {
     if (!this.readyToEdit() || !this.items().some(x => x.id === item.id)) return;
     this.editorScope = this.scope(); this.error.set("");
-    this.draft = { id:item.id, parentId:item.parentId ?? "", code:item.code, title:item.title, kind:item.kind.toLowerCase(), sortOrder:item.sortOrder, active:item.active }; this.editorOpen.set(true);
+    this.draft = { id:item.id, parentId:item.parentId ?? "", code:item.code, title:item.title, kind:item.kind.toLowerCase(), sortOrder:item.sortOrder, active:item.active, evaluationCriteria:item.evaluationCriteria ?? "" }; this.editorOpen.set(true);
   }
   closeEditor() { if (!this.busy()) this.editorOpen.set(false); }
   validDraft() {
     const d = this.draft;
-    return !!d.code.trim() && !!d.title.trim() && Number.isInteger(Number(d.sortOrder)) && Number(d.sortOrder) >= 0 &&
+    return !!d.code.trim() && d.code.trim().length <= 80 && !!d.title.trim() && d.title.trim().length <= 300 && d.evaluationCriteria.length <= 8000 && Number.isInteger(Number(d.sortOrder)) && Number(d.sortOrder) >= 0 &&
       (!d.parentId || (d.parentId !== d.id && this.roots().some(x => x.id === d.parentId) && (!d.id || !this.children(d.id).length)));
   }
   async save() {
     if (!this.editorOpen() || this.editorScope !== this.scope() || !this.validDraft()) return;
     const d = this.draft;
-    const body = { parentId:d.parentId || null, code:d.code.trim(), title:d.title.trim(), kind:d.kind, sortOrder:Number(d.sortOrder), active:d.active };
+    const body = { parentId:d.parentId || null, code:d.code.trim(), title:d.title.trim(), kind:d.kind, sortOrder:Number(d.sortOrder), active:d.active, evaluationCriteria:d.evaluationCriteria };
     await this.mutate(v => d.id ? firstValueFrom(this.api.updateCompetency(v,d.id,body)) : firstValueFrom(this.api.createCompetency(v,body)), "competencyConfig.api.saveError");
   }
   async toggle(item: CompetencyDefinitionDto) {
@@ -145,7 +145,7 @@ export class CompetenciesConfigurationComponent {
     } catch (error) {
       if (this.destroyed || generation !== this.contextGeneration || scope !== this.scope()) return;
       const code = apiErrorCode(error);
-      this.error.set(code === "REFERENTIAL_COMPETENCIES_READ_ONLY" ? "competencyConfig.readOnly" : fallback);
+      this.error.set(code === "COMPETENCY_CRITERIA_TOO_LONG" ? "competencyConfig.criteriaTooLong" : code === "REFERENTIAL_COMPETENCIES_READ_ONLY" ? "competencyConfig.readOnly" : fallback);
     } finally { if (!this.destroyed && generation === this.contextGeneration && scope === this.scope()) this.busy.set(false); }
   }
   async reload(v = this.referentialVersionId(), scope = this.scope()) {
@@ -159,5 +159,5 @@ export class CompetenciesConfigurationComponent {
       if (!this.destroyed && seq === this.loadSequence && scope === this.scope()) { this.items.set([]); this.loadFailed.set(true); }
     } finally { if (!this.destroyed && seq === this.loadSequence && scope === this.scope()) this.loading.set(false); }
   }
-  private emptyDraft():Draft{return {parentId:"",code:"",title:"",kind:"learning",sortOrder:0,active:true};}
+  private emptyDraft():Draft{return {parentId:"",code:"",title:"",kind:"learning",sortOrder:0,active:true,evaluationCriteria:""};}
 }

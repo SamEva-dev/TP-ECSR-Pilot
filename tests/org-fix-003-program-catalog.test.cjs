@@ -37,6 +37,10 @@ function load(relative, deps, effects = []) {
   modules.set('rxjs', { firstValueFrom: async x => x });
   const module={exports:{}};
   new Function('require','exports','module',output.outputText)(name=>{
+    if (name === '../../core/models/referential-presentation') {
+      // Execute the actual pure helper, rather than a mocked classification.
+      return load('core/models/referential-presentation.ts', {});
+    }
     assert.ok(modules.has(name), `Unexpected module ${name}`);
     return modules.get(name);
   },module.exports,module);
@@ -76,6 +80,7 @@ function fixture(options = {}) {
     '../../core/realtime/realtime.service':{RealtimeService:realtime},'../../core/api-data/program-api-store.service':{ProgramApiStoreService:store},
     '../../core/access/access-policy.service':{AccessPolicyService:{can:()=>true}},'../../core/i18n/translate.pipe':{TranslatePipe:{}},
     '../../core/i18n/translate.service':{TranslateService:{}},'../../core/notifications/application-notification.service':{ApplicationNotificationService:notifications},
+    '../../core/confirmation/confirmation.service':{ConfirmationService:{ask:async()=>false}},
     '../../core/workspace/workspace-context.service':{WorkspaceContextService:workspace},'./program-drawer/program-drawer.component':{ProgramDrawerComponent:{}}});
   const {ReferentialsComponent}=load('features/referentials/referentials.component.ts',{
     '@angular/router':{RouterLink:{}},'../../core/api-data/referential-api-store.service':{ReferentialApiStoreService:refStore},

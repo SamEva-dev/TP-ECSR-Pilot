@@ -1,4 +1,46 @@
 {
+  "referentialReadiness": {
+    "title": "Préparation à la publication",
+    "ready": "Contrôles de complétude réussis.",
+    "unavailable": "Contrôle indisponible. Actualisez les données.",
+    "refresh": "Actualiser les contrôles",
+    "loading": "Chargement des données…",
+    "blockers": "Éléments bloquants",
+    "responsible": "Responsable du programme"
+  },
+  "regulatoryIdentity": {
+    "ecsrTemplate": "Compléter avec le modèle TP ECSR",
+    "motorcycleTemplate": "Compléter avec le modèle CCS Moto",
+    "heavyVehicleTemplate": "Compléter avec le modèle CCS Groupe lourd",
+    "deaTemplate": "Initialiser le modèle DEA",
+    "motorcycleTemplateHelp": "Complète l’identité et le schéma CCS Moto sans écraser les données existantes. Les volumes et stages restent à configurer.",
+    "heavyVehicleTemplateHelp": "Complète l’identité et le schéma CCS Groupe lourd sans écraser les données existantes. Les volumes et stages restent à configurer.",
+    "deaTemplateHelp": "Complète l’identité et crée la structure DEA si absente et si le volume est de 801 h. Aucun contenu existant n’est remplacé.",
+    "ecsrTemplateHelp": "Ajoute les données manquantes du modèle RNCP41862 sans remplacer les fiches ou schémas existants. Les stages et les volumes restent à vérifier avant publication.",
+    "title": "Identité réglementaire",
+    "help": "Les dates réglementaires sont indépendantes des dates d’application de cette version interne. Les champs sont facultatifs.",
+    "code": "Référence de certification",
+    "registry": "Registre",
+    "qualificationLevel": "Niveau de qualification",
+    "certifier": "Certificateur",
+    "nsfCode": "Code NSF",
+    "formacode": "Formacode",
+    "previousCertificationCode": "Certification précédente",
+    "officialSource": "Source documentaire officielle",
+    "regulatoryFrom": "Début de validité réglementaire",
+    "regulatoryTo": "Fin de validité réglementaire",
+    "empty": "Non renseigné",
+    "edit": "Modifier",
+    "cancel": "Annuler",
+    "save": "Enregistrer",
+    "invalid": "Vérifiez les longueurs et l’ordre des dates.",
+    "loadError": "Impossible de charger l’identité réglementaire.",
+    "saveError": "Enregistrement refusé ou indisponible. Vérifiez vos droits et les valeurs.",
+    "conflict": "La version a changé ou n’est plus modifiable. Rechargez avant de poursuivre.",
+    "reload": "Recharger (abandonner la saisie)",
+    "saved": "Identité réglementaire enregistrée.",
+    "loading": "Chargement…"
+  },
   "confirmation": {
     "title": "Confirmer cette action",
     "deleteSiteTitle": "Supprimer cet établissement ?",
@@ -3056,6 +3098,12 @@
       "session": "Session de certification"
     },
     "schemeSetup": {
+      "minutes": "minutes au total",
+      "edit": "Modifier",
+      "remove": "Supprimer",
+      "save": "Enregistrer",
+      "cancel": "Annuler",
+      "confirmRemove": "Supprimer cet élément du schéma de certification ?",
       "title": "Configuration des schémas de certification",
       "help": "Configurez les unités et les épreuves conformément au référentiel applicable. Aucune épreuve n’est créée automatiquement.",
       "error": "Impossible de terminer l’opération",
@@ -3533,6 +3581,16 @@
     }
   },
   "programs": {
+    "templates": {
+      "title": "Modèles pédagogiques",
+      "help": "Un modèle remplace la catégorie, la référence et les modules sélectionnés. Les champs restent modifiables.",
+      "ecsr": "TP ECSR",
+      "moto": "CCS Deux-roues",
+      "heavy": "CCS Groupe lourd",
+      "dea": "Diplôme d’État d’ambulancier",
+      "custom": "Configuration personnalisée",
+      "customHint": "La famille personnalisée ne contient aucun programme réglementaire prédéfini. Configurez les modules et le référentiel selon vos besoins."
+    },
     "badge": "Catalogue pédagogique",
     "title": "Formations",
     "subtitle": "Gérez les formations proposées par {{organization}} et leurs modules métier.",
@@ -3556,7 +3614,8 @@
       "heavyVehicle": "Poids lourd",
       "passengerTransport": "Transport voyageurs",
       "ambulance": "Transport sanitaire",
-      "firstAid": "Premiers secours"
+      "firstAid": "Premiers secours",
+      "custom": "Formation personnalisée"
     },
     "status": {
       "active": "Active",
@@ -3728,6 +3787,7 @@
       "allStatuses": "Tous les statuts"
     },
     "card": {
+      "roadBlocks": "Blocs / CCP / CCS",
       "hours": "Volume",
       "deaStructure": "Structure pédagogique",
       "deaDetailsHint": "Consultez la fiche pour les compétences, modules pédagogiques et stages.",
@@ -3749,7 +3809,12 @@
       "skills": "Compétences",
       "hours": "Volumes horaires",
       "stages": "Stages",
-      "certification": "Certification"
+      "certification": "Certification",
+      "library": "Ressources et documents",
+      "identity": "Identité réglementaire",
+      "modules": "Modules métier",
+      "dea": "Structure ambulancier",
+      "roadSkills": "Blocs et compétences"
     },
     "evaluator": {
       "jury": "Évaluation par jury",
@@ -3760,19 +3825,26 @@
       "back": "Retour aux référentiels",
       "duplicate": "Dupliquer en nouvelle version",
       "kpis": {
+        "professionalCompetencies": "Compétences professionnelles",
         "subSkills": "Sous-compétences",
         "stageHours": "Heures de stage",
         "cohorts": "Promotions liées"
       },
       "identity": {
+        "notConfigured": "Non renseigné",
+        "certificationCode": "Référence de certification",
         "title": "Identité du référentiel",
-        "effectiveFrom": "Applicable depuis",
-        "effectiveTo": "Fin d’application",
+        "effectiveFrom": "Début d’application interne",
+        "effectiveTo": "Fin d’application interne",
         "noEnd": "Sans date de fin",
         "documents": "Documents requis",
         "certification": "Schéma de certification"
       },
       "modules": {
+        "versionOnly": "Activés dans ce référentiel uniquement",
+        "programOnly": "Activés dans la formation uniquement",
+        "differenceHelp": "La version conserve sa propre liste de modules. Vérifiez cet écart avant publication ; aucune synchronisation automatique n’est effectuée.",
+        "differenceTitle": "Écart avec la configuration de la formation",
         "title": "Modules activés",
         "subtitle": "Ces modules définissent les fonctionnalités disponibles pour les promotions utilisant ce référentiel."
       },
@@ -3787,6 +3859,7 @@
         "empty": "Aucune promotion n’utilise encore cette version."
       },
       "hours": {
+        "empty": "Aucune répartition horaire enregistrée pour cette version.",
         "title": "Répartition du volume horaire",
         "subtitle": "Volumes pédagogiques configurés pour cette version.",
         "mandatory": "Obligatoire",
@@ -3795,6 +3868,7 @@
         "totalHint": "La somme des catégories doit rester cohérente avec le volume global associé à la promotion."
       },
       "stages": {
+        "obligationUnknown": "Caractère obligatoire non renseigné",
         "empty": "Aucune exigence de stage n’est configurée pour ce référentiel."
       },
       "certification": {
@@ -4689,6 +4763,14 @@
     "REFERENTIAL_CLONE_SOURCE_INVALID": "La version source doit appartenir au même référentiel.",
     "REFERENTIAL_CLONE_DRAFT_REQUIRED": "Une copie de référentiel doit être créée en brouillon.",
     "REFERENTIAL_COMPETENCIES_REQUIRED": "Le référentiel doit contenir au moins une compétence active avant publication ou activation de la formation.",
+    "REFERENTIAL_PUBLICATION_MODULES_REQUIRED": "Activez au moins un module.",
+    "REFERENTIAL_PUBLICATION_BLOCKS_INCOMPLETE": "Complétez la structure des blocs et compétences attendus.",
+    "REFERENTIAL_PUBLICATION_IDENTITY_REQUIRED": "Renseignez le code, le registre et le certificateur.",
+    "REFERENTIAL_PUBLICATION_HOURS_INCOMPLETE": "Répartissez intégralement le volume horaire déclaré.",
+    "REFERENTIAL_PUBLICATION_STAGES_REQUIRED": "Configurez au moins une exigence de stage obligatoire.",
+    "REFERENTIAL_PUBLICATION_STAGE_HOURS_INCOMPLETE": "Le volume de stage réparti doit couvrir les exigences obligatoires.",
+    "REFERENTIAL_PUBLICATION_RESOURCES_REQUIRED": "Ajoutez au moins une ressource pédagogique active.",
+    "REFERENTIAL_PUBLICATION_SCHEME_REQUIRED": "Publiez un schéma de certification comprenant des unités et des épreuves.",
     "REFERENTIAL_REVIEW_REQUIRED": "Créez une version brouillon et vérifiez son contenu avant publication.",
     "REFERENTIAL_CLONE_HIERARCHY_INVALID": "La hiérarchie des compétences source est incohérente. La copie a été annulée.",
     "REFERENTIAL_TOTAL_HOURS_INVALID": "Le volume horaire du référentiel doit être supérieur à zéro.",
@@ -4963,6 +5045,16 @@
     "WORKPLACE_LIFECYCLE_INVALID": "Transition de statut non autorisée.",
     "WORKPLACE_LIFECYCLE_REASON_INVALID": "Un motif de 1 à 500 caractères est obligatoire.",
     "WORKPLACE_LIFECYCLE_NOTES_FULL": "Historique des notes complet, opération impossible.",
+    "CERTIFICATION_UNIT_IN_USE": "Cette unité contient des épreuves.",
+    "CERTIFICATION_UNIT_NOT_FOUND": "Unité introuvable.",
+    "CERTIFICATION_UNIT_DUPLICATE": "Code unité déjà utilisé.",
+    "CERTIFICATION_STEP_DUPLICATE": "Code épreuve déjà utilisé.",
+    "CERTIFICATION_STEP_DURATION_INVALID": "Durée entre 1 et 10 080 minutes requise.",
+    "CERTIFICATION_SCHEME_LOCKED": "Schéma verrouillé.",
+    "CERTIFICATION_UNIT_CODE_REQUIRED": "Code unité requis (80 caractères maximum).",
+    "CERTIFICATION_UNIT_TITLE_REQUIRED": "Intitulé unité requis (300 caractères maximum).",
+    "CERTIFICATION_STEP_CODE_REQUIRED": "Code épreuve requis (100 caractères maximum).",
+    "CERTIFICATION_STEP_TITLE_REQUIRED": "Intitulé épreuve requis (300 caractères maximum).",
     "CERTIFICATION_SCHEME_ALREADY_EXISTS": "Un schéma de certification utilise déjà ce code pour cette version.",
     "CERTIFICATION_SCHEME_INCOMPLETE": "Ajoutez au moins une unité et une épreuve avant de publier.",
     "CERTIFICATION_STEP_KIND_INVALID": "Type d’épreuve inconnu. Sélectionnez un type valide.",
@@ -5002,7 +5094,15 @@
     "SITE_MANAGER_MEMBER_REQUIRED": "Le responsable doit être un membre actif.",
     "SITE_MANAGER_DIRECTION_REQUIRED": "Le responsable doit disposer du rôle requis.",
     "SITE_STATUS_INVALID": "Le statut est invalide.",
-    "VALIDATION_MAX_LENGTH": "La valeur est trop longue."
+    "VALIDATION_MAX_LENGTH": "La valeur est trop longue.",
+    "COMPETENCY_CRITERIA_TOO_LONG": "Les critères dépassent 8 000 caractères.",
+    "REFERENTIAL_REQUIREMENTS_INVALID": "Vérifiez les codes uniques, les libellés, les heures entières positives et le total réparti.",
+    "REFERENTIAL_REQUIREMENTS_USE_DEA": "Utilisez l’éditeur DEA.",
+    "REFERENTIAL_LIBRARY_DOCUMENT_INVALID": "Document de stage invalide ou dupliqué.",
+    "REFERENTIAL_TEMPLATE_MOTORCYCLE_ONLY": "Modèle réservé au CCS Moto RNCP41862BC03.",
+    "REFERENTIAL_TEMPLATE_HEAVY_VEHICLE_ONLY": "Modèle réservé au CCS Groupe lourd RNCP41862BC04.",
+    "REFERENTIAL_TEMPLATE_DEA_ONLY": "Modèle réservé au DEA RNCP36542.",
+    "REFERENTIAL_LIBRARY_ECSR_ONLY": "Import réservé au TP ECSR."
   },
   "reporting": {
     "liveData": "Données issues de la base Pedagora Pilot",
@@ -5056,6 +5156,14 @@
     "REFERENTIAL_CLONE_SOURCE_INVALID": "La version source doit appartenir au même référentiel.",
     "REFERENTIAL_CLONE_DRAFT_REQUIRED": "Une copie de référentiel doit être créée en brouillon.",
     "REFERENTIAL_COMPETENCIES_REQUIRED": "Le référentiel doit contenir au moins une compétence active avant publication ou activation de la formation.",
+    "REFERENTIAL_PUBLICATION_MODULES_REQUIRED": "Activez au moins un module.",
+    "REFERENTIAL_PUBLICATION_BLOCKS_INCOMPLETE": "Complétez la structure des blocs et compétences attendus.",
+    "REFERENTIAL_PUBLICATION_IDENTITY_REQUIRED": "Renseignez le code, le registre et le certificateur.",
+    "REFERENTIAL_PUBLICATION_HOURS_INCOMPLETE": "Répartissez intégralement le volume horaire déclaré.",
+    "REFERENTIAL_PUBLICATION_STAGES_REQUIRED": "Configurez au moins une exigence de stage obligatoire.",
+    "REFERENTIAL_PUBLICATION_STAGE_HOURS_INCOMPLETE": "Le volume de stage réparti doit couvrir les exigences obligatoires.",
+    "REFERENTIAL_PUBLICATION_RESOURCES_REQUIRED": "Ajoutez au moins une ressource pédagogique active.",
+    "REFERENTIAL_PUBLICATION_SCHEME_REQUIRED": "Publiez un schéma de certification comprenant des unités et des épreuves.",
     "REFERENTIAL_REVIEW_REQUIRED": "Créez une version brouillon et vérifiez son contenu avant publication.",
     "REFERENTIAL_CLONE_HIERARCHY_INVALID": "La hiérarchie des compétences source est incohérente. La copie a été annulée.",
     "REFERENTIAL_TOTAL_HOURS_INVALID": "Le volume horaire du référentiel doit être supérieur à zéro.",
@@ -5279,6 +5387,16 @@
     "SIGNATURE_TIME_INVALID": "La chronologie de la demande de signature est invalide.",
     "SIGNATURE_ATTENDANCE_CHANGED": "La feuille ou la séance a été modifiée. Préparez une nouvelle demande à partir du relevé enregistré.",
     "SIGNATURE_ATTENDANCE_SESSION_NOT_FINISHED": "La séance doit être terminée avant l’envoi d’un émargement.",
+    "CERTIFICATION_UNIT_IN_USE": "Cette unité contient des épreuves.",
+    "CERTIFICATION_UNIT_NOT_FOUND": "Unité introuvable.",
+    "CERTIFICATION_UNIT_DUPLICATE": "Code unité déjà utilisé.",
+    "CERTIFICATION_STEP_DUPLICATE": "Code épreuve déjà utilisé.",
+    "CERTIFICATION_STEP_DURATION_INVALID": "Durée entre 1 et 10 080 minutes requise.",
+    "CERTIFICATION_SCHEME_LOCKED": "Schéma verrouillé.",
+    "CERTIFICATION_UNIT_CODE_REQUIRED": "Code unité requis (80 caractères maximum).",
+    "CERTIFICATION_UNIT_TITLE_REQUIRED": "Intitulé unité requis (300 caractères maximum).",
+    "CERTIFICATION_STEP_CODE_REQUIRED": "Code épreuve requis (100 caractères maximum).",
+    "CERTIFICATION_STEP_TITLE_REQUIRED": "Intitulé épreuve requis (300 caractères maximum).",
     "CERTIFICATION_SCHEME_ALREADY_EXISTS": "Un schéma de certification utilise déjà ce code pour cette version.",
     "CERTIFICATION_SCHEME_INCOMPLETE": "Ajoutez au moins une unité et une épreuve avant de publier.",
     "CERTIFICATION_STEP_KIND_INVALID": "Type d’épreuve inconnu. Sélectionnez un type valide.",
@@ -5306,7 +5424,15 @@
     "SITE_MANAGER_REQUIRED": "Sélectionnez un responsable d’établissement.",
     "SITE_MANAGER_MEMBER_REQUIRED": "Le responsable doit être un membre actif.",
     "SITE_MANAGER_DIRECTION_REQUIRED": "Le responsable doit disposer du rôle requis.",
-    "SITE_STATUS_INVALID": "Le statut est invalide."
+    "SITE_STATUS_INVALID": "Le statut est invalide.",
+    "COMPETENCY_CRITERIA_TOO_LONG": "Les critères dépassent 8 000 caractères.",
+    "REFERENTIAL_REQUIREMENTS_INVALID": "Vérifiez les codes uniques, les libellés, les heures entières positives et le total réparti.",
+    "REFERENTIAL_REQUIREMENTS_USE_DEA": "Utilisez l’éditeur DEA.",
+    "REFERENTIAL_LIBRARY_DOCUMENT_INVALID": "Document de stage invalide ou dupliqué.",
+    "REFERENTIAL_TEMPLATE_MOTORCYCLE_ONLY": "Modèle réservé au CCS Moto RNCP41862BC03.",
+    "REFERENTIAL_TEMPLATE_HEAVY_VEHICLE_ONLY": "Modèle réservé au CCS Groupe lourd RNCP41862BC04.",
+    "REFERENTIAL_TEMPLATE_DEA_ONLY": "Modèle réservé au DEA RNCP36542.",
+    "REFERENTIAL_LIBRARY_ECSR_ONLY": "Import réservé au TP ECSR."
   },
   "accessPolicy": {
     "readOnly": "Accès en lecture seule"
@@ -5348,15 +5474,15 @@
     "back": "Retour à l’administration",
     "title": "Configuration des compétences",
     "subtitle": "Les compétences sont rattachées à la version de référentiel du contexte courant. Seules les compétences actives apparaissent dans le menu Compétences.",
-    "addRoot": "Ajouter une compétence",
-    "addChild": "Ajouter une sous-compétence",
+    "addRoot": "Ajouter un bloc / une compétence principale",
+    "addChild": "Ajouter une compétence rattachée",
     "chooseProgram": "Sélectionnez une formation ou une promotion pour configurer son référentiel.",
     "total": "Éléments",
-    "roots": "Compétences",
+    "roots": "Blocs / compétences principales",
     "active": "Actifs",
     "search": "Rechercher par code ou libellé…",
     "empty": "Aucune compétence configurée pour ce référentiel.",
-    "noChildren": "Aucune sous-compétence.",
+    "noChildren": "Aucune compétence rattachée.",
     "enable": "Activer",
     "disable": "Désactiver",
     "noParent": "Aucune (compétence principale)",
@@ -5375,13 +5501,17 @@
       "parent": "Compétence parente",
       "kind": "Type",
       "order": "Ordre d’affichage",
-      "active": "Actif"
+      "active": "Actif",
+      "criteria": "Critères d’évaluation"
     },
     "api": {
       "loadError": "Impossible de charger la configuration des compétences.",
       "saveError": "Impossible d’enregistrer la compétence.",
       "deleteError": "Impossible de supprimer cette compétence. Elle est peut-être déjà utilisée."
-    }
+    },
+    "criteriaPlaceholder": "Un critère observable par ligne",
+    "criteriaHint": "Facultatif. 8 000 caractères maximum.",
+    "criteriaTooLong": "Les critères dépassent 8 000 caractères."
   },
   "signatures": {
     "hours": {
@@ -6143,5 +6273,48 @@
     "search": "Rechercher un membre…",
     "empty": "Aucun membre rattaché à ce périmètre.",
     "unknownRole": "Rôle non renseigné"
+  },
+  "referentialModules": {
+    "help": "Les modules du brouillon peuvent être sélectionnés parmi ceux de la formation. Les versions publiées restent inchangées.",
+    "copy": "Reprendre les modules de la formation",
+    "invalid": "Sélectionnez au moins un module autorisé. Utilisez la reprise de la formation pour retirer les anciens modules."
+  },
+  "trainingRequirements": {
+    "hoursHelp": "Répartissez le volume déclaré. Le total réparti ne peut pas dépasser le volume du référentiel ; une répartition partielle reste possible en brouillon.",
+    "stagesHelp": "Définissez les exigences de stage indépendamment des heures de formation. Ne comptez pas deux fois les mêmes heures ; aucun stage opérationnel n’est créé ici.",
+    "allocated": "Heures réparties",
+    "code": "Code",
+    "label": "Libellé",
+    "hours": "Heures",
+    "category": "Catégorie",
+    "objective": "Objectif",
+    "mandatory": "Obligatoire",
+    "remove": "Retirer",
+    "add": "Ajouter une ligne",
+    "invalid": "Vérifiez les codes uniques, les libellés, les heures entières positives et le total réparti.",
+    "saved": "Exigences enregistrées.",
+    "categories": {
+      "classroom": "En centre / théorie",
+      "driving": "Conduite / pratique",
+      "internship": "Stage",
+      "assessment": "Évaluation",
+      "other": "Autre"
+    },
+    "remaining": "Heures restant à répartir"
+  },
+  "referentialLibrary": {
+    "topics": "Bibliothèque pédagogique",
+    "documents": "Documents de stage",
+    "addTopic": "Ajouter une ressource",
+    "import": "Importer les 58 fiches ECSR",
+    "inactive": "Inactive",
+    "number": "Numéro",
+    "minutes": "Durée (min)",
+    "reference": "Référence",
+    "example": "Exemple",
+    "correction": "Correction",
+    "active": "Active",
+    "period": "Type de stage",
+    "order": "Ordre"
   }
 }

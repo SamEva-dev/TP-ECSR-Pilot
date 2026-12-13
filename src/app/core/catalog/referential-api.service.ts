@@ -51,8 +51,11 @@ export interface ReferentialLinkedCohortApiDto {
 export interface ReferentialVersionDetailsApiDto {
   versionId: string;
   topicCount: number;
+  publicationBlockers?: string[];
   competencies: ReferentialCompetencyDetailApiDto[];
   workplacePeriodTypes: string[];
+  volumes?: { code: string; label: string; category: import("../models/referentials.models").VolumeCategory; hours: number; mandatory: boolean }[];
+  placements?: { code: string; label: string; hours: number; mandatory: boolean; objective?: string | null }[];
   certificationSchemeName: string;
   certificationSteps: ReferentialCertificationStepDetailApiDto[];
   linkedCohorts: ReferentialLinkedCohortApiDto[];

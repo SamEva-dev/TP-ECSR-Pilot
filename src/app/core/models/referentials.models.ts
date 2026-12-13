@@ -28,9 +28,10 @@ export interface ReferentialVolume {
 export interface ReferentialStageRequirement {
   id: string;
   label: string;
-  hours: number;
+  /** Null when the API exposes a period type but has no configured duration. */
+  hours: number | null;
   description: string;
-  mandatory: boolean;
+  mandatory: boolean | null;
 }
 
 export interface ReferentialLinkedCohort {
@@ -73,6 +74,7 @@ export interface TrainingReferential {
   sheetCount: number;
   /** Declared metadata before enrichment with the actual topic count. */
   configuredSheetCount?: number;
+  publicationBlockers?: string[];
   stageRequirements: ReferentialStageRequirement[];
   requiredDocumentCount: number;
   certificationSchemeName: string;

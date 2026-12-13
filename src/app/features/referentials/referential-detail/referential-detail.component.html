@@ -31,12 +31,13 @@
           </div>
           <p class="mt-1 text-[13px] text-[#6c788b]">
             {{ current.version }} · {{ current.code }}
+                @if (current.certificationCode && current.certificationCode !== current.code) { <span> · {{ current.certificationCode }}</span> }
           </p>
         </div>
       </div>
       <div class="flex flex-wrap gap-2">
         @if (current.status === 'draft' && canPublish()) {
-          <button type="button" (click)="publishDraft()" [disabled]="publishing() || (isDea() && !deaReadyToPublish())"
+          <button type="button" (click)="publishDraft()" [disabled]="publishing() || store.loading() || store.loadError() || !current.publicationBlockers || !!current.publicationBlockers.length || (isDea() && !deaReadyToPublish())"
             class="inline-flex h-[39px] items-center gap-2 rounded-[11px] bg-[#218653] px-4 text-[12px] font-semibold text-white disabled:opacity-50">
             <i class="ph ph-check-circle text-[15px]"></i>{{ 'referentials.detail.publish' | t }}
           </button>
@@ -79,6 +80,138 @@
       </div>
     </div>
 
+    <div class="mt-6 grid grid-cols-2 gap-3 md:grid-cols-3 2xl:grid-cols-6">
+      <article
+        class="relative min-h-[101px] rounded-[17px] border border-[#dfe5ec] bg-white p-4 shadow-sm"
+      >
+        <p class="pr-10 text-[10.5px] font-medium uppercase text-[#637083]">
+          {{ "referentials.card.hours" | t }}
+        </p>
+        <p class="mt-2 text-[24px] font-extrabold">
+          {{ current.totalHours }} h
+        </p>
+        <span
+          class="absolute right-4 top-4 grid size-10 place-items-center rounded-full bg-[#e7f1fb] text-[#2a64a2]"
+          ><i class="ph ph-clock text-[18px]"></i
+        ></span>
+      </article>
+      <article
+        class="relative min-h-[101px] rounded-[17px] border border-[#dfe5ec] bg-white p-4 shadow-sm"
+      >
+        <p class="pr-10 text-[10.5px] font-medium uppercase text-[#637083]">
+          {{ (roadBlocks() ? "referentials.card.roadBlocks" : "referentials.card.skills") | t }}
+        </p>
+        <p class="mt-2 text-[24px] font-extrabold">
+          {{ isDea() ? (deaCompetencyCount() ?? "—") : current.competencies.length }}
+        </p>
+        <span
+          class="absolute right-4 top-4 grid size-10 place-items-center rounded-full bg-[#f1ecff] text-[#7653c6]"
+          ><i class="ph ph-target text-[18px]"></i
+        ></span>
+      </article>
+      <article
+        class="relative min-h-[101px] rounded-[17px] border border-[#dfe5ec] bg-white p-4 shadow-sm"
+      >
+        <p class="pr-10 text-[10.5px] font-medium uppercase text-[#637083]">
+          {{ (isDea() ? "qa41b4.section.blocks" : roadBlocks() ? "referentials.detail.kpis.professionalCompetencies" : "referentials.detail.kpis.subSkills") | t }}
+        </p>
+        <p class="mt-2 text-[24px] font-extrabold">
+          {{ isDea() ? (deaBlockCount() ?? "—") : subCompetencyCount() }}
+        </p>
+        <span
+          class="absolute right-4 top-4 grid size-10 place-items-center rounded-full bg-[#eef4fa] text-[#2a64a2]"
+          ><i class="ph ph-tree-structure text-[18px]"></i
+        ></span>
+      </article>
+      <article
+        class="relative min-h-[101px] rounded-[17px] border border-[#dfe5ec] bg-white p-4 shadow-sm"
+      >
+        <p class="pr-10 text-[10.5px] font-medium uppercase text-[#637083]">
+          {{ "referentials.card.sheets" | t }}
+        </p>
+        <p class="mt-2 text-[24px] font-extrabold">{{ current.sheetCount }}</p>
+        <span
+          class="absolute right-4 top-4 grid size-10 place-items-center rounded-full bg-[#fff1d4] text-[#9a6500]"
+          ><i class="ph ph-presentation-chart text-[18px]"></i
+        ></span>
+      </article>
+      <article
+        class="relative min-h-[101px] rounded-[17px] border border-[#dfe5ec] bg-white p-4 shadow-sm"
+      >
+        <p class="pr-10 text-[10.5px] font-medium uppercase text-[#637083]">
+          {{ "referentials.detail.kpis.stageHours" | t }}
+        </p>
+        <p class="mt-2 text-[24px] font-extrabold">{{ internshipHours() ?? "—" }} @if (internshipHours() !== null) { h }</p>
+        <span
+          class="absolute right-4 top-4 grid size-10 place-items-center rounded-full bg-[#e6f7ec] text-[#1b8f4d]"
+          ><i class="ph ph-briefcase text-[18px]"></i
+        ></span>
+      </article>
+      <article
+        class="relative min-h-[101px] rounded-[17px] border border-[#dfe5ec] bg-white p-4 shadow-sm"
+      >
+        <p class="pr-10 text-[10.5px] font-medium uppercase text-[#637083]">
+          {{ "referentials.detail.kpis.cohorts" | t }}
+        </p>
+        <p class="mt-2 text-[24px] font-extrabold">
+          {{ linkedCohorts().length }}
+        </p>
+        <span
+          class="absolute right-4 top-4 grid size-10 place-items-center rounded-full bg-[#2a64a2] text-white"
+          ><i class="ph ph-graduation-cap text-[18px]"></i
+        ></span>
+      </article>
+    </div>
+
+    <nav
+      class="mt-4 flex gap-1 overflow-x-auto rounded-[14px] border border-[#dfe5ec] bg-white p-1.5 shadow-sm"
+    >
+      @for (
+        tab of detailTabs();
+        track tab
+      ) {
+        <button
+          type="button"
+          (click)="selectTab(tab)"
+          [attr.aria-current]="activeTab() === tab ? 'page' : null"
+          [class]="
+            'shrink-0 rounded-[10px] px-4 py-2 text-[11.5px] font-semibold transition ' +
+            (activeTab() === tab
+              ? 'bg-[#2b66a4] text-white shadow-sm'
+              : 'text-[#667085] hover:bg-[#f3f6f9]')
+          "
+        >
+          {{ (tab === "skills" && roadBlocks() ? "referentials.tabs.roadSkills" : "referentials.tabs." + tab) | t }}
+        </button>
+      }
+    </nav>
+
+    @if (current.status === 'draft') {
+      <article class="mt-4 rounded-xl border border-slate-200 bg-white p-4" aria-live="polite">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="font-semibold">{{ 'referentialReadiness.title' | t }}</h2>
+          <button type="button" class="rounded-lg border px-3 py-2 text-sm disabled:opacity-50" [disabled]="store.loading()" (click)="store.reload()"><i class="ph ph-arrows-clockwise" aria-hidden="true"></i> {{ 'referentialReadiness.refresh' | t }}</button>
+        </div>
+        @if (store.loading()) { <p class="mt-2 text-sm text-slate-600">{{ 'referentialReadiness.loading' | t }}</p> }
+        @else if (store.loadError()) { <p class="mt-2 text-sm text-red-700">{{ 'referentialReadiness.unavailable' | t }}</p> }
+        @else if (current.publicationBlockers; as blockers) {
+          @if (!blockers.length && (!isDea() || deaReadyToPublish())) { <p class="mt-2 text-sm text-emerald-700">{{ 'referentialReadiness.ready' | t }}</p> }
+          @if (blockers.length) {
+            <p class="mt-2 text-sm font-medium text-amber-900">{{ 'referentialReadiness.blockers' | t }}: {{ blockers.length }}</p>
+            <ul class="mt-2 divide-y divide-slate-100">
+              @for (blocker of blockers; track blocker) {
+                <li class="flex flex-wrap items-center justify-between gap-2 py-2 text-sm text-amber-900">
+                  <span><i class="ph ph-warning-circle mr-1" aria-hidden="true"></i>{{ 'errors.' + blocker | t }}</span>
+                  @if (blockerTab(blocker); as target) {
+                    <button type="button" class="rounded border border-slate-200 px-2 py-1 text-slate-700 hover:bg-slate-50" (click)="selectTab(target)">{{ 'referentials.tabs.' + target | t }} <i class="ph ph-arrow-right" aria-hidden="true"></i></button>
+                  }
+                </li>
+              }
+            </ul>
+          }
+        } @else { <p class="mt-2 text-sm text-slate-600">{{ 'referentialReadiness.unavailable' | t }}</p> }
+      </article>
+    }
     @if (isDea()) {
       @if (current.status === 'draft' && canPublish() && !deaReadyToPublish()) {
         <p class="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900" role="status">{{ 'deaEditor.publishHelp' | t }}</p>
@@ -86,7 +219,7 @@
       @if (deaRemoteChange()) {
         <p class="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900" role="status">{{ 'deaEditor.remoteChange' | t }}</p>
       }
-      <div class="mt-6">
+      <div class="mt-4" [hidden]="activeTab() !== 'dea'">
         <app-dea-structure
           [versionId]="current.apiId"
           [isDraft]="current.status === 'draft'"
@@ -105,113 +238,11 @@
       </div>
     }
 
-    <div class="mt-6 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-      <article
-        class="relative min-h-[101px] rounded-[17px] border border-[#dfe5ec] bg-white p-4 shadow-sm"
-      >
-        <p class="text-[10.5px] font-medium uppercase text-[#637083]">
-          {{ "referentials.card.hours" | t }}
-        </p>
-        <p class="mt-2 text-[24px] font-extrabold">
-          {{ current.totalHours }} h
-        </p>
-        <span
-          class="absolute right-4 top-4 grid size-10 place-items-center rounded-full bg-[#e7f1fb] text-[#2a64a2]"
-          ><i class="ph ph-clock text-[18px]"></i
-        ></span>
-      </article>
-      <article
-        class="relative min-h-[101px] rounded-[17px] border border-[#dfe5ec] bg-white p-4 shadow-sm"
-      >
-        <p class="text-[10.5px] font-medium uppercase text-[#637083]">
-          {{ "referentials.card.skills" | t }}
-        </p>
-        <p class="mt-2 text-[24px] font-extrabold">
-          {{ isDea() ? (deaCompetencyCount() ?? "—") : current.competencies.length }}
-        </p>
-        <span
-          class="absolute right-4 top-4 grid size-10 place-items-center rounded-full bg-[#f1ecff] text-[#7653c6]"
-          ><i class="ph ph-target text-[18px]"></i
-        ></span>
-      </article>
-      <article
-        class="relative min-h-[101px] rounded-[17px] border border-[#dfe5ec] bg-white p-4 shadow-sm"
-      >
-        <p class="text-[10.5px] font-medium uppercase text-[#637083]">
-          {{ (isDea() ? "qa41b4.section.blocks" : "referentials.detail.kpis.subSkills") | t }}
-        </p>
-        <p class="mt-2 text-[24px] font-extrabold">
-          {{ isDea() ? (deaBlockCount() ?? "—") : subCompetencyCount() }}
-        </p>
-        <span
-          class="absolute right-4 top-4 grid size-10 place-items-center rounded-full bg-[#eef4fa] text-[#2a64a2]"
-          ><i class="ph ph-tree-structure text-[18px]"></i
-        ></span>
-      </article>
-      <article
-        class="relative min-h-[101px] rounded-[17px] border border-[#dfe5ec] bg-white p-4 shadow-sm"
-      >
-        <p class="text-[10.5px] font-medium uppercase text-[#637083]">
-          {{ "referentials.card.sheets" | t }}
-        </p>
-        <p class="mt-2 text-[24px] font-extrabold">{{ current.sheetCount }}</p>
-        <span
-          class="absolute right-4 top-4 grid size-10 place-items-center rounded-full bg-[#fff1d4] text-[#9a6500]"
-          ><i class="ph ph-presentation-chart text-[18px]"></i
-        ></span>
-      </article>
-      <article
-        class="relative min-h-[101px] rounded-[17px] border border-[#dfe5ec] bg-white p-4 shadow-sm"
-      >
-        <p class="text-[10.5px] font-medium uppercase text-[#637083]">
-          {{ "referentials.detail.kpis.stageHours" | t }}
-        </p>
-        <p class="mt-2 text-[24px] font-extrabold">{{ internshipHours() ?? "—" }} @if (internshipHours() !== null) { h }</p>
-        <span
-          class="absolute right-4 top-4 grid size-10 place-items-center rounded-full bg-[#e6f7ec] text-[#1b8f4d]"
-          ><i class="ph ph-briefcase text-[18px]"></i
-        ></span>
-      </article>
-      <article
-        class="relative min-h-[101px] rounded-[17px] border border-[#dfe5ec] bg-white p-4 shadow-sm"
-      >
-        <p class="text-[10.5px] font-medium uppercase text-[#637083]">
-          {{ "referentials.detail.kpis.cohorts" | t }}
-        </p>
-        <p class="mt-2 text-[24px] font-extrabold">
-          {{ linkedCohorts().length }}
-        </p>
-        <span
-          class="absolute right-4 top-4 grid size-10 place-items-center rounded-full bg-[#2a64a2] text-white"
-          ><i class="ph ph-graduation-cap text-[18px]"></i
-        ></span>
-      </article>
-    </div>
-
-    <nav
-      class="mt-4 flex gap-1 overflow-x-auto rounded-[14px] border border-[#dfe5ec] bg-white p-1.5 shadow-sm"
-    >
-      @for (
-        tab of (isDea() ? ["overview", "certification"] : ["overview", "skills", "hours", "stages", "certification"]);
-        track tab
-      ) {
-        <button
-          type="button"
-          (click)="selectTab($any(tab))"
-          [class]="
-            'shrink-0 rounded-[10px] px-4 py-2 text-[11.5px] font-semibold transition ' +
-            (activeTab() === tab
-              ? 'bg-[#2b66a4] text-white shadow-sm'
-              : 'text-[#667085] hover:bg-[#f3f6f9]')
-          "
-        >
-          {{ "referentials.tabs." + tab | t }}
-        </button>
-      }
-    </nav>
-
+    @if (activeTab() === "identity" && current.apiId) {
+      <div class="mt-4"><app-regulatory-identity [ecsr]="current.familyCode === 'ROAD_EDUCATION'" [motorcycle]="current.familyCode === 'MOTORCYCLE'" [heavyVehicle]="current.familyCode === 'HEAVY_VEHICLE'" [dea]="current.familyCode === 'EMERGENCY_MEDICAL'" [versionId]="current.apiId" [editable]="current.status === 'draft' && canManageDea()" (changed)="store.reload()" /></div>
+    }
     @if (activeTab() === "overview") {
-      <div class="mt-4 grid gap-4 xl:grid-cols-[1.2fr_1fr]">
+      <div class="mt-4 grid gap-4">
         <article
           class="rounded-[17px] border border-[#dfe5ec] bg-white p-5 shadow-sm"
         >
@@ -219,6 +250,20 @@
             {{ "referentials.detail.identity.title" | t }}
           </h2>
           <dl class="mt-4 space-y-3 text-[12.5px]">
+            @if (program(); as ownerProgram) {
+              <div class="flex flex-wrap gap-3">
+                <dt class="w-[145px] shrink-0 text-[#748095]">{{ 'referentialReadiness.responsible' | t }}</dt>
+                <dd class="font-semibold">{{ ownerProgram.responsibleTrainerDisplayName || ('referentials.detail.identity.notConfigured' | t) }}</dd>
+              </div>
+            }
+            <div class="flex flex-wrap gap-3">
+              <dt class="w-[145px] shrink-0 text-[#748095]">{{ 'referentials.tabs.modules' | t }}</dt>
+              <dd><button type="button" class="font-semibold text-[#2a64a2] underline" (click)="selectTab('modules')">{{ current.enabledModules.length }}</button></dd>
+            </div>
+            <div class="flex gap-3">
+              <dt class="w-[145px] shrink-0 text-[#748095]">{{ "referentials.detail.identity.certificationCode" | t }}</dt>
+              <dd class="font-semibold">{{ current.certificationCode || ("referentials.detail.identity.notConfigured" | t) }}</dd>
+            </div>
             <div class="flex gap-3">
               <dt class="w-[145px] shrink-0 text-[#748095]">
                 {{ "referentials.detail.identity.effectiveFrom" | t }}
@@ -246,38 +291,14 @@
               <dt class="w-[145px] shrink-0 text-[#748095]">
                 {{ "referentials.detail.identity.certification" | t }}
               </dt>
-              <dd>{{ current.certificationSchemeName | t }}</dd>
+              <dd>{{ current.certificationSchemeName ? (current.certificationSchemeName | t) : ("referentials.detail.identity.notConfigured" | t) }}</dd>
             </div>
           </dl>
-          <div
-            class="mt-5 rounded-[13px] bg-[#f4f7fa] p-4 text-[12px] leading-[1.55] text-[#667085]"
-          >
-            {{ current.notes | t }}
-          </div>
-        </article>
-        <article
-          class="rounded-[17px] border border-[#dfe5ec] bg-white p-5 shadow-sm"
-        >
-          <h2 class="text-[16px] font-bold">
-            {{ "referentials.detail.modules.title" | t }}
-          </h2>
-          <p class="mt-0.5 text-[12px] text-[#768295]">
-            {{ "referentials.detail.modules.subtitle" | t }}
-          </p>
-          <div class="mt-4 grid gap-2 sm:grid-cols-2">
-            @for (module of current.enabledModules; track module) {
-              <div
-                class="flex items-center gap-2.5 rounded-[12px] border border-[#e3e8ee] px-3 py-2.5"
-              >
-                <span
-                  class="grid size-6 place-items-center rounded-full bg-[#e6f7ec] text-[#1b8f4d]"
-                  ><i class="ph ph-check text-[12px]"></i></span
-                ><span class="text-[11.5px] font-semibold">{{
-                  "programs.modules." + module | t
-                }}</span>
-              </div>
-            }
-          </div>
+          @if (current.notes) {
+            <div class="mt-5 rounded-[13px] bg-[#f4f7fa] p-4 text-[12px] leading-[1.55] text-[#667085]">
+              {{ current.notes | t }}
+            </div>
+          }
         </article>
       </div>
 
@@ -346,6 +367,56 @@
       </article>
     }
 
+    @if (activeTab() === "modules") {
+      <div class="mt-4">
+        <article
+          class="rounded-[17px] border border-[#dfe5ec] bg-white p-5 shadow-sm"
+        >
+          <h2 class="text-[16px] font-bold">
+            {{ "referentials.detail.modules.title" | t }}
+          </h2>
+          <p class="mt-0.5 text-[12px] text-[#768295]">
+            {{ "referentials.detail.modules.subtitle" | t }}
+          </p>
+          @if (current.apiId && current.status === "draft" && canManageDea()) { <app-referential-modules [versionId]="current.apiId" [editable]="true" (changed)="store.reload()" /> }
+          @if (moduleDifference(); as difference) {
+            <div role="status" class="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-[12px] text-amber-900">
+              <p class="font-semibold">{{ "referentials.detail.modules.differenceTitle" | t }}</p>
+              <p class="mt-1">{{ "referentials.detail.modules.differenceHelp" | t }}</p>
+              @if (difference.programOnly.length) {
+                <p class="mt-2 font-semibold">{{ "referentials.detail.modules.programOnly" | t }}</p>
+                <ul class="ml-4 list-disc">
+                  @for (module of difference.programOnly; track module) { <li>{{ ("programs.modules." + module) | t }}</li> }
+                </ul>
+              }
+              @if (difference.versionOnly.length) {
+                <p class="mt-2 font-semibold">{{ "referentials.detail.modules.versionOnly" | t }}</p>
+                <ul class="ml-4 list-disc">
+                  @for (module of difference.versionOnly; track module) { <li>{{ ("programs.modules." + module) | t }}</li> }
+                </ul>
+              }
+            </div>
+          }
+          <div class="mt-4 grid gap-2 sm:grid-cols-2">
+            @for (module of current.enabledModules; track module) {
+              <div
+                class="flex items-center gap-2.5 rounded-[12px] border border-[#e3e8ee] px-3 py-2.5"
+              >
+                <span
+                  class="grid size-6 place-items-center rounded-full bg-[#e6f7ec] text-[#1b8f4d]"
+                  ><i class="ph ph-check text-[12px]"></i></span
+                ><span class="text-[11.5px] font-semibold">{{
+                  "programs.modules." + module | t
+                }}</span>
+              </div>
+            } @empty {
+              <p class="text-sm text-slate-500">{{ "referentials.detail.identity.notConfigured" | t }}</p>
+            }
+          </div>
+        </article>
+      </div>
+    }
+
     @if (activeTab() === "skills" && !isDea()) {
       @if (canManage() && !isDea()) {
         <app-competencies-configuration [versionId]="current.apiId" />
@@ -393,6 +464,7 @@
     }
 
     @if (activeTab() === "hours" && !isDea()) {
+      @if (current.apiId && current.status === "draft" && canManageDea()) { <app-referential-requirements [versionId]="current.apiId" [editable]="true" section="hours" (changed)="store.reload()" /> }
       <div class="mt-4 grid gap-4 xl:grid-cols-[1.2fr_.8fr]">
         <article
           class="overflow-hidden rounded-[17px] border border-[#dfe5ec] bg-white shadow-sm"
@@ -432,6 +504,8 @@
                   >{{ volume.hours }} h</span
                 >
               </div>
+            } @empty {
+              <p class="rounded-lg border border-dashed border-slate-300 p-4 text-sm text-slate-600">{{ "referentials.detail.hours.empty" | t }}</p>
             }
           </div>
         </article>
@@ -446,17 +520,18 @@
           </p>
           <div class="mt-5 h-3 overflow-hidden rounded-full bg-[#eef2f6]">
             <div
-              class="h-full w-full bg-[linear-gradient(90deg,#2a64a2,#f59e0b)]"
+              class="h-full bg-[linear-gradient(90deg,#2a64a2,#f59e0b)]" [style.width.%]="allocationPercent()"
             ></div>
           </div>
           <p class="mt-3 text-[11.5px] leading-[1.5] text-[#748095]">
-            {{ "referentials.detail.hours.totalHint" | t }}
+            {{ "trainingRequirements.allocated" | t }}: {{ allocatedHours() }} h · {{ "trainingRequirements.remaining" | t }}: {{ current.totalHours - allocatedHours() }} h
           </p>
         </article>
       </div>
     }
 
     @if (activeTab() === "stages" && !isDea()) {
+      @if (current.apiId && current.status === "draft" && canManageDea()) { <app-referential-requirements [versionId]="current.apiId" [editable]="true" section="stages" (changed)="store.reload()" /> }
       <div class="mt-4 grid gap-4 xl:grid-cols-2">
         @for (stage of current.stageRequirements; track stage.id) {
           <article
@@ -468,7 +543,7 @@
                 ><i class="ph ph-briefcase text-[20px]"></i></span
               ><span
                 class="rounded-full bg-[#eef4fa] px-2.5 py-1 text-[10.5px] font-semibold text-[#2a64a2]"
-                >{{ stage.hours }} h</span
+                >{{ stage.hours === null ? ("referentials.detail.identity.notConfigured" | t) : stage.hours + " h" }}</span
               >
             </div>
             <h2 class="mt-4 text-[14px] font-bold">{{ stage.label | t }}</h2>
@@ -479,7 +554,7 @@
               class="mt-4 text-[10.5px] font-semibold uppercase text-[#1b8f4d]"
             >
               {{
-                stage.mandatory
+                stage.mandatory === null ? ("referentials.detail.stages.obligationUnknown" | t) : stage.mandatory
                   ? ("referentials.detail.hours.mandatory" | t)
                   : ("referentials.detail.hours.optional" | t)
               }}
@@ -495,21 +570,46 @@
       </div>
     }
 
+    @if (activeTab() === "library" && !isDea() && current.apiId) {
+      <app-referential-library [versionId]="current.apiId" [editable]="current.status === 'draft' && canManageDea()" [topicEditable]="current.status === 'draft' && canManageTopics()" [ecsr]="current.familyCode === 'ROAD_EDUCATION'" (changed)="store.reload()" />
+    }
     @if (activeTab() === "certification") {
       <article class="mt-4 rounded-[17px] border border-[#dfe5ec] bg-white p-5 shadow-sm">
         <h2 class="text-base font-bold">{{ "certification.schemeSetup.title" | t }}</h2>
         <p class="mt-1 text-sm text-[#64748b]">{{ "certification.schemeSetup.help" | t }}</p>
-        @if (certificationError()) { <p role="alert" class="mt-2 text-sm text-red-700">{{ "certification.schemeSetup.error" | t }} ({{ certificationError() }})</p> }
-        @if (certificationSchemes().length) {
+        @if (certificationError()) { <p role="alert" class="mt-2 text-sm text-red-700">{{ "certification.schemeSetup.error" | t }} @if (certificationError() !== "request" && certificationError() !== "load") { ({{ ("errors." + certificationError()) | t }}) }</p> }
+        @if (certificationLoading()) { <p class="mt-3 text-sm text-slate-600" role="status">{{ 'referentialReadiness.loading' | t }}</p> }
+        @else if (certificationSchemes().length) {
           <label class="mt-3 block text-sm">{{ "certification.schemeSetup.select" | t }}
-            <select class="mt-1 w-full rounded-lg border p-2" [value]="selectedCertificationId()" (change)="selectedCertificationId.set($any($event.target).value)">
+            <select class="mt-1 w-full rounded-lg border p-2" [value]="selectedCertificationId()" (change)="selectCertification($any($event.target).value)">
               @for (scheme of certificationSchemes(); track scheme.id) { <option [value]="scheme.id">{{ scheme.code }} — {{ scheme.name }} ({{ scheme.status }})</option> }
             </select>
           </label>
-        } @else {
+        } @else if (!certificationError()) {
           <p class="mt-3 text-sm text-amber-700">{{ "certification.schemeSetup.none" | t }}</p>
         }
-        @if (canManageCertification()) {
+        @if (selectedCertificationScheme(); as scheme) {
+          <div class="mt-4 rounded-lg border p-3 space-y-3">
+            <p class="font-semibold text-sm">{{ scheme.name }} — {{ certificationDuration() }} {{ "certification.schemeSetup.minutes" | t }}</p>
+            @for (unit of scheme.units; track unit.id) {
+              <div class="flex flex-wrap items-center gap-2 text-sm"><span class="flex-1 font-medium">{{ unit.code }} — {{ unit.title }}</span>
+                @if (!certificationLoading() && current.status === 'draft' && canManageCertification() && scheme.status.toLowerCase() === 'draft') {
+                  <button type="button" class="rounded border p-2" [disabled]="certificationBusy()" (click)="editUnit(unit)">{{ "certification.schemeSetup.edit" | t }}</button>
+                  <button type="button" class="rounded border p-2 text-red-700" [disabled]="certificationBusy()" (click)="removeCertificationItem('unit', unit.id, unit.title)">{{ "certification.schemeSetup.remove" | t }}</button>
+                }
+              </div>
+            }
+            @for (step of scheme.steps; track step.id) {
+              <div class="flex flex-wrap items-center gap-2 border-t pt-2 text-sm"><div class="flex-1"><p class="font-medium">{{ step.code }} — {{ step.title }}</p><p class="text-slate-500">{{ ('certification.schemeSetup.kinds.' + step.kind) | t }} · {{ step.durationMinutes }} min</p>@for (unit of scheme.units; track unit.id) { @if (unit.id === step.unitId) { <p class="text-slate-500">{{ unit.code }} — {{ unit.title }}</p> } }</div>
+                @if (!certificationLoading() && current.status === 'draft' && canManageCertification() && scheme.status.toLowerCase() === 'draft') {
+                  <button type="button" class="rounded border p-2" [disabled]="certificationBusy()" (click)="editStep(step)">{{ "certification.schemeSetup.edit" | t }}</button>
+                  <button type="button" class="rounded border p-2 text-red-700" [disabled]="certificationBusy()" (click)="removeCertificationItem('step', step.id, step.title)">{{ "certification.schemeSetup.remove" | t }}</button>
+                }
+              </div>
+            }
+          </div>
+        }
+        @if (!certificationLoading() && current.status === 'draft' && canManageCertification()) {
           <form class="mt-4 grid gap-2 md:grid-cols-3" (ngSubmit)="createCertificationScheme()">
             <input name="schemeCode" [(ngModel)]="newSchemeCode" required maxlength="80" class="rounded-lg border p-2 text-sm" [placeholder]="'certification.schemeSetup.code' | t" />
             <input name="schemeName" [(ngModel)]="newSchemeName" required maxlength="240" class="rounded-lg border p-2 text-sm" [placeholder]="'certification.schemeSetup.name' | t" />
@@ -522,7 +622,8 @@
                 <form class="grid gap-2 md:grid-cols-3" (ngSubmit)="addCertificationUnit()">
                   <input name="unitCode" [(ngModel)]="newUnitCode" required maxlength="80" class="rounded-lg border p-2 text-sm" [placeholder]="'certification.schemeSetup.unitCode' | t" />
                   <input name="unitTitle" [(ngModel)]="newUnitTitle" required maxlength="300" class="rounded-lg border p-2 text-sm" [placeholder]="'certification.schemeSetup.unitTitle' | t" />
-                  <button type="submit" [disabled]="certificationBusy()" class="rounded-lg border p-2 text-sm font-semibold disabled:opacity-50">{{ "certification.schemeSetup.addUnit" | t }}</button>
+                  <button type="submit" [disabled]="certificationBusy()" class="rounded-lg border p-2 text-sm font-semibold disabled:opacity-50">{{ (editingUnitId ? "certification.schemeSetup.save" : "certification.schemeSetup.addUnit") | t }}</button>
+                  @if (editingUnitId) { <button type="button" (click)="cancelUnitEdit()" class="rounded border p-2">{{ "certification.schemeSetup.cancel" | t }}</button> }
                 </form>
                 <form class="grid gap-2 md:grid-cols-3" (ngSubmit)="addCertificationStep()">
                   <input name="stepCode" [(ngModel)]="newStepCode" required maxlength="100" class="rounded-lg border p-2 text-sm" [placeholder]="'certification.schemeSetup.stepCode' | t" />
@@ -535,7 +636,8 @@
                     @for (unit of scheme.units; track unit.id) { <option [value]="unit.id">{{ unit.code }} — {{ unit.title }}</option> }
                   </select>
                   <label class="text-sm">{{ "certification.schemeSetup.duration" | t }} <input type="number" name="stepDuration" [(ngModel)]="newStepDuration" min="1" max="10080" class="w-full rounded-lg border p-2 text-sm" /></label>
-                  <button type="submit" [disabled]="certificationBusy()" class="rounded-lg border p-2 text-sm font-semibold disabled:opacity-50">{{ "certification.schemeSetup.addStep" | t }}</button>
+                  <button type="submit" [disabled]="certificationBusy()" class="rounded-lg border p-2 text-sm font-semibold disabled:opacity-50">{{ (editingStepId ? "certification.schemeSetup.save" : "certification.schemeSetup.addStep") | t }}</button>
+                  @if (editingStepId) { <button type="button" (click)="cancelStepEdit()" class="rounded border p-2">{{ "certification.schemeSetup.cancel" | t }}</button> }
                 </form>
                 <form class="grid gap-2 md:grid-cols-3" (ngSubmit)="publishCertificationScheme()">
                   <label class="text-sm">{{ "certification.schemeSetup.effectiveFrom" | t }} <input name="effectiveFrom" type="date" [(ngModel)]="effectiveFrom" required class="w-full rounded-lg border p-2 text-sm" /></label>
@@ -623,6 +725,8 @@
       (saved)="saveVersion($event)"
     />
   </section>
+} @else if (store.loading()) {
+  <p class="mx-auto max-w-[780px] rounded-xl border border-slate-200 bg-white p-6 text-sm" role="status">{{ 'referentialReadiness.loading' | t }}</p>
 } @else {
   <section
     class="mx-auto max-w-[780px] rounded-[18px] border border-dashed border-[#cfd8e3] bg-white p-10 text-center"

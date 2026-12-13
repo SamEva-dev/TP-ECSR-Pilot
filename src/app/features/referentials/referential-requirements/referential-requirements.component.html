@@ -1,0 +1,42 @@
+<div class="mt-4 rounded-lg border bg-white p-4">
+  <p class="text-sm text-slate-600">{{ ('trainingRequirements.' + section() + 'Help') | t }}</p>
+  @if (data(); as result) {
+    @if (section() === 'hours') { <p class="mt-2 text-sm font-semibold">{{ 'trainingRequirements.allocated' | t }}: {{ allocated() }} / {{ result.totalHours }} h</p> }
+    @if (!draft()) { <button type="button" class="mt-2 rounded-lg border px-3 py-2" [disabled]="busy()" (click)="begin()"><i class="ph ph-pencil"></i> {{ 'regulatoryIdentity.edit' | t }}</button> }
+  }
+  @if (draft(); as d) {
+    @if (section() === 'hours') {
+      @for (r of d.volumes; track $index; let i = $index) {
+        <div class="mt-3 grid gap-2 rounded-lg border p-3 sm:grid-cols-2">
+          <label class="text-sm">{{ 'trainingRequirements.code' | t }}<input class="mt-1 w-full rounded border p-2" type="text" maxlength="64" [disabled]="busy()" [ngModel]="r.code" (ngModelChange)="volume(i, {code: $event})" /></label>
+          <label class="text-sm">{{ 'trainingRequirements.label' | t }}<input class="mt-1 w-full rounded border p-2" type="text" maxlength="300" [disabled]="busy()" [ngModel]="r.label" (ngModelChange)="volume(i, {label: $event})" /></label>
+          <label class="text-sm">{{ 'trainingRequirements.hours' | t }}<input class="mt-1 w-full rounded border p-2" type="number" min="1" max="100000" step="1" [disabled]="busy()" [ngModel]="r.hours" (ngModelChange)="volume(i, {hours: $event})" /></label>
+          <label class="text-sm">{{ 'trainingRequirements.category' | t }}<select class="mt-1 w-full rounded border p-2" [disabled]="busy()" [ngModel]="r.category" (ngModelChange)="volume(i, {category: $event})">@for (c of categories; track c) { <option [value]="c">{{ ('trainingRequirements.categories.' + c) | t }}</option> }</select></label>
+          <label class="flex items-center gap-2 text-sm"><input type="checkbox" [disabled]="busy()" [ngModel]="r.mandatory" (ngModelChange)="volume(i, {mandatory: $event})" />{{ 'trainingRequirements.mandatory' | t }}</label>
+          <button type="button" class="rounded border px-2 py-1 text-sm text-red-700" [disabled]="busy()" (click)="remove(i)">{{ 'trainingRequirements.remove' | t }}</button>
+        </div>
+      }
+    }
+    @if (section() === 'stages') {
+      @for (r of d.placements; track $index; let i = $index) {
+        <div class="mt-3 grid gap-2 rounded-lg border p-3 sm:grid-cols-2">
+          <label class="text-sm">{{ 'trainingRequirements.code' | t }}<input class="mt-1 w-full rounded border p-2" type="text" maxlength="64" [disabled]="busy()" [ngModel]="r.code" (ngModelChange)="placement(i, {code: $event})" /></label>
+          <label class="text-sm">{{ 'trainingRequirements.label' | t }}<input class="mt-1 w-full rounded border p-2" type="text" maxlength="300" [disabled]="busy()" [ngModel]="r.label" (ngModelChange)="placement(i, {label: $event})" /></label>
+          <label class="text-sm">{{ 'trainingRequirements.hours' | t }}<input class="mt-1 w-full rounded border p-2" type="number" min="1" max="100000" step="1" [disabled]="busy()" [ngModel]="r.hours" (ngModelChange)="placement(i, {hours: $event})" /></label>
+          <label class="text-sm">{{ 'trainingRequirements.objective' | t }}<textarea class="mt-1 w-full rounded border p-2" maxlength="2000" [disabled]="busy()" [ngModel]="r.objective" (ngModelChange)="placement(i, {objective: $event})"></textarea></label>
+          <label class="flex items-center gap-2 text-sm"><input type="checkbox" [disabled]="busy()" [ngModel]="r.mandatory" (ngModelChange)="placement(i, {mandatory: $event})" />{{ 'trainingRequirements.mandatory' | t }}</label>
+          <button type="button" class="rounded border px-2 py-1 text-sm text-red-700" [disabled]="busy()" (click)="remove(i)">{{ 'trainingRequirements.remove' | t }}</button>
+        </div>
+      }
+    }
+    <button type="button" class="mt-3 rounded-lg border px-3 py-2" [disabled]="busy() || (section() === 'hours' ? d.volumes.length : d.placements.length) >= 100" (click)="add()"><i class="ph ph-plus"></i> {{ 'trainingRequirements.add' | t }}</button>
+    @if (!valid()) { <p role="alert" class="mt-2 text-sm text-red-700">{{ 'trainingRequirements.invalid' | t }}</p> }
+    <div class="mt-3 flex justify-end gap-2">
+      <button type="button" class="rounded border px-3 py-2" [disabled]="busy()" (click)="cancel()">{{ 'regulatoryIdentity.cancel' | t }}</button>
+      <button type="button" class="rounded bg-[#2b66a4] px-3 py-2 text-white disabled:opacity-50" [disabled]="busy() || !valid() || !editable()" (click)="save()">{{ 'regulatoryIdentity.save' | t }}</button>
+    </div>
+  }
+  @if (error()) { <p role="alert" class="mt-2 text-sm text-red-700">{{ ('regulatoryIdentity.' + error()) | t }}</p><button type="button" class="mt-2 rounded border px-3 py-2" [disabled]="busy()" (click)="load()">{{ 'regulatoryIdentity.reload' | t }}</button> }
+  @if (saved()) { <p role="status" class="mt-2 text-sm text-green-700">{{ 'trainingRequirements.saved' | t }}</p> }
+  @if (busy()) { <p role="status" class="mt-2 text-sm">{{ 'regulatoryIdentity.loading' | t }}</p> }
+</div>

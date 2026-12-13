@@ -26,6 +26,18 @@ export class CertificationApiService {
   addSchemeStep(id: string, body: { unitId: string | null; code: string; title: string; kind: string; durationMinutes: number; sortOrder: number }) {
     return this.http.post<CertificationScheme>(`${this.base}/schemes/${encodeURIComponent(id)}/steps`, body);
   }
+  updateSchemeUnit(id: string, unitId: string, body: { code: string; title: string; sortOrder: number; expectedVersion: number }) {
+    return this.http.put<CertificationScheme>(`${this.base}/schemes/${encodeURIComponent(id)}/units/${encodeURIComponent(unitId)}`, body);
+  }
+  updateSchemeStep(id: string, stepId: string, body: { unitId: string | null; code: string; title: string; kind: string; durationMinutes: number; sortOrder: number; expectedVersion: number }) {
+    return this.http.put<CertificationScheme>(`${this.base}/schemes/${encodeURIComponent(id)}/steps/${encodeURIComponent(stepId)}`, body);
+  }
+  removeSchemeUnit(id: string, unitId: string, expectedVersion: number) {
+    return this.http.delete<CertificationScheme>(`${this.base}/schemes/${encodeURIComponent(id)}/units/${encodeURIComponent(unitId)}?expectedVersion=${expectedVersion}`);
+  }
+  removeSchemeStep(id: string, stepId: string, expectedVersion: number) {
+    return this.http.delete<CertificationScheme>(`${this.base}/schemes/${encodeURIComponent(id)}/steps/${encodeURIComponent(stepId)}?expectedVersion=${expectedVersion}`);
+  }
   publishScheme(id: string, body: { effectiveFrom: string; effectiveTo: string | null }) {
     return this.http.post<CertificationScheme>(`${this.base}/schemes/${encodeURIComponent(id)}/publish`, body);
   }
