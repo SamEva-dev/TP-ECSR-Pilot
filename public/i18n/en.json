@@ -5463,6 +5463,18 @@
     "results": "Results"
   },
   "competencyConfig": {
+    "validation": {
+      "requiredHint": "Fields marked with an asterisk (*) are required.",
+      "codeRequired": "Code is required.",
+      "codeLength": "Code must not exceed 80 characters.",
+      "codeConflict": "This code is already used in this referential.",
+      "titleRequired": "Label is required.",
+      "titleLength": "Label must not exceed 300 characters.",
+      "orderInvalid": "Enter a non-negative integer (maximum 2,147,483,647).",
+      "parentInvalid": "Select a valid parent block.",
+      "kindInvalid": "Select a valid type.",
+      "fixFields": "Correct the highlighted fields."
+    },
     "selectVersion": "Select a version",
     "readOnly": "Read-only version or insufficient edit permissions.",
     "retry": "Retry",

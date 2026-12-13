@@ -5463,6 +5463,18 @@
     "results": "Résultats"
   },
   "competencyConfig": {
+    "validation": {
+      "requiredHint": "Les champs marqués d’un astérisque (*) sont obligatoires.",
+      "codeRequired": "Le code est obligatoire.",
+      "codeLength": "Le code ne doit pas dépasser 80 caractères.",
+      "codeConflict": "Ce code est déjà utilisé dans ce référentiel.",
+      "titleRequired": "Le libellé est obligatoire.",
+      "titleLength": "Le libellé ne doit pas dépasser 300 caractères.",
+      "orderInvalid": "Saisissez un entier positif ou nul (maximum 2 147 483 647).",
+      "parentInvalid": "Sélectionnez un bloc parent valide.",
+      "kindInvalid": "Sélectionnez un type valide.",
+      "fixFields": "Corrigez les champs signalés."
+    },
     "selectVersion": "Sélectionner une version",
     "readOnly": "Version en lecture seule ou droits de modification insuffisants.",
     "retry": "Réessayer",

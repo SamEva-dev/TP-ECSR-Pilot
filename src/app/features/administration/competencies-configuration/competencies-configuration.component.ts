@@ -42,6 +42,7 @@ export class CompetenciesConfigurationComponent {
   readonly items = signal<CompetencyDefinitionDto[]>([]);
   readonly loading = signal(false);
   readonly editorOpen = signal(false);
+  readonly submitted = signal(false);
   readonly deleteOpen = signal(false);
   readonly pendingDelete = signal<CompetencyDefinitionDto | null>(null);
   readonly query = signal("");
@@ -95,23 +96,42 @@ export class CompetenciesConfigurationComponent {
   readyToEdit() { return this.session.hasValidToken() && this.loadedScope === this.scope() && this.canEdit() && !this.busy() && !this.loading() && !this.loadFailed(); }
   openCreate(parentId = "") {
     if (!this.readyToEdit()) return;
-    this.editorScope = this.scope(); this.error.set("");
+    this.editorScope = this.scope(); this.error.set(""); this.submitted.set(false);
     const next = this.items().length ? Math.max(...this.items().map(x => x.sortOrder ?? 0)) + 1 : 10;
     this.draft = { ...this.emptyDraft(), parentId, sortOrder: next }; this.editorOpen.set(true);
   }
   openEdit(item: CompetencyDefinitionDto) {
     if (!this.readyToEdit() || !this.items().some(x => x.id === item.id)) return;
-    this.editorScope = this.scope(); this.error.set("");
+    this.editorScope = this.scope(); this.error.set(""); this.submitted.set(false);
     this.draft = { id:item.id, parentId:item.parentId ?? "", code:item.code, title:item.title, kind:item.kind.toLowerCase(), sortOrder:item.sortOrder, active:item.active, evaluationCriteria:item.evaluationCriteria ?? "" }; this.editorOpen.set(true);
   }
   closeEditor() { if (!this.busy()) this.editorOpen.set(false); }
-  validDraft() {
+  fieldError(field: "code" | "title" | "sortOrder" | "parentId" | "evaluationCriteria" | "kind"): string {
     const d = this.draft;
-    return !!d.code.trim() && d.code.trim().length <= 80 && !!d.title.trim() && d.title.trim().length <= 300 && d.evaluationCriteria.length <= 8000 && Number.isInteger(Number(d.sortOrder)) && Number(d.sortOrder) >= 0 &&
-      (!d.parentId || (d.parentId !== d.id && this.roots().some(x => x.id === d.parentId) && (!d.id || !this.children(d.id).length)));
+    switch (field) {
+      case "code":
+        if (!d.code.trim()) return "competencyConfig.validation.codeRequired";
+        if (d.code.trim().length > 80) return "competencyConfig.validation.codeLength";
+        if (this.items().some(x => x.id !== d.id && x.code.trim().toUpperCase() === d.code.trim().toUpperCase())) return "competencyConfig.validation.codeConflict";
+        return "";
+      case "title": return !d.title.trim() ? "competencyConfig.validation.titleRequired" : d.title.trim().length > 300 ? "competencyConfig.validation.titleLength" : "";
+      case "sortOrder": return d.sortOrder == null || !Number.isInteger(Number(d.sortOrder)) || Number(d.sortOrder) < 0 || Number(d.sortOrder) > 2147483647 ? "competencyConfig.validation.orderInvalid" : "";
+      case "parentId": return d.parentId && (d.parentId === d.id || !this.roots().some(x => x.id === d.parentId) || (!!d.id && !!this.children(d.id).length)) ? "competencyConfig.validation.parentInvalid" : "";
+      case "evaluationCriteria": return d.evaluationCriteria.length > 8000 ? "competencyConfig.criteriaTooLong" : "";
+      case "kind": return ["learning", "professional", "transversal"].includes(d.kind) ? "" : "competencyConfig.validation.kindInvalid";
+    }
+  }
+  visibleFieldError(field: Parameters<CompetenciesConfigurationComponent["fieldError"]>[0], touched: boolean | null): string {
+    return this.submitted() || touched === true ? this.fieldError(field) : "";
+  }
+  validDraft() {
+    return !this.fieldError("code") && !this.fieldError("title") && !this.fieldError("sortOrder") && !this.fieldError("parentId") && !this.fieldError("evaluationCriteria") && !this.fieldError("kind");
   }
   async save() {
-    if (!this.editorOpen() || this.editorScope !== this.scope() || !this.validDraft()) return;
+    if (!this.editorOpen() || this.editorScope !== this.scope()) return;
+    this.submitted.set(true);
+    this.error.set("");
+    if (!this.validDraft() || !this.readyToEdit()) return;
     const d = this.draft;
     const body = { parentId:d.parentId || null, code:d.code.trim(), title:d.title.trim(), kind:d.kind, sortOrder:Number(d.sortOrder), active:d.active, evaluationCriteria:d.evaluationCriteria };
     await this.mutate(v => d.id ? firstValueFrom(this.api.updateCompetency(v,d.id,body)) : firstValueFrom(this.api.createCompetency(v,body)), "competencyConfig.api.saveError");
@@ -145,7 +165,7 @@ export class CompetenciesConfigurationComponent {
     } catch (error) {
       if (this.destroyed || generation !== this.contextGeneration || scope !== this.scope()) return;
       const code = apiErrorCode(error);
-      this.error.set(code === "COMPETENCY_CRITERIA_TOO_LONG" ? "competencyConfig.criteriaTooLong" : code === "REFERENTIAL_COMPETENCIES_READ_ONLY" ? "competencyConfig.readOnly" : fallback);
+      this.error.set(code === "COMPETENCY_CODE_CONFLICT" ? "competencyConfig.validation.codeConflict" : code === "COMPETENCY_CODE_REQUIRED" ? "competencyConfig.validation.codeRequired" : code === "COMPETENCY_TITLE_REQUIRED" ? "competencyConfig.validation.titleRequired" : code === "COMPETENCY_PARENT_INVALID" ? "competencyConfig.validation.parentInvalid" : code === "COMPETENCY_KIND_INVALID" ? "competencyConfig.validation.kindInvalid" : code === "COMPETENCY_CRITERIA_TOO_LONG" ? "competencyConfig.criteriaTooLong" : code === "REFERENTIAL_COMPETENCIES_READ_ONLY" ? "competencyConfig.readOnly" : fallback);
     } finally { if (!this.destroyed && generation === this.contextGeneration && scope === this.scope()) this.busy.set(false); }
   }
   async reload(v = this.referentialVersionId(), scope = this.scope()) {
