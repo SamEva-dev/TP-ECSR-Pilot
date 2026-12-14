@@ -6312,7 +6312,21 @@
       "assessment": "Évaluation",
       "other": "Autre"
     },
-    "remaining": "Heures restant à répartir"
+    "remaining": "Heures restant à répartir",
+    "requiredHelp": "Les champs marqués d’un astérisque (*) sont obligatoires.",
+    "codeRequired": "Le code est obligatoire.",
+    "codeFormat": "Utilisez 1 à 64 lettres ASCII, chiffres, tirets ou underscores.",
+    "codeDuplicate": "Ce code est déjà utilisé dans cette liste.",
+    "labelRequired": "Le libellé est obligatoire.",
+    "labelLength": "Le libellé doit contenir au maximum 300 caractères.",
+    "hoursRequired": "Le nombre d’heures est obligatoire.",
+    "hoursRange": "Saisissez un nombre entier de 1 à 100 000 heures.",
+    "categoryRequired": "Sélectionnez une catégorie valide.",
+    "objectiveLength": "L’objectif doit contenir au maximum 2 000 caractères.",
+    "partialHelp": "Vous pouvez enregistrer cette répartition partielle en brouillon.",
+    "savePartial": "Enregistrer le brouillon incomplet",
+    "excess": "Dépassement du volume déclaré",
+    "complete": "Répartition complète."
   },
   "referentialLibrary": {
     "topics": "Bibliothèque pédagogique",

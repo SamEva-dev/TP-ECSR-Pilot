@@ -6312,7 +6312,21 @@
       "assessment": "Assessment",
       "other": "Other"
     },
-    "remaining": "Hours remaining to allocate"
+    "remaining": "Hours remaining to allocate",
+    "requiredHelp": "Fields marked with an asterisk (*) are required.",
+    "codeRequired": "Code is required.",
+    "codeFormat": "Use 1 to 64 ASCII letters, digits, hyphens or underscores.",
+    "codeDuplicate": "This code is already used in this list.",
+    "labelRequired": "Label is required.",
+    "labelLength": "Label must not exceed 300 characters.",
+    "hoursRequired": "Hours are required.",
+    "hoursRange": "Enter a whole number between 1 and 100,000 hours.",
+    "categoryRequired": "Select a valid category.",
+    "objectiveLength": "Objective must not exceed 2,000 characters.",
+    "partialHelp": "You can save this partial allocation as a draft.",
+    "savePartial": "Save incomplete draft",
+    "excess": "Declared volume exceeded",
+    "complete": "Allocation complete."
   },
   "referentialLibrary": {
     "topics": "Learning library",
