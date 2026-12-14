@@ -1,19 +1,19 @@
-<div class="mt-3 rounded-lg border p-3">
+<div class="mt-3 rounded-xl border p-3 border-[#dfe5ec] bg-white shadow-sm">
   <p class="text-sm">{{ 'referentialModules.help' | t }}</p>
-  @if (editable() && data() && !draft()) { <button type="button" class="mt-2 rounded-lg border px-3 py-2 text-sm" [disabled]="busy()" (click)="begin()"><i class="ph ph-pencil"></i> {{ 'regulatoryIdentity.edit' | t }}</button> }
+  @if (editable() && data() && !draft()) { <button type="button" class="mt-2 rounded-xl border px-3 py-2 text-sm border-[#d9e0e9] bg-white hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b66a4] disabled:opacity-50" [disabled]="busy()" (click)="begin()"><i class="ph ph-pencil"></i> {{ 'regulatoryIdentity.edit' | t }}</button> }
   @if (data(); as row) {
     @if (draft(); as selected) {
-      <button type="button" class="mt-2 rounded-lg border px-3 py-2 text-sm" [disabled]="busy()" (click)="copyProgram()">{{ 'referentialModules.copy' | t }}</button>
+      <button type="button" class="mt-2 rounded-xl border px-3 py-2 text-sm border-[#d9e0e9] bg-white hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b66a4] disabled:opacity-50" [disabled]="busy()" (click)="copyProgram()">{{ 'referentialModules.copy' | t }}</button>
       <div class="mt-3 grid gap-2 sm:grid-cols-2">
         @for (module of row.programModules; track module) {
-          <label class="flex items-center gap-2 rounded-lg border p-2 text-sm"><input type="checkbox" [checked]="selected.includes(module)" [disabled]="busy()" (change)="toggle(module, $any($event.target).checked)" />{{ ('programs.modules.' + module) | t }}</label>
+          <label class="flex items-center gap-2 rounded-xl border p-2 text-sm border-[#dfe5ec]"><input type="checkbox" [checked]="selected.includes(module)" [disabled]="busy()" (change)="toggle(module, $any($event.target).checked)" />{{ ('programs.modules.' + module) | t }}</label>
         }
       </div>
       @if (!valid()) { <p class="mt-2 text-sm text-red-700" role="alert">{{ 'referentialModules.invalid' | t }}</p> }
-      <div class="mt-3 flex justify-end gap-2"><button type="button" class="rounded-lg border px-3 py-2" [disabled]="busy()" (click)="cancel()">{{ 'regulatoryIdentity.cancel' | t }}</button><button type="button" class="rounded-lg bg-[#2b66a4] px-3 py-2 text-white disabled:opacity-50" [disabled]="busy() || !valid() || !editable()" (click)="save()">{{ 'regulatoryIdentity.save' | t }}</button></div>
+      <div class="mt-3 flex justify-end gap-2"><button type="button" class="rounded-xl border px-3 py-2 border-[#d9e0e9] bg-white hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b66a4] disabled:opacity-50" [disabled]="busy()" (click)="cancel()">{{ 'regulatoryIdentity.cancel' | t }}</button><button type="button" class="rounded-lg bg-[#2b66a4] px-3 py-2 text-white disabled:opacity-50" [disabled]="busy() || !valid() || !editable()" (click)="save()">{{ 'regulatoryIdentity.save' | t }}</button></div>
     }
   }
-  @if (error()) { <p class="mt-2 text-sm text-red-700" role="alert">{{ ('regulatoryIdentity.' + error()) | t }}</p><button type="button" class="mt-2 rounded-lg border px-3 py-2" [disabled]="busy()" (click)="load()">{{ 'regulatoryIdentity.reload' | t }}</button> }
+  @if (error()) { <p class="mt-2 text-sm text-red-700" role="alert">{{ ('regulatoryIdentity.' + error()) | t }}</p><button type="button" class="mt-2 rounded-xl border px-3 py-2 border-[#d9e0e9] bg-white hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b66a4] disabled:opacity-50" [disabled]="busy()" (click)="load()">{{ 'regulatoryIdentity.reload' | t }}</button> }
   @if (saved()) { <p class="mt-2 text-sm text-green-700" role="status">{{ 'regulatoryIdentity.saved' | t }}</p> }
   @if (busy()) { <p class="mt-2 text-sm" role="status">{{ 'regulatoryIdentity.loading' | t }}</p> }
 </div>

@@ -15,6 +15,15 @@
   --ecsr-border: #d8dfe9;
 }
 
+/* Tailwind 4 uses currentColor for uncoloured borders. Keep the product's
+   neutral border token as the default in the base layer so utilities such as
+   border-red-400, focus:border-blue-400 and explicit card colours still win. */
+@layer base {
+  *, ::before, ::after, ::backdrop, ::file-selector-button {
+    border-color: var(--ecsr-border, #d8dfe9);
+  }
+}
+
 html,
 body {
   min-height: 100%;

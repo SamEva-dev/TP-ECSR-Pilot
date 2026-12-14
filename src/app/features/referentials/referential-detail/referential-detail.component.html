@@ -581,7 +581,7 @@
         @if (certificationLoading()) { <p class="mt-3 text-sm text-slate-600" role="status">{{ 'referentialReadiness.loading' | t }}</p> }
         @else if (certificationSchemes().length) {
           <label class="mt-3 block text-sm">{{ "certification.schemeSetup.select" | t }}
-            <select class="mt-1 w-full rounded-lg border p-2" [value]="selectedCertificationId()" (change)="selectCertification($any($event.target).value)">
+            <select class="mt-1 w-full rounded-xl border p-2 border-[#dce3eb] bg-white focus:outline-none focus:border-[#9ab8d7] focus:ring-2 focus:ring-blue-100 disabled:opacity-60" [value]="selectedCertificationId()" (change)="selectCertification($any($event.target).value)">
               @for (scheme of certificationSchemes(); track scheme.id) { <option [value]="scheme.id">{{ scheme.code }} — {{ scheme.name }} ({{ scheme.status }})</option> }
             </select>
           </label>
@@ -589,21 +589,21 @@
           <p class="mt-3 text-sm text-amber-700">{{ "certification.schemeSetup.none" | t }}</p>
         }
         @if (selectedCertificationScheme(); as scheme) {
-          <div class="mt-4 rounded-lg border p-3 space-y-3">
+          <div class="mt-4 rounded-xl border p-3 space-y-3 border-[#dfe5ec]">
             <p class="font-semibold text-sm">{{ scheme.name }} — {{ certificationDuration() }} {{ "certification.schemeSetup.minutes" | t }}</p>
             @for (unit of scheme.units; track unit.id) {
               <div class="flex flex-wrap items-center gap-2 text-sm"><span class="flex-1 font-medium">{{ unit.code }} — {{ unit.title }}</span>
                 @if (!certificationLoading() && current.status === 'draft' && canManageCertification() && scheme.status.toLowerCase() === 'draft') {
-                  <button type="button" class="rounded border p-2" [disabled]="certificationBusy()" (click)="editUnit(unit)">{{ "certification.schemeSetup.edit" | t }}</button>
-                  <button type="button" class="rounded border p-2 text-red-700" [disabled]="certificationBusy()" (click)="removeCertificationItem('unit', unit.id, unit.title)">{{ "certification.schemeSetup.remove" | t }}</button>
+                  <button type="button" class="rounded-xl border p-2 border-[#d9e0e9] bg-white hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b66a4] disabled:opacity-50" [disabled]="certificationBusy()" (click)="editUnit(unit)">{{ "certification.schemeSetup.edit" | t }}</button>
+                  <button type="button" class="rounded-xl border p-2 text-red-700 border-red-200 bg-red-50 hover:bg-red-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b66a4] disabled:opacity-50" [disabled]="certificationBusy()" (click)="removeCertificationItem('unit', unit.id, unit.title)">{{ "certification.schemeSetup.remove" | t }}</button>
                 }
               </div>
             }
             @for (step of scheme.steps; track step.id) {
-              <div class="flex flex-wrap items-center gap-2 border-t pt-2 text-sm"><div class="flex-1"><p class="font-medium">{{ step.code }} — {{ step.title }}</p><p class="text-slate-500">{{ ('certification.schemeSetup.kinds.' + step.kind) | t }} · {{ step.durationMinutes }} min</p>@for (unit of scheme.units; track unit.id) { @if (unit.id === step.unitId) { <p class="text-slate-500">{{ unit.code }} — {{ unit.title }}</p> } }</div>
+              <div class="flex flex-wrap items-center gap-2 border-t pt-2 text-sm border-[#dfe5ec]"><div class="flex-1"><p class="font-medium">{{ step.code }} — {{ step.title }}</p><p class="text-slate-500">{{ ('certification.schemeSetup.kinds.' + step.kind) | t }} · {{ step.durationMinutes }} min</p>@for (unit of scheme.units; track unit.id) { @if (unit.id === step.unitId) { <p class="text-slate-500">{{ unit.code }} — {{ unit.title }}</p> } }</div>
                 @if (!certificationLoading() && current.status === 'draft' && canManageCertification() && scheme.status.toLowerCase() === 'draft') {
-                  <button type="button" class="rounded border p-2" [disabled]="certificationBusy()" (click)="editStep(step)">{{ "certification.schemeSetup.edit" | t }}</button>
-                  <button type="button" class="rounded border p-2 text-red-700" [disabled]="certificationBusy()" (click)="removeCertificationItem('step', step.id, step.title)">{{ "certification.schemeSetup.remove" | t }}</button>
+                  <button type="button" class="rounded-xl border p-2 border-[#d9e0e9] bg-white hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b66a4] disabled:opacity-50" [disabled]="certificationBusy()" (click)="editStep(step)">{{ "certification.schemeSetup.edit" | t }}</button>
+                  <button type="button" class="rounded-xl border p-2 text-red-700 border-red-200 bg-red-50 hover:bg-red-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b66a4] disabled:opacity-50" [disabled]="certificationBusy()" (click)="removeCertificationItem('step', step.id, step.title)">{{ "certification.schemeSetup.remove" | t }}</button>
                 }
               </div>
             }
@@ -611,37 +611,37 @@
         }
         @if (!certificationLoading() && current.status === 'draft' && canManageCertification()) {
           <form class="mt-4 grid gap-2 md:grid-cols-3" (ngSubmit)="createCertificationScheme()">
-            <input name="schemeCode" [(ngModel)]="newSchemeCode" required maxlength="80" class="rounded-lg border p-2 text-sm" [placeholder]="'certification.schemeSetup.code' | t" />
-            <input name="schemeName" [(ngModel)]="newSchemeName" required maxlength="240" class="rounded-lg border p-2 text-sm" [placeholder]="'certification.schemeSetup.name' | t" />
+            <input name="schemeCode" [(ngModel)]="newSchemeCode" required maxlength="80" class="rounded-xl border p-2 text-sm border-[#dce3eb] bg-white focus:outline-none focus:border-[#9ab8d7] focus:ring-2 focus:ring-blue-100 disabled:opacity-60" [placeholder]="'certification.schemeSetup.code' | t" />
+            <input name="schemeName" [(ngModel)]="newSchemeName" required maxlength="240" class="rounded-xl border p-2 text-sm border-[#dce3eb] bg-white focus:outline-none focus:border-[#9ab8d7] focus:ring-2 focus:ring-blue-100 disabled:opacity-60" [placeholder]="'certification.schemeSetup.name' | t" />
             <button type="submit" [disabled]="certificationBusy()" class="rounded-lg bg-[#2b66a4] p-2 text-sm font-semibold text-white disabled:opacity-50">{{ "certification.schemeSetup.create" | t }}</button>
           </form>
           @if (selectedCertificationScheme(); as scheme) {
-            <div class="mt-4 space-y-3 border-t pt-4">
+            <div class="mt-4 space-y-3 border-t pt-4 border-[#dfe5ec]">
               <p class="text-sm font-semibold">{{ scheme.name }} — {{ scheme.units.length }} {{ "certification.schemeSetup.units" | t }}, {{ scheme.steps.length }} {{ "certification.schemeSetup.steps" | t }}</p>
               @if (scheme.status.toLowerCase() === 'draft') {
                 <form class="grid gap-2 md:grid-cols-3" (ngSubmit)="addCertificationUnit()">
-                  <input name="unitCode" [(ngModel)]="newUnitCode" required maxlength="80" class="rounded-lg border p-2 text-sm" [placeholder]="'certification.schemeSetup.unitCode' | t" />
-                  <input name="unitTitle" [(ngModel)]="newUnitTitle" required maxlength="300" class="rounded-lg border p-2 text-sm" [placeholder]="'certification.schemeSetup.unitTitle' | t" />
-                  <button type="submit" [disabled]="certificationBusy()" class="rounded-lg border p-2 text-sm font-semibold disabled:opacity-50">{{ (editingUnitId ? "certification.schemeSetup.save" : "certification.schemeSetup.addUnit") | t }}</button>
-                  @if (editingUnitId) { <button type="button" (click)="cancelUnitEdit()" class="rounded border p-2">{{ "certification.schemeSetup.cancel" | t }}</button> }
+                  <input name="unitCode" [(ngModel)]="newUnitCode" required maxlength="80" class="rounded-xl border p-2 text-sm border-[#dce3eb] bg-white focus:outline-none focus:border-[#9ab8d7] focus:ring-2 focus:ring-blue-100 disabled:opacity-60" [placeholder]="'certification.schemeSetup.unitCode' | t" />
+                  <input name="unitTitle" [(ngModel)]="newUnitTitle" required maxlength="300" class="rounded-xl border p-2 text-sm border-[#dce3eb] bg-white focus:outline-none focus:border-[#9ab8d7] focus:ring-2 focus:ring-blue-100 disabled:opacity-60" [placeholder]="'certification.schemeSetup.unitTitle' | t" />
+                  <button type="submit" [disabled]="certificationBusy()" class="rounded-xl border p-2 text-sm font-semibold disabled:opacity-50 border-[#d9e0e9] bg-white hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b66a4]">{{ (editingUnitId ? "certification.schemeSetup.save" : "certification.schemeSetup.addUnit") | t }}</button>
+                  @if (editingUnitId) { <button type="button" (click)="cancelUnitEdit()" class="rounded-xl border p-2 border-[#d9e0e9] bg-white hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b66a4] disabled:opacity-50">{{ "certification.schemeSetup.cancel" | t }}</button> }
                 </form>
                 <form class="grid gap-2 md:grid-cols-3" (ngSubmit)="addCertificationStep()">
-                  <input name="stepCode" [(ngModel)]="newStepCode" required maxlength="100" class="rounded-lg border p-2 text-sm" [placeholder]="'certification.schemeSetup.stepCode' | t" />
-                  <input name="stepTitle" [(ngModel)]="newStepTitle" required maxlength="300" class="rounded-lg border p-2 text-sm" [placeholder]="'certification.schemeSetup.stepTitle' | t" />
-                  <select name="stepKind" [(ngModel)]="newStepKind" class="rounded-lg border p-2 text-sm">
+                  <input name="stepCode" [(ngModel)]="newStepCode" required maxlength="100" class="rounded-xl border p-2 text-sm border-[#dce3eb] bg-white focus:outline-none focus:border-[#9ab8d7] focus:ring-2 focus:ring-blue-100 disabled:opacity-60" [placeholder]="'certification.schemeSetup.stepCode' | t" />
+                  <input name="stepTitle" [(ngModel)]="newStepTitle" required maxlength="300" class="rounded-xl border p-2 text-sm border-[#dce3eb] bg-white focus:outline-none focus:border-[#9ab8d7] focus:ring-2 focus:ring-blue-100 disabled:opacity-60" [placeholder]="'certification.schemeSetup.stepTitle' | t" />
+                  <select name="stepKind" [(ngModel)]="newStepKind" class="rounded-xl border p-2 text-sm border-[#dce3eb] bg-white focus:outline-none focus:border-[#9ab8d7] focus:ring-2 focus:ring-blue-100 disabled:opacity-60">
                     @for (kind of ['Practical','TechnicalInterview','ProfessionalQuestionnaire','Presentation','ProductionQuestioning','FinalInterview','Other']; track kind) { <option [value]="kind">{{ 'certification.schemeSetup.kinds.' + kind | t }}</option> }
                   </select>
-                  <select name="stepUnit" [(ngModel)]="newStepUnitId" class="rounded-lg border p-2 text-sm">
+                  <select name="stepUnit" [(ngModel)]="newStepUnitId" class="rounded-xl border p-2 text-sm border-[#dce3eb] bg-white focus:outline-none focus:border-[#9ab8d7] focus:ring-2 focus:ring-blue-100 disabled:opacity-60">
                     <option value="">{{ "certification.schemeSetup.noUnit" | t }}</option>
                     @for (unit of scheme.units; track unit.id) { <option [value]="unit.id">{{ unit.code }} — {{ unit.title }}</option> }
                   </select>
-                  <label class="text-sm">{{ "certification.schemeSetup.duration" | t }} <input type="number" name="stepDuration" [(ngModel)]="newStepDuration" min="1" max="10080" class="w-full rounded-lg border p-2 text-sm" /></label>
-                  <button type="submit" [disabled]="certificationBusy()" class="rounded-lg border p-2 text-sm font-semibold disabled:opacity-50">{{ (editingStepId ? "certification.schemeSetup.save" : "certification.schemeSetup.addStep") | t }}</button>
-                  @if (editingStepId) { <button type="button" (click)="cancelStepEdit()" class="rounded border p-2">{{ "certification.schemeSetup.cancel" | t }}</button> }
+                  <label class="text-sm">{{ "certification.schemeSetup.duration" | t }} <input type="number" name="stepDuration" [(ngModel)]="newStepDuration" min="1" max="10080" class="w-full rounded-xl border p-2 text-sm border-[#dce3eb] bg-white focus:outline-none focus:border-[#9ab8d7] focus:ring-2 focus:ring-blue-100 disabled:opacity-60" /></label>
+                  <button type="submit" [disabled]="certificationBusy()" class="rounded-xl border p-2 text-sm font-semibold disabled:opacity-50 border-[#d9e0e9] bg-white hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b66a4]">{{ (editingStepId ? "certification.schemeSetup.save" : "certification.schemeSetup.addStep") | t }}</button>
+                  @if (editingStepId) { <button type="button" (click)="cancelStepEdit()" class="rounded-xl border p-2 border-[#d9e0e9] bg-white hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b66a4] disabled:opacity-50">{{ "certification.schemeSetup.cancel" | t }}</button> }
                 </form>
                 <form class="grid gap-2 md:grid-cols-3" (ngSubmit)="publishCertificationScheme()">
-                  <label class="text-sm">{{ "certification.schemeSetup.effectiveFrom" | t }} <input name="effectiveFrom" type="date" [(ngModel)]="effectiveFrom" required class="w-full rounded-lg border p-2 text-sm" /></label>
-                  <label class="text-sm">{{ "certification.schemeSetup.effectiveTo" | t }} <input name="effectiveTo" type="date" [(ngModel)]="effectiveTo" class="w-full rounded-lg border p-2 text-sm" /></label>
+                  <label class="text-sm">{{ "certification.schemeSetup.effectiveFrom" | t }} <input name="effectiveFrom" type="date" [(ngModel)]="effectiveFrom" required class="w-full rounded-xl border p-2 text-sm border-[#dce3eb] bg-white focus:outline-none focus:border-[#9ab8d7] focus:ring-2 focus:ring-blue-100 disabled:opacity-60" /></label>
+                  <label class="text-sm">{{ "certification.schemeSetup.effectiveTo" | t }} <input name="effectiveTo" type="date" [(ngModel)]="effectiveTo" class="w-full rounded-xl border p-2 text-sm border-[#dce3eb] bg-white focus:outline-none focus:border-[#9ab8d7] focus:ring-2 focus:ring-blue-100 disabled:opacity-60" /></label>
                   <button type="submit" [disabled]="certificationBusy() || !scheme.units.length || !scheme.steps.length" class="rounded-lg bg-[#218653] p-2 text-sm font-semibold text-white disabled:opacity-50">{{ "certification.schemeSetup.publish" | t }}</button>
                 </form>
               } @else {
