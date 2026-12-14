@@ -76,6 +76,7 @@ export interface TrainingReferential {
   configuredSheetCount?: number;
   publicationBlockers?: string[];
   stageRequirements: ReferentialStageRequirement[];
+  workplacePeriodTypes?: string[];
   requiredDocumentCount: number;
   certificationSchemeName: string;
   certificationSteps: ReferentialCertificationStep[];

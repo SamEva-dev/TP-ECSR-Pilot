@@ -22,6 +22,7 @@ import { ReferentialApiStoreService } from "../../../core/api-data/referential-a
 import { ProgramApiStoreService } from "../../../core/api-data/program-api-store.service";
 import { TranslatePipe } from "../../../core/i18n/translate.pipe";
 import { TranslateService } from "../../../core/i18n/translate.service";
+import { placementHoursSummary } from "../../../core/models/placement-hours-summary";
 import { draftModuleDifference, knownPlacementHours, usesRoadBlocks } from "../../../core/models/referential-presentation";
 import { apiErrorCode } from "../../../core/errors/api-error-code";
 import type {
@@ -684,6 +685,7 @@ export class ReferentialDetailComponent {
         ? "bg-[#fff1d2] text-[#8b6100]"
         : "bg-[#eef1f5] text-[#667085]";
   }
+  readonly stageSummary = computed(() => placementHoursSummary(this.referential()?.volumes ?? [], this.referential()?.stageRequirements ?? []));
   readonly allocatedHours = computed(() => (this.referential()?.volumes ?? []).reduce((total, row) => total + row.hours, 0));
   readonly allocationPercent = computed(() => {
     const total = this.referential()?.totalHours ?? 0;

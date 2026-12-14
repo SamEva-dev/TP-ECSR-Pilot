@@ -6415,5 +6415,21 @@
     "docCodeDuplicate": "Ce code est déjà utilisé pour ce type de stage.",
     "docOrderInvalid": "Saisissez un ordre entier compris entre 0 et 2 147 483 647.",
     "invalidDocuments": "Corrigez les documents signalés avant d’enregistrer."
-  }
+  },
+  "refReadinessUi": {
+  "declared": "Volume déclaré",
+  "stageCheck": "Contrôle de cohérence des stages",
+  "stageAllocated": "Heures de stage réparties",
+  "stageMandatory": "Exigences obligatoires",
+  "stageOptional": "Exigences facultatives",
+  "stageMissing": "Heures manquantes",
+  "stageUnknown": "Certaines durées ne sont pas renseignées. Vérifiez la configuration.",
+  "stageInsufficient": "Le volume de stage réparti ne couvre pas les exigences obligatoires.",
+  "stageCovered": "Le volume réparti couvre les heures obligatoires configurées.",
+  "stageRule": "Les exigences facultatives ne bloquent pas ce contrôle de couverture.",
+  "periodTypes": "Types de périodes opérationnelles (hors calcul des heures)",
+  "programModules": "Modules de la formation",
+  "versionModules": "Modules du référentiel",
+  "missingModules": "Modules de la formation non sélectionnés"
+}
 }

@@ -6415,5 +6415,21 @@
     "docCodeDuplicate": "This code is already used for this placement type.",
     "docOrderInvalid": "Enter a whole number between 0 and 2,147,483,647.",
     "invalidDocuments": "Correct the highlighted documents before saving."
-  }
+  },
+  "refReadinessUi": {
+  "declared": "Declared hours",
+  "stageCheck": "Placement hours consistency check",
+  "stageAllocated": "Allocated placement hours",
+  "stageMandatory": "Mandatory requirements",
+  "stageOptional": "Optional requirements",
+  "stageMissing": "Missing hours",
+  "stageUnknown": "Some hours are unspecified. Check the configuration.",
+  "stageInsufficient": "Allocated placement hours do not cover mandatory requirements.",
+  "stageCovered": "Allocated hours cover the configured mandatory requirements.",
+  "stageRule": "Optional requirements do not block this coverage check.",
+  "periodTypes": "Operational period types (excluded from hours calculation)",
+  "programModules": "Program modules",
+  "versionModules": "Referential modules",
+  "missingModules": "Program modules not selected"
+}
 }

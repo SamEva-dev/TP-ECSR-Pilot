@@ -26,6 +26,11 @@ export class ReferentialModulesComponent {
     return s?.userId && this.session.hasValidToken() && this.versionId() ? JSON.stringify([s.userId, s.organizationId, this.workspace.selection(), this.versionId(), this.editable()]) : "";
   });
   readonly valid = computed(() => { const d = this.draft(); const r = this.data(); return !!d?.length && !!r && d.every(x => r.programModules.includes(x)); });
+  readonly missingModules = computed(() => {
+    const r = this.data(); if (!r) return [];
+    const selected = this.draft() ?? r.enabledModules;
+    return r.programModules.filter(x => !selected.some(y => y.toLowerCase() === x.toLowerCase()));
+  });
   private request = 0;
   constructor() {
     inject(DestroyRef).onDestroy(() => ++this.request);

@@ -235,11 +235,8 @@ export class ReferentialApiStoreService {
       sheetCount: this.number(details?.topicCount),
       publicationBlockers: details.publicationBlockers,
       volumes: (details.volumes ?? []).map(row => ({ id: row.code, label: row.label, category: row.category, hours: row.hours, mandatory: row.mandatory })),
-      stageRequirements: [
-        ...(details.placements ?? []).map(row => ({ id: row.code, label: row.label, hours: row.hours, description: row.objective ?? "", mandatory: row.mandatory })),
-        ...(details.workplacePeriodTypes ?? []).filter(code => typeof code === "string" && code.trim() && !(details.placements ?? []).some(row => row.code.toUpperCase() === code.toUpperCase()))
-          .map(code => ({ id: code, label: code, hours: null, description: "", mandatory: null })),
-      ],
+      stageRequirements: (details.placements ?? []).map(row => ({ id: row.code, label: row.label, hours: row.hours, description: row.objective ?? "", mandatory: row.mandatory })),
+      workplacePeriodTypes: [...new Set((details.workplacePeriodTypes ?? []).filter(code => typeof code === "string" && code.trim()))],
       certificationSchemeName: this.text(details?.certificationSchemeName),
       certificationSteps,
       linkedCohorts: (Array.isArray(details?.linkedCohorts) ? details.linkedCohorts : []).map((cohort) => ({
