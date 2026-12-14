@@ -21,6 +21,7 @@ import { AccessPolicyService } from "../../../core/access/access-policy.service"
 import { ReferentialApiStoreService } from "../../../core/api-data/referential-api-store.service";
 import { ProgramApiStoreService } from "../../../core/api-data/program-api-store.service";
 import { TranslatePipe } from "../../../core/i18n/translate.pipe";
+import { TranslateService } from "../../../core/i18n/translate.service";
 import { draftModuleDifference, knownPlacementHours, usesRoadBlocks } from "../../../core/models/referential-presentation";
 import { apiErrorCode } from "../../../core/errors/api-error-code";
 import type {
@@ -82,6 +83,7 @@ export class ReferentialDetailComponent {
   readonly certificationError = signal("");
   readonly selectedCertificationScheme = computed(() => this.certificationSchemes().find(x => x.id === this.selectedCertificationId()) ?? null);
   private readonly confirmation = inject(ConfirmationService);
+  private readonly translate = inject(TranslateService);
   editingUnitId = "";
   editingStepId = "";
   editingUnitOrder = 0;
@@ -92,14 +94,69 @@ export class ReferentialDetailComponent {
   schemeDuration(scheme: CertificationScheme | null): number { return scheme?.steps.reduce((sum, step) => sum + step.durationMinutes, 0) ?? 0; }
   readonly certDialog = viewChild<ElementRef<HTMLDialogElement>>("certDialog");
   readonly certEditor = signal<"scheme" | "unit" | "step" | "">("");
+  schemeEditorMode: "create" | "edit" | "duplicate" = "create";
+  editingSchemeId = "";
+  editingSchemeVersion = 0;
+  readonly certMenuId = signal("");
+  readonly certLifecyclePending = signal(false);
+  readonly certRemoteChange = signal(false);
+  canShowSchemeActions(scheme: CertificationScheme): boolean {
+    return this.canManageCertification() && (this.referential()?.status === "draft" ||
+      (this.referential()?.status === "active" && scheme.status.toLowerCase() === "published"));
+  }
+  toggleSchemeMenu(id: string): void {
+    this.certMenuId.update(value => value === id ? "" : id);
+  }
+  openSchemeAction(mode: "edit" | "duplicate", scheme: CertificationScheme): void {
+    if (this.referential()?.status !== "draft" || !this.canManageCertification() ||
+        this.certificationBusy() || this.certificationLoading() || this.certLifecyclePending() || !scheme.version ||
+        (mode === "edit" && scheme.status.toLowerCase() !== "draft")) return;
+    this.selectCertification(scheme.id);
+    this.openCertEditor("scheme");
+    this.schemeEditorMode = mode;
+    this.editingSchemeId = scheme.id;
+    this.editingSchemeVersion = scheme.version;
+    this.newSchemeCode = mode === "edit" ? scheme.code : "";
+    this.newSchemeName = scheme.name;
+  }
+  async changeSchemeLifecycle(action: "delete" | "archive", scheme: CertificationScheme): Promise<void> {
+    const parent = this.referential();
+    const state = scheme.status.toLowerCase();
+    if (!parent?.apiId || !scheme.version || !this.canManageCertification() ||
+        this.certificationBusy() || this.certificationLoading() || this.certLifecyclePending() ||
+        (action === "delete" ? parent.status !== "draft" || state !== "draft" :
+          !["draft", "active"].includes(parent.status) || state !== "published")) return;
+    this.certMenuId.set("");
+    this.certLifecyclePending.set(true);
+    const versionId = parent.apiId;
+    const scope = this.certScope();
+    const version = scheme.version;
+    try {
+      const accepted = await this.confirmation.ask({
+        message: this.translate.instant(action === "delete" ? "certification.schemeSetup.confirmDeleteScheme" : "certification.schemeSetup.confirmArchiveScheme"),
+        titleKey: action === "delete" ? "certification.schemeSetup.deleteScheme" : "certification.schemeSetup.archiveScheme",
+        confirmKey: action === "delete" ? "certification.schemeSetup.confirmDeleteAction" : "certification.schemeSetup.archiveScheme",
+        subject: scheme.name,
+        detail: this.translate.instant("certification.schemeSetup.schemeContentCount", { units: scheme.units.length, steps: scheme.steps.length }),
+        tone: action === "delete" ? "danger" : "warning",
+      });
+      if (!accepted || this.certScope() !== scope || this.referential()?.apiId !== versionId ||
+          !this.certificationSchemes().some(x => x.id === scheme.id && x.version === version)) return;
+      await this.performCertificationMutation(async () => {
+        if (action === "delete") await firstValueFrom(this.certificationApi.deleteScheme(scheme.id, version));
+        else await firstValueFrom(this.certificationApi.archiveScheme(scheme.id, version));
+      }, action === "archive");
+    } finally { this.certLifecyclePending.set(false); }
+  }
   readonly certSubmitted = signal(false);
   readonly certPublishSubmitted = signal(false);
   readonly certKinds = ["Practical", "TechnicalInterview", "ProfessionalQuestionnaire", "Presentation", "ProductionQuestioning", "FinalInterview", "Other"];
   openCertEditor(kind: "scheme" | "unit" | "step", item?: CertificationUnit | CertificationStep): void {
-    if (this.certificationBusy() || this.certificationLoading() || this.referential()?.status !== "draft" || !this.canManageCertification()) return;
+    if (this.certificationBusy() || this.certificationLoading() || this.certLifecyclePending() || this.referential()?.status !== "draft" || !this.canManageCertification()) return;
     if (kind !== "scheme" && this.selectedCertificationScheme()?.status.toLowerCase() !== "draft") return;
     this.cancelUnitEdit(); this.cancelStepEdit();
     this.newSchemeCode = ""; this.newSchemeName = "";
+    this.schemeEditorMode = "create"; this.editingSchemeId = ""; this.editingSchemeVersion = 0; this.certMenuId.set("");
     this.certificationError.set(""); this.certSubmitted.set(false);
     if (kind === "unit" && item) this.editUnit(item);
     if (kind === "step" && item && "kind" in item) this.editStep(item);
@@ -124,7 +181,7 @@ export class ReferentialDetailComponent {
     const key = (v: string) => v.trim().toUpperCase();
     const required = (v: string, max: number) => !v.trim() ? "required" : v.trim().length > max ? "length" : "";
     switch (field) {
-      case "schemeCode": return required(this.newSchemeCode, 80) || (this.certificationSchemes().some(x => key(x.code) === key(this.newSchemeCode)) ? "duplicate" : "");
+      case "schemeCode": return required(this.newSchemeCode, 80) || (this.certificationSchemes().some(x => (this.schemeEditorMode !== "edit" || x.id !== this.editingSchemeId) && key(x.code) === key(this.newSchemeCode)) ? "duplicate" : "");
       case "schemeName": return required(this.newSchemeName, 240);
       case "unitCode": return required(this.newUnitCode, 80) || (scheme?.units.some(x => x.id !== this.editingUnitId && key(x.code) === key(this.newUnitCode)) ? "duplicate" : "");
       case "unitTitle": return required(this.newUnitTitle, 300);
@@ -146,7 +203,7 @@ export class ReferentialDetailComponent {
     return ["draft", "published", "archived"].includes(value) ? "certification.schemeSetup.status." + value : status;
   }
   selectCertification(id: string): void {
-    this.closeCertEditor(); this.certPublishSubmitted.set(false);
+    this.closeCertEditor(); this.certPublishSubmitted.set(false); this.certMenuId.set("");
     this.certificationError.set("");
     this.selectedCertificationId.set(id);
     this.cancelUnitEdit(); this.cancelStepEdit();
@@ -167,7 +224,7 @@ export class ReferentialDetailComponent {
     const scheme = this.selectedCertificationScheme();
     if (!scheme || scheme.status.toLowerCase() !== "draft" || !scheme.version || !this.canManageCertification() || this.certificationBusy()) return;
     if (kind === "unit" && scheme.steps.some(x => x.unitId === id)) { this.certificationError.set("CERTIFICATION_UNIT_IN_USE"); return; }
-    if (!await this.confirmation.ask({ message: "certification.schemeSetup.confirmRemove", subject: title, tone: "danger" })) return;
+    if (!await this.confirmation.ask({ message: this.translate.instant("certification.schemeSetup.confirmRemove"), subject: title, tone: "danger" })) return;
     if (this.selectedCertificationScheme()?.id !== scheme.id) return;
     await this.performCertificationMutation(async () => {
       await firstValueFrom(kind === "unit" ? this.certificationApi.removeSchemeUnit(scheme.id, id, scheme.version!) : this.certificationApi.removeSchemeStep(scheme.id, id, scheme.version!));
@@ -186,11 +243,19 @@ export class ReferentialDetailComponent {
   effectiveFrom = "";
   effectiveTo = "";
 
+  async reloadCertificationView(): Promise<void> {
+    if (this.certificationBusy() || this.certificationLoading() || this.certLifecyclePending() || this.certEditor()) return;
+    await this.refreshCertificationSchemes();
+    await this.store.reload();
+  }
+
   private async refreshCertificationSchemes(): Promise<void> {
     const versionId = this.referential()?.apiId;
     if (!versionId) return;
     const request = ++this.certificationRequest;
-    const isCurrent = () => request === this.certificationRequest && this.referential()?.apiId === versionId;
+    const scope = this.certScope();
+    const isCurrent = () => !this.deaDestroyed && request === this.certificationRequest && this.certScope() === scope && this.referential()?.apiId === versionId;
+    this.certRemoteChange.set(false);
     this.certificationLoading.set(true);
     this.certificationError.set("");
     try {
@@ -207,16 +272,20 @@ export class ReferentialDetailComponent {
     } finally { if (isCurrent()) this.certificationLoading.set(false); }
   }
 
-  private async performCertificationMutation(action: () => Promise<unknown>): Promise<void> {
-    if (this.referential()?.status !== "draft" || !this.canManageCertification() || this.certificationBusy() || this.certificationLoading()) return;
+  private async performCertificationMutation(action: () => Promise<unknown>, allowActiveArchive = false): Promise<void> {
+    const status = this.referential()?.status;
+    if ((status !== "draft" && !(allowActiveArchive && status === "active")) || !this.canManageCertification() || this.certificationBusy() || this.certificationLoading()) return;
     this.certificationBusy.set(true);
     this.certificationError.set("");
+    const scope = this.certScope();
+    const isCurrent = () => !this.deaDestroyed && this.certScope() === scope;
     try {
       await action();
+      if (!isCurrent()) return;
       await this.refreshCertificationSchemes();
-      await this.store.reload();
+      if (isCurrent()) await this.store.reload();
     } catch (error: unknown) {
-      this.certificationError.set(apiErrorCode(error) || "request");
+      if (isCurrent()) this.certificationError.set(apiErrorCode(error) || "request");
     } finally {
       this.certificationBusy.set(false);
     }
@@ -224,12 +293,18 @@ export class ReferentialDetailComponent {
 
   async createCertificationScheme(): Promise<void> {
     const versionId = this.referential()?.apiId;
+    const scope = this.certScope();
     this.certSubmitted.set(true); this.certificationError.set("");
     if (!versionId || ["schemeCode", "schemeName"].some(x => this.certFieldError(x))) return;
     await this.performCertificationMutation(async () => {
-      const result = await firstValueFrom(this.certificationApi.createScheme({
-        referentialVersionId: versionId, code: this.newSchemeCode.trim(), name: this.newSchemeName.trim(),
-      }));
+      const identity = { code: this.newSchemeCode.trim(), name: this.newSchemeName.trim() };
+      const request = { ...identity, expectedVersion: this.editingSchemeVersion };
+      const result = await firstValueFrom(this.schemeEditorMode === "edit"
+        ? this.certificationApi.updateScheme(this.editingSchemeId, request)
+        : this.schemeEditorMode === "duplicate"
+          ? this.certificationApi.duplicateScheme(this.editingSchemeId, request)
+          : this.certificationApi.createScheme({ referentialVersionId: versionId, ...identity }));
+      if (this.certScope() !== scope || this.deaDestroyed) return;
       this.selectCertification(result.id);
       this.newSchemeCode = "";
       this.newSchemeName = "";
@@ -268,7 +343,7 @@ export class ReferentialDetailComponent {
     if (!scheme || scheme.status.toLowerCase() !== "draft" || ["effectiveFrom", "effectiveTo"].some(x => this.certFieldError(x))) return;
     if (!scheme.units.length || !scheme.steps.length) { this.certificationError.set("CERTIFICATION_SCHEME_INCOMPLETE"); return; }
     const effectiveFrom = this.effectiveFrom, effectiveTo = this.effectiveTo || null;
-    if (!await this.confirmation.ask({ message: "certification.schemeSetup.confirmPublish", subject: scheme.name, tone: "warning" })) return;
+    if (!await this.confirmation.ask({ message: this.translate.instant("certification.schemeSetup.confirmPublish"), subject: scheme.name, tone: "warning" })) return;
     if (this.selectedCertificationId() !== scheme.id || this.selectedCertificationScheme()?.version !== scheme.version) return;
     await this.performCertificationMutation(async () => {
       await firstValueFrom(this.certificationApi.publishScheme(scheme.id, {
@@ -308,6 +383,10 @@ export class ReferentialDetailComponent {
   private readonly deaSession = inject(SessionService);
   private readonly deaWorkspace = inject(WorkspaceContextService);
   private readonly deaRealtime = inject(RealtimeService);
+  private readonly certScope = computed(() => {
+    const user = this.deaSession.session();
+    return JSON.stringify([user?.userId, user?.organizationId, this.referentialId()]);
+  });
   private readonly deaScope = computed(() => {
     const session = this.deaSession.session();
     const current = this.referential();
@@ -322,17 +401,29 @@ export class ReferentialDetailComponent {
 
   constructor() {
     effect(() => {
-      this.referentialId();
+      this.certScope();
       untracked(() => {
         this.activeTab.set("overview");
         ++this.certificationRequest; this.certificationLoading.set(false);
         this.certificationSchemes.set([]);
+        this.certRemoteChange.set(false);
         this.selectCertification("");
         this.certificationError.set("");
         this.newSchemeCode = ""; this.newSchemeName = "";
       });
     });
     inject(DestroyRef).onDestroy(() => { this.deaDestroyed = true; ++this.deaRequestId; ++this.certificationRequest; });
+    effect(() => {
+      const event = this.deaRealtime.lastEvent();
+      if (!event || !/^pedagora\.certification\.scheme\./.test(event.typeKey)) return;
+      untracked(() => {
+        if (this.deaDestroyed || this.activeTab() !== "certification" || !this.referential()?.apiId) return;
+        if (this.certificationBusy()) return; // the mutation already performs a post-commit reload
+        if (this.certificationLoading() || this.certLifecyclePending() || this.certEditor() || this.effectiveFrom || this.effectiveTo) {
+          this.certRemoteChange.set(true); // do not overwrite unsaved inputs
+        } else void this.refreshCertificationSchemes();
+      });
+    });
     effect(() => {
       const key = this.deaScope();
       untracked(() => {

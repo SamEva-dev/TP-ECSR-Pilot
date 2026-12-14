@@ -20,6 +20,18 @@ export class CertificationApiService {
   createScheme(body: { referentialVersionId: string; code: string; name: string }) {
     return this.http.post<CertificationScheme>(`${this.base}/schemes`, body);
   }
+  updateScheme(id: string, body: { code: string; name: string; expectedVersion: number }) {
+    return this.http.put<CertificationScheme>(`${this.base}/schemes/${encodeURIComponent(id)}`, body);
+  }
+  duplicateScheme(id: string, body: { code: string; name: string; expectedVersion: number }) {
+    return this.http.post<CertificationScheme>(`${this.base}/schemes/${encodeURIComponent(id)}/duplicate`, body);
+  }
+  deleteScheme(id: string, expectedVersion: number) {
+    return this.http.delete<boolean>(`${this.base}/schemes/${encodeURIComponent(id)}?expectedVersion=${expectedVersion}`);
+  }
+  archiveScheme(id: string, expectedVersion: number) {
+    return this.http.post<CertificationScheme>(`${this.base}/schemes/${encodeURIComponent(id)}/archive`, { expectedVersion });
+  }
   addSchemeUnit(id: string, body: { code: string; title: string; sortOrder: number }) {
     return this.http.post<CertificationScheme>(`${this.base}/schemes/${encodeURIComponent(id)}/units`, body);
   }

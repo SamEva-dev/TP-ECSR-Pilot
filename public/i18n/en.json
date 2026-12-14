@@ -3164,7 +3164,18 @@
         "durationInvalid": "Enter a whole number between 1 and 10,080 minutes.",
         "invalid": "Select a valid value.",
         "dateRange": "The end date must be on or after the start date."
-      }
+      },
+      "schemeActions": "Scheme actions",
+      "editScheme": "Edit scheme details",
+      "duplicateScheme": "Duplicate scheme",
+      "deleteScheme": "Delete scheme",
+      "archiveScheme": "Archive scheme",
+      "confirmDeleteScheme": "Permanently delete this draft, its units and assessment steps? This action cannot be undone.",
+      "confirmArchiveScheme": "Archive this scheme? It will not be available for new sessions. Existing sessions and results are preserved.",
+      "confirmDeleteAction": "Delete permanently",
+      "schemeContentCount": "Units: {{units}} · Assessment steps: {{steps}}",
+      "remoteChange": "A scheme has changed. Refresh after closing the current editor.",
+      "reloadSchemes": "Refresh schemes"
     },
     "qa30": {
       "noSessionInCohort": "No certification session for this cohort.",
@@ -4751,7 +4762,11 @@
     "SITE_STATUS_INVALID": "Invalid site status.",
     "SITE_CODE_REQUIRED": "Training site code is required.",
     "SITE_NAME_REQUIRED": "Training site name is required.",
-    "SITE_CITY_REQUIRED": "Training site city is required."
+    "SITE_CITY_REQUIRED": "Training site city is required.",
+    "CERTIFICATION_SCHEME_IN_USE": "This scheme is used by a session or assessment and cannot be deleted.",
+    "CERTIFICATION_LAST_PUBLISHED_SCHEME": "The last complete published scheme of an active framework cannot be archived.",
+    "CERTIFICATION_PARENT_ARCHIVED": "The archived framework is read-only.",
+    "CERTIFICATION_SCHEME_LOCKED": "Only a draft scheme can be edited or deleted."
   },
   "platformBrand": {
     "name": "Pedagora Pilot",
@@ -5074,7 +5089,7 @@
     "CERTIFICATION_UNIT_DUPLICATE": "Unit code already used.",
     "CERTIFICATION_STEP_DUPLICATE": "Step code already used.",
     "CERTIFICATION_STEP_DURATION_INVALID": "Duration must be between 1 and 10,080 minutes.",
-    "CERTIFICATION_SCHEME_LOCKED": "Scheme locked.",
+    "CERTIFICATION_SCHEME_LOCKED": "Only a draft scheme can be edited or deleted.",
     "CERTIFICATION_UNIT_CODE_REQUIRED": "Unit code required (80 characters maximum).",
     "CERTIFICATION_UNIT_TITLE_REQUIRED": "Unit title required (300 characters maximum).",
     "CERTIFICATION_STEP_CODE_REQUIRED": "Step code required (100 characters maximum).",
@@ -5129,7 +5144,10 @@
     "REFERENTIAL_LIBRARY_ECSR_ONLY": "Import restricted to TP ECSR.",
     "CERTIFICATION_SCHEME_CODE_REQUIRED": "Scheme code is required (maximum 80 characters).",
     "CERTIFICATION_SCHEME_NAME_REQUIRED": "Scheme name is required (maximum 240 characters).",
-    "CERTIFICATION_EFFECTIVE_RANGE_INVALID": "The effective date range is invalid."
+    "CERTIFICATION_EFFECTIVE_RANGE_INVALID": "The effective date range is invalid.",
+    "CERTIFICATION_SCHEME_IN_USE": "This scheme is used by a session or assessment and cannot be deleted.",
+    "CERTIFICATION_LAST_PUBLISHED_SCHEME": "The last complete published scheme of an active framework cannot be archived.",
+    "CERTIFICATION_PARENT_ARCHIVED": "The archived framework is read-only."
   },
   "reporting": {
     "liveData": "Data from the Pedagora Pilot database",
@@ -6216,7 +6234,11 @@
       "UpdateWorkplaceDocumentCommand": "Placement document updated",
       "UpdateWorkplaceHoursCommand": "Placement hours updated",
       "UpdateWorkplacePeriodCommand": "Placement updated",
-      "other": "Other activity"
+      "other": "Other activity",
+      "UpdateCertificationSchemeCommand": "Certification scheme updated",
+      "DuplicateCertificationSchemeCommand": "Certification scheme duplicated",
+      "DeleteCertificationSchemeCommand": "Certification scheme deleted",
+      "ArchiveCertificationSchemeCommand": "Certification scheme archived"
     },
     "roles": {
       "organizationadministrator": "Organization administrator",

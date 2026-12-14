@@ -3164,7 +3164,18 @@
         "durationInvalid": "Saisissez une durée entière de 1 à 10 080 minutes.",
         "invalid": "Sélectionnez une valeur valide.",
         "dateRange": "La date de fin doit être postérieure ou égale à la date de début."
-      }
+      },
+      "schemeActions": "Actions du schéma",
+      "editScheme": "Modifier les informations",
+      "duplicateScheme": "Dupliquer le schéma",
+      "deleteScheme": "Supprimer le schéma",
+      "archiveScheme": "Archiver le schéma",
+      "confirmDeleteScheme": "Supprimer définitivement ce brouillon ainsi que ses unités et épreuves ? Cette action est irréversible.",
+      "confirmArchiveScheme": "Archiver ce schéma ? Il ne sera plus utilisable pour de nouvelles sessions. Les sessions et résultats existants sont conservés.",
+      "confirmDeleteAction": "Supprimer définitivement",
+      "schemeContentCount": "Unités : {{units}} · Épreuves : {{steps}}",
+      "remoteChange": "Un schéma a changé. Actualisez les données après avoir fermé le formulaire en cours.",
+      "reloadSchemes": "Actualiser les schémas"
     },
     "qa30": {
       "noSessionInCohort": "Aucune session de certification pour cette promotion.",
@@ -4751,7 +4762,11 @@
     "SITE_STATUS_INVALID": "Le statut est invalide.",
     "SITE_CODE_REQUIRED": "Le code de l’établissement est obligatoire.",
     "SITE_NAME_REQUIRED": "Le nom de l’établissement est obligatoire.",
-    "SITE_CITY_REQUIRED": "La ville de l’établissement est obligatoire."
+    "SITE_CITY_REQUIRED": "La ville de l’établissement est obligatoire.",
+    "CERTIFICATION_SCHEME_IN_USE": "Ce schéma est utilisé par une session ou une évaluation et ne peut pas être supprimé.",
+    "CERTIFICATION_LAST_PUBLISHED_SCHEME": "Impossible d’archiver le dernier schéma publié complet d’un référentiel actif.",
+    "CERTIFICATION_PARENT_ARCHIVED": "Le référentiel archivé est en lecture seule.",
+    "CERTIFICATION_SCHEME_LOCKED": "Seul un schéma brouillon peut être modifié ou supprimé."
   },
   "platformBrand": {
     "name": "Pedagora Pilot",
@@ -5074,7 +5089,7 @@
     "CERTIFICATION_UNIT_DUPLICATE": "Code unité déjà utilisé.",
     "CERTIFICATION_STEP_DUPLICATE": "Code épreuve déjà utilisé.",
     "CERTIFICATION_STEP_DURATION_INVALID": "Durée entre 1 et 10 080 minutes requise.",
-    "CERTIFICATION_SCHEME_LOCKED": "Schéma verrouillé.",
+    "CERTIFICATION_SCHEME_LOCKED": "Seul un schéma brouillon peut être modifié ou supprimé.",
     "CERTIFICATION_UNIT_CODE_REQUIRED": "Code unité requis (80 caractères maximum).",
     "CERTIFICATION_UNIT_TITLE_REQUIRED": "Intitulé unité requis (300 caractères maximum).",
     "CERTIFICATION_STEP_CODE_REQUIRED": "Code épreuve requis (100 caractères maximum).",
@@ -5129,7 +5144,10 @@
     "REFERENTIAL_LIBRARY_ECSR_ONLY": "Import réservé au TP ECSR.",
     "CERTIFICATION_SCHEME_CODE_REQUIRED": "Le code du schéma est obligatoire (80 caractères maximum).",
     "CERTIFICATION_SCHEME_NAME_REQUIRED": "Le nom du schéma est obligatoire (240 caractères maximum).",
-    "CERTIFICATION_EFFECTIVE_RANGE_INVALID": "La période d’application est invalide."
+    "CERTIFICATION_EFFECTIVE_RANGE_INVALID": "La période d’application est invalide.",
+    "CERTIFICATION_SCHEME_IN_USE": "Ce schéma est utilisé par une session ou une évaluation et ne peut pas être supprimé.",
+    "CERTIFICATION_LAST_PUBLISHED_SCHEME": "Impossible d’archiver le dernier schéma publié complet d’un référentiel actif.",
+    "CERTIFICATION_PARENT_ARCHIVED": "Le référentiel archivé est en lecture seule."
   },
   "reporting": {
     "liveData": "Données issues de la base Pedagora Pilot",
@@ -6216,7 +6234,11 @@
       "UpdateWorkplaceDocumentCommand": "Document de stage modifié",
       "UpdateWorkplaceHoursCommand": "Heures de stage modifiées",
       "UpdateWorkplacePeriodCommand": "Période de stage modifiée",
-      "other": "Autre activité"
+      "other": "Autre activité",
+      "UpdateCertificationSchemeCommand": "Modification du schéma de certification",
+      "DuplicateCertificationSchemeCommand": "Duplication du schéma de certification",
+      "DeleteCertificationSchemeCommand": "Suppression du schéma de certification",
+      "ArchiveCertificationSchemeCommand": "Archivage du schéma de certification"
     },
     "roles": {
       "organizationadministrator": "Administrateur d’organisation",
