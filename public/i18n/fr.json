@@ -39,7 +39,8 @@
     "conflict": "La version a changé ou n’est plus modifiable. Rechargez avant de poursuivre.",
     "reload": "Recharger (abandonner la saisie)",
     "saved": "Identité réglementaire enregistrée.",
-    "loading": "Chargement…"
+    "loading": "Chargement…",
+    "libraryDocumentInvalid": "Les documents de stage sont invalides. Vérifiez les champs obligatoires, les codes en double pour un même type de stage et les ordres."
   },
   "confirmation": {
     "title": "Confirmer cette action",
@@ -6351,6 +6352,13 @@
     "categoryLength": "La catégorie doit contenir au maximum 80 caractères.",
     "durationRequired": "La durée est obligatoire.",
     "durationInvalid": "Saisissez une durée entière comprise entre 1 et 1 440 minutes.",
-    "invalidTopic": "Corrigez les champs signalés avant d’enregistrer."
+    "invalidTopic": "Corrigez les champs signalés avant d’enregistrer.",
+    "docPeriodRequired": "Le type de stage est obligatoire.",
+    "docPeriodInvalid": "Utilisez au maximum 64 caractères : lettres ASCII, chiffres, tirets ou underscores.",
+    "docCodeRequired": "Le code du document est obligatoire.",
+    "docCodeInvalid": "Utilisez au maximum 100 caractères : lettres ASCII, chiffres, tirets ou underscores.",
+    "docCodeDuplicate": "Ce code est déjà utilisé pour ce type de stage.",
+    "docOrderInvalid": "Saisissez un ordre entier compris entre 0 et 2 147 483 647.",
+    "invalidDocuments": "Corrigez les documents signalés avant d’enregistrer."
   }
 }
