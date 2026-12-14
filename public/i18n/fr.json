@@ -6341,6 +6341,16 @@
     "correction": "Correction",
     "active": "Active",
     "period": "Type de stage",
-    "order": "Ordre"
+    "order": "Ordre",
+    "numberRequired": "Le numéro est obligatoire.",
+    "numberInvalid": "Saisissez un numéro entier strictement positif.",
+    "numberDuplicate": "Ce numéro est déjà utilisé dans ce référentiel.",
+    "titleRequired": "Le libellé est obligatoire.",
+    "titleLength": "Le libellé doit contenir au maximum 300 caractères.",
+    "categoryRequired": "La catégorie est obligatoire.",
+    "categoryLength": "La catégorie doit contenir au maximum 80 caractères.",
+    "durationRequired": "La durée est obligatoire.",
+    "durationInvalid": "Saisissez une durée entière comprise entre 1 et 1 440 minutes.",
+    "invalidTopic": "Corrigez les champs signalés avant d’enregistrer."
   }
 }

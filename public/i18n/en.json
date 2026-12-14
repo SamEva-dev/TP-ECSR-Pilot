@@ -6341,6 +6341,16 @@
     "correction": "Correction",
     "active": "Active",
     "period": "Placement type",
-    "order": "Order"
+    "order": "Order",
+    "numberRequired": "Number is required.",
+    "numberInvalid": "Enter a positive whole number.",
+    "numberDuplicate": "This number is already used in this framework.",
+    "titleRequired": "Title is required.",
+    "titleLength": "Title must not exceed 300 characters.",
+    "categoryRequired": "Category is required.",
+    "categoryLength": "Category must not exceed 80 characters.",
+    "durationRequired": "Duration is required.",
+    "durationInvalid": "Enter a whole duration between 1 and 1,440 minutes.",
+    "invalidTopic": "Correct the highlighted fields before saving."
   }
 }
