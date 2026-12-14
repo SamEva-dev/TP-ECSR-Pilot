@@ -81,6 +81,34 @@ export class ReferentialDetailComponent {
   readonly certificationLoading = signal(false);
   private certificationRequest = 0;
   readonly certificationError = signal("");
+  readonly certificationTraceId = signal("");
+
+  certificationErrorMessage(): string {
+    const code = this.certificationError();
+    if (!code) return "";
+    if (code === "load" || code === "request") return this.translate.instant("certification.schemeSetup.errorDetails." + code);
+    for (const prefix of ["errors.", "apiErrors."]) {
+      const key = prefix + code;
+      const message = this.translate.instant(key);
+      if (message !== key && message.trim()) return message;
+    }
+    return this.translate.instant("certification.schemeSetup.errorDetails.request");
+  }
+
+  private recordCertificationError(error: unknown): void {
+    const info = error as { status?: number; traceId?: string; original?: { status?: number; error?: { traceId?: string } } } | null;
+    const status = info?.status ?? info?.original?.status;
+    let code = apiErrorCode(error);
+    if (!code || code === "UNEXPECTED_ERROR" || code === "COMMON_UNEXPECTED_ERROR") {
+      code = status === 0 ? "NETWORK_UNAVAILABLE" : status === 401 ? "AUTH_UNAUTHORIZED"
+        : status === 403 ? "AUTH_FORBIDDEN" : status === 404 ? "CERTIFICATION_SCHEME_NOT_FOUND"
+        : status === 409 || status === 412 ? "COMMON_CONCURRENCY_CONFLICT"
+        : status === 400 || status === 422 ? "COMMON_VALIDATION_FAILED" : "UNEXPECTED_ERROR";
+    }
+    const trace = info?.traceId ?? info?.original?.error?.traceId;
+    this.certificationTraceId.set(typeof trace === "string" && trace.length <= 200 ? trace : "");
+    this.certificationError.set(code);
+  }
   readonly selectedCertificationScheme = computed(() => this.certificationSchemes().find(x => x.id === this.selectedCertificationId()) ?? null);
   private readonly confirmation = inject(ConfirmationService);
   private readonly translate = inject(TranslateService);
@@ -157,7 +185,7 @@ export class ReferentialDetailComponent {
     this.cancelUnitEdit(); this.cancelStepEdit();
     this.newSchemeCode = ""; this.newSchemeName = "";
     this.schemeEditorMode = "create"; this.editingSchemeId = ""; this.editingSchemeVersion = 0; this.certMenuId.set("");
-    this.certificationError.set(""); this.certSubmitted.set(false);
+    this.certificationError.set(""); this.certificationTraceId.set(""); this.certSubmitted.set(false);
     if (kind === "unit" && item) this.editUnit(item);
     if (kind === "step" && item && "kind" in item) this.editStep(item);
     this.certEditor.set(kind);
@@ -174,7 +202,7 @@ export class ReferentialDetailComponent {
   cancelCertEditor(event?: Event): void {
     event?.preventDefault();
     if (this.certificationBusy()) return;
-    this.closeCertEditor(); this.cancelUnitEdit(); this.cancelStepEdit(); this.certificationError.set("");
+    this.closeCertEditor(); this.cancelUnitEdit(); this.cancelStepEdit(); this.certificationError.set(""); this.certificationTraceId.set("");
   }
   certFieldError(field: string): string {
     const scheme = this.selectedCertificationScheme();
@@ -204,7 +232,7 @@ export class ReferentialDetailComponent {
   }
   selectCertification(id: string): void {
     this.closeCertEditor(); this.certPublishSubmitted.set(false); this.certMenuId.set("");
-    this.certificationError.set("");
+    this.certificationError.set(""); this.certificationTraceId.set("");
     this.selectedCertificationId.set(id);
     this.cancelUnitEdit(); this.cancelStepEdit();
     this.effectiveFrom = ""; this.effectiveTo = "";
@@ -257,17 +285,17 @@ export class ReferentialDetailComponent {
     const isCurrent = () => !this.deaDestroyed && request === this.certificationRequest && this.certScope() === scope && this.referential()?.apiId === versionId;
     this.certRemoteChange.set(false);
     this.certificationLoading.set(true);
-    this.certificationError.set("");
+    this.certificationError.set(""); this.certificationTraceId.set("");
     try {
       const rows = await firstValueFrom(this.certificationApi.getSchemes(versionId));
       if (!isCurrent()) return;
       this.certificationSchemes.set(rows ?? []);
       if (!rows?.some(x => x.id === this.selectedCertificationId()))
         this.selectCertification(rows?.[0]?.id ?? "");
-    } catch {
+    } catch (error: unknown) {
       if (isCurrent()) {
         this.certificationSchemes.set([]); this.selectCertification("");
-        this.certificationError.set("load");
+        this.recordCertificationError(error);
       }
     } finally { if (isCurrent()) this.certificationLoading.set(false); }
   }
@@ -276,7 +304,7 @@ export class ReferentialDetailComponent {
     const status = this.referential()?.status;
     if ((status !== "draft" && !(allowActiveArchive && status === "active")) || !this.canManageCertification() || this.certificationBusy() || this.certificationLoading()) return;
     this.certificationBusy.set(true);
-    this.certificationError.set("");
+    this.certificationError.set(""); this.certificationTraceId.set("");
     const scope = this.certScope();
     const isCurrent = () => !this.deaDestroyed && this.certScope() === scope;
     try {
@@ -285,7 +313,7 @@ export class ReferentialDetailComponent {
       await this.refreshCertificationSchemes();
       if (isCurrent()) await this.store.reload();
     } catch (error: unknown) {
-      if (isCurrent()) this.certificationError.set(apiErrorCode(error) || "request");
+      if (isCurrent()) this.recordCertificationError(error);
     } finally {
       this.certificationBusy.set(false);
     }
@@ -294,7 +322,7 @@ export class ReferentialDetailComponent {
   async createCertificationScheme(): Promise<void> {
     const versionId = this.referential()?.apiId;
     const scope = this.certScope();
-    this.certSubmitted.set(true); this.certificationError.set("");
+    this.certSubmitted.set(true); this.certificationError.set(""); this.certificationTraceId.set("");
     if (!versionId || ["schemeCode", "schemeName"].some(x => this.certFieldError(x))) return;
     await this.performCertificationMutation(async () => {
       const identity = { code: this.newSchemeCode.trim(), name: this.newSchemeName.trim() };
@@ -313,7 +341,7 @@ export class ReferentialDetailComponent {
 
   async addCertificationUnit(): Promise<void> {
     const scheme = this.selectedCertificationScheme();
-    this.certSubmitted.set(true); this.certificationError.set("");
+    this.certSubmitted.set(true); this.certificationError.set(""); this.certificationTraceId.set("");
     if (!scheme || scheme.status.toLowerCase() !== "draft" || ["unitCode", "unitTitle"].some(x => this.certFieldError(x))) return;
     await this.performCertificationMutation(async () => {
       const body = { code: this.newUnitCode.trim(), title: this.newUnitTitle.trim(), sortOrder: this.editingUnitId ? this.editingUnitOrder : Math.max(0, ...scheme.units.map(x => x.sortOrder)) + 1 };
@@ -324,7 +352,7 @@ export class ReferentialDetailComponent {
 
   async addCertificationStep(): Promise<void> {
     const scheme = this.selectedCertificationScheme();
-    this.certSubmitted.set(true); this.certificationError.set("");
+    this.certSubmitted.set(true); this.certificationError.set(""); this.certificationTraceId.set("");
     if (!scheme || scheme.status.toLowerCase() !== "draft" || ["stepCode", "stepTitle", "stepKind", "stepUnit", "stepDuration"].some(x => this.certFieldError(x))) return;
     await this.performCertificationMutation(async () => {
       const body = {
@@ -339,7 +367,7 @@ export class ReferentialDetailComponent {
 
   async publishCertificationScheme(): Promise<void> {
     const scheme = this.selectedCertificationScheme();
-    this.certPublishSubmitted.set(true); this.certificationError.set("");
+    this.certPublishSubmitted.set(true); this.certificationError.set(""); this.certificationTraceId.set("");
     if (!scheme || scheme.status.toLowerCase() !== "draft" || ["effectiveFrom", "effectiveTo"].some(x => this.certFieldError(x))) return;
     if (!scheme.units.length || !scheme.steps.length) { this.certificationError.set("CERTIFICATION_SCHEME_INCOMPLETE"); return; }
     const effectiveFrom = this.effectiveFrom, effectiveTo = this.effectiveTo || null;
@@ -408,7 +436,7 @@ export class ReferentialDetailComponent {
         this.certificationSchemes.set([]);
         this.certRemoteChange.set(false);
         this.selectCertification("");
-        this.certificationError.set("");
+        this.certificationError.set(""); this.certificationTraceId.set("");
         this.newSchemeCode = ""; this.newSchemeName = "";
       });
     });

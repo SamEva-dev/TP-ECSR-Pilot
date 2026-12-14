@@ -3175,7 +3175,12 @@
       "confirmDeleteAction": "Delete permanently",
       "schemeContentCount": "Units: {{units}} · Assessment steps: {{steps}}",
       "remoteChange": "A scheme has changed. Refresh after closing the current editor.",
-      "reloadSchemes": "Refresh schemes"
+      "reloadSchemes": "Refresh schemes",
+      "errorDetails": {
+        "request": "The operation failed. Refresh the schemes to check their state before retrying. If the problem persists, contact support.",
+        "load": "Unable to load schemes. Refresh the page and try again.",
+        "trace": "Tracking reference"
+      }
     },
     "qa30": {
       "noSessionInCohort": "No certification session for this cohort.",
@@ -5147,7 +5152,9 @@
     "CERTIFICATION_EFFECTIVE_RANGE_INVALID": "The effective date range is invalid.",
     "CERTIFICATION_SCHEME_IN_USE": "This scheme is used by a session or assessment and cannot be deleted.",
     "CERTIFICATION_LAST_PUBLISHED_SCHEME": "The last complete published scheme of an active framework cannot be archived.",
-    "CERTIFICATION_PARENT_ARCHIVED": "The archived framework is read-only."
+    "CERTIFICATION_PARENT_ARCHIVED": "The archived framework is read-only.",
+    "UNEXPECTED_ERROR": "The operation failed. Refresh the schemes to check their state before retrying. If the problem persists, contact support.",
+    "COMMON_UNEXPECTED_ERROR": "The operation failed. Refresh the schemes to check their state before retrying. If the problem persists, contact support."
   },
   "reporting": {
     "liveData": "Data from the Pedagora Pilot database",

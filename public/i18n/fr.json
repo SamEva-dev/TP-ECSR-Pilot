@@ -3175,7 +3175,12 @@
       "confirmDeleteAction": "Supprimer définitivement",
       "schemeContentCount": "Unités : {{units}} · Épreuves : {{steps}}",
       "remoteChange": "Un schéma a changé. Actualisez les données après avoir fermé le formulaire en cours.",
-      "reloadSchemes": "Actualiser les schémas"
+      "reloadSchemes": "Actualiser les schémas",
+      "errorDetails": {
+        "request": "L’opération a échoué. Actualisez les schémas pour vérifier leur état avant de réessayer. Si le problème persiste, contactez le support.",
+        "load": "Impossible de charger les schémas. Actualisez la page puis réessayez.",
+        "trace": "Référence de suivi"
+      }
     },
     "qa30": {
       "noSessionInCohort": "Aucune session de certification pour cette promotion.",
@@ -5147,7 +5152,9 @@
     "CERTIFICATION_EFFECTIVE_RANGE_INVALID": "La période d’application est invalide.",
     "CERTIFICATION_SCHEME_IN_USE": "Ce schéma est utilisé par une session ou une évaluation et ne peut pas être supprimé.",
     "CERTIFICATION_LAST_PUBLISHED_SCHEME": "Impossible d’archiver le dernier schéma publié complet d’un référentiel actif.",
-    "CERTIFICATION_PARENT_ARCHIVED": "Le référentiel archivé est en lecture seule."
+    "CERTIFICATION_PARENT_ARCHIVED": "Le référentiel archivé est en lecture seule.",
+    "UNEXPECTED_ERROR": "L’opération a échoué. Actualisez les schémas pour vérifier leur état avant de réessayer. Si le problème persiste, contactez le support.",
+    "COMMON_UNEXPECTED_ERROR": "L’opération a échoué. Actualisez les schémas pour vérifier leur état avant de réessayer. Si le problème persiste, contactez le support."
   },
   "reporting": {
     "liveData": "Données issues de la base Pedagora Pilot",
