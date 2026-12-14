@@ -3141,7 +3141,30 @@
       "cohortRequired": "Promotion obligatoire : sélectionnez une promotion dans le contexte de travail avant de créer une session.",
       "noCohort": "Sélectionnez une promotion pour consulter son schéma.",
       "noPublishedScheme": "Aucun schéma de certification publié disponible pour cette promotion.",
-      "loading": "Chargement des données de certification…"
+      "loading": "Chargement des données de certification…",
+      "newScheme": "Nouveau schéma",
+      "editUnit": "Modifier l’unité",
+      "editStep": "Modifier l’épreuve",
+      "unitsTitle": "Unités de certification",
+      "stepsTitle": "Épreuves",
+      "period": "Période d’applicabilité",
+      "kind": "Type d’épreuve",
+      "unitLabel": "Unité associée (facultatif)",
+      "requiredHint": "Les champs marqués d’un astérisque (*) sont obligatoires.",
+      "confirmPublish": "Publier ce schéma de certification ? Il ne pourra plus être modifié.",
+      "status": {
+        "draft": "Brouillon",
+        "published": "Publié",
+        "archived": "Archivé"
+      },
+      "validation": {
+        "required": "Ce champ est obligatoire.",
+        "length": "La longueur maximale est dépassée.",
+        "duplicate": "Ce code est déjà utilisé.",
+        "durationInvalid": "Saisissez une durée entière de 1 à 10 080 minutes.",
+        "invalid": "Sélectionnez une valeur valide.",
+        "dateRange": "La date de fin doit être postérieure ou égale à la date de début."
+      }
     },
     "qa30": {
       "noSessionInCohort": "Aucune session de certification pour cette promotion.",
@@ -5103,7 +5126,10 @@
     "REFERENTIAL_TEMPLATE_MOTORCYCLE_ONLY": "Modèle réservé au CCS Moto RNCP41862BC03.",
     "REFERENTIAL_TEMPLATE_HEAVY_VEHICLE_ONLY": "Modèle réservé au CCS Groupe lourd RNCP41862BC04.",
     "REFERENTIAL_TEMPLATE_DEA_ONLY": "Modèle réservé au DEA RNCP36542.",
-    "REFERENTIAL_LIBRARY_ECSR_ONLY": "Import réservé au TP ECSR."
+    "REFERENTIAL_LIBRARY_ECSR_ONLY": "Import réservé au TP ECSR.",
+    "CERTIFICATION_SCHEME_CODE_REQUIRED": "Le code du schéma est obligatoire (80 caractères maximum).",
+    "CERTIFICATION_SCHEME_NAME_REQUIRED": "Le nom du schéma est obligatoire (240 caractères maximum).",
+    "CERTIFICATION_EFFECTIVE_RANGE_INVALID": "La période d’application est invalide."
   },
   "reporting": {
     "liveData": "Données issues de la base Pedagora Pilot",

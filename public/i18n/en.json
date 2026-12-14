@@ -3141,7 +3141,30 @@
       "cohortRequired": "Cohort required: select a cohort in the workspace before creating a session.",
       "noCohort": "Select a cohort to view its scheme.",
       "noPublishedScheme": "No published certification scheme available for this cohort.",
-      "loading": "Loading certification data…"
+      "loading": "Loading certification data…",
+      "newScheme": "New scheme",
+      "editUnit": "Edit unit",
+      "editStep": "Edit assessment",
+      "unitsTitle": "Certification units",
+      "stepsTitle": "Assessments",
+      "period": "Effective period",
+      "kind": "Assessment type",
+      "unitLabel": "Associated unit (optional)",
+      "requiredHint": "Fields marked with an asterisk (*) are required.",
+      "confirmPublish": "Publish this certification scheme? It will no longer be editable.",
+      "status": {
+        "draft": "Draft",
+        "published": "Published",
+        "archived": "Archived"
+      },
+      "validation": {
+        "required": "This field is required.",
+        "length": "Maximum length exceeded.",
+        "duplicate": "This code is already in use.",
+        "durationInvalid": "Enter a whole number between 1 and 10,080 minutes.",
+        "invalid": "Select a valid value.",
+        "dateRange": "The end date must be on or after the start date."
+      }
     },
     "qa30": {
       "noSessionInCohort": "No certification session for this cohort.",
@@ -5103,7 +5126,10 @@
     "REFERENTIAL_TEMPLATE_MOTORCYCLE_ONLY": "Template restricted to motorcycle CCS RNCP41862BC03.",
     "REFERENTIAL_TEMPLATE_HEAVY_VEHICLE_ONLY": "Template restricted to heavy vehicle CCS RNCP41862BC04.",
     "REFERENTIAL_TEMPLATE_DEA_ONLY": "Template restricted to DEA RNCP36542.",
-    "REFERENTIAL_LIBRARY_ECSR_ONLY": "Import restricted to TP ECSR."
+    "REFERENTIAL_LIBRARY_ECSR_ONLY": "Import restricted to TP ECSR.",
+    "CERTIFICATION_SCHEME_CODE_REQUIRED": "Scheme code is required (maximum 80 characters).",
+    "CERTIFICATION_SCHEME_NAME_REQUIRED": "Scheme name is required (maximum 240 characters).",
+    "CERTIFICATION_EFFECTIVE_RANGE_INVALID": "The effective date range is invalid."
   },
   "reporting": {
     "liveData": "Data from the Pedagora Pilot database",
