@@ -4,7 +4,7 @@ import { inject } from "@angular/core";
 import { OidcApplicationSessionService } from "../oidc/oidc-application-session.service";
 import { CanActivateFn, Router } from "@angular/router";
 import { firstValueFrom } from "rxjs";
-import { AuthRefreshService } from "./auth-refresh.service";
+import { AuthRefreshService, isTemporarySessionFailure } from "./auth-refresh.service";
 import { AuthTokenStore } from "./auth-token.store";
 import { SessionService } from "./session.service";
 import { safeReturnUrl } from "../auth-contract/auth-return-url";
@@ -18,7 +18,8 @@ export const authGuard: CanActivateFn = async (_route, state) => {
     if (accepted && tokens.isOidc()) return true;
     if (tokens.isOidc() && await oidc.resumeAfterReload(state.url)) return false;
     return oidcRouter.createUrlTree(['/connexion'], {
-      queryParams: { returnUrl: safeReturnUrl(state.url, '/accueil') },
+      queryParams: { returnUrl: safeReturnUrl(state.url, '/accueil'),
+        ...(oidc.sessionExpired() ? { sessionExpired: '1' } : {}) },
     });
   }
   const session = inject(SessionService);
@@ -33,38 +34,61 @@ export const authGuard: CanActivateFn = async (_route, state) => {
   }
 
   const http = inject(HttpClient);
-  const verify = async (): Promise<boolean> => {
-    if (tokens.isOidc() || !session.hasValidToken()) return false;
+  type Verdict = "ready" | "denied" | "unavailable" | "changed";
+  const verify = async (mayRecheck = true): Promise<Verdict> => {
+    if (tokens.isOidc() || tokens.isWorkspaceSelectionPending() || !session.hasValidToken()) return "changed";
     const identity = session.session();
     const candidate = tokens.accessToken();
-    const rejectCandidate = (): false => {
-      if (!tokens.isOidc() && tokens.accessToken() === candidate) {
-        session.disconnect();
-        tokens.clear();
-      }
-      return false;
+    const sameIdentity = () => {
+      const current = session.session();
+      return !tokens.isOidc() && !tokens.isWorkspaceSelectionPending() && !!identity && !!current &&
+        current.userId === identity.userId && current.organizationId === identity.organizationId;
+    };
+    const rejectCandidate = (): Verdict => {
+      if (!sameIdentity() || tokens.accessToken() !== candidate) return "changed";
+      session.disconnect();
+      tokens.clear();
+      return "denied";
     };
     try {
       const verified = await firstValueFrom(http.get<{ userId: string; organizationId: string; roles: string[]; permissions: string[] }>(`${environment.apiBaseUrl}/api/v1/me`));
-      const current = session.session();
-      if (tokens.isOidc() || tokens.accessToken() !== candidate || current?.userId !== identity?.userId || current?.organizationId !== identity?.organizationId)
-        return false;
-      return session.applyVerifiedLegacyContext(verified) || rejectCandidate();
-    } catch { return rejectCandidate(); }
+      if (!sameIdentity()) return "changed";
+      // A 401-triggered rotation in the interceptor may have replaced the token
+      // while /me was in flight. Reverify once under the current credential,
+      // never accept a result bound to an earlier credential or workspace.
+      if (tokens.accessToken() !== candidate) return mayRecheck ? verify(false) : "changed";
+      return session.applyVerifiedLegacyContext(verified) ? "ready" : rejectCandidate();
+    } catch (error) {
+      if (!sameIdentity()) return "changed";
+      if (tokens.accessToken() !== candidate) return mayRecheck ? verify(false) : "changed";
+      const status = (error as {status?: number} | null)?.status;
+      return status === 401 || status === 403 ? rejectCandidate() : "unavailable";
+    }
   };
-  if (session.hasValidToken()) {
-    return await verify() ? true : router.createUrlTree(["/connexion"], { queryParams: { returnUrl: safeReturnUrl(state.url, "/accueil"), legacyContextUnavailable: "1" } });
-  }
+  const destination = (verdict: Verdict) => {
+    if (verdict === "ready") return true;
+    // Fail closed on the requested route, without abandoning the currently
+    // mounted route/form or erasing credentials on a transport failure.
+    if ((verdict === "unavailable" || verdict === "changed") && router.navigated) return false;
+    return router.createUrlTree(["/connexion"], {queryParams: {
+      returnUrl: safeReturnUrl(state.url, "/accueil"),
+      ...(verdict === "unavailable" || verdict === "denied" ? {legacyContextUnavailable: "1"} : {}),
+    }});
+  };
+  if (session.hasValidToken()) return destination(await verify());
 
   if (tokens.getRefreshToken()) {
     try {
       await firstValueFrom(inject(AuthRefreshService).refreshAccessToken());
-      if (await verify()) return true;
-    } catch {
-      // The refresh service already clears invalid credentials.
+      return destination(await verify());
+    } catch (error) {
+      if (isTemporarySessionFailure(error)) return destination("unavailable");
+      // Refresh failures from a superseded operation must not clear a new session.
+      if (tokens.isOidc() || session.hasValidToken() || tokens.isWorkspaceSelectionPending()) return destination("changed");
+      // The refresh service clears the credential only for a definitive failure.
+      if (tokens.getRefreshToken()) return destination("changed");
     }
   }
-
   if (!tokens.isOidc() && !session.hasValidToken()) {
     session.disconnect();
     tokens.clear();

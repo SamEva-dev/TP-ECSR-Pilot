@@ -3,6 +3,7 @@ import { OidcApplicationSessionService } from "../../core/oidc/oidc-application-
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   HostListener,
   computed,
   effect,
@@ -121,6 +122,11 @@ export class AppShellComponent {
   );
 
   constructor() {
+    // This timer only displays an advisory; it cannot extend an OIDC session.
+    const checkExpiry = () => this.oidcExpiryWarning.set(this.oidcSession.expiryWarning());
+    checkExpiry();
+    const expiryTimer = setInterval(checkExpiry, 5000);
+    inject(DestroyRef).onDestroy(() => clearInterval(expiryTimer));
     effect(() => {
       void this.publishedBranding.load(this.workspace.organization()?.apiId ?? "");
     });
@@ -231,6 +237,7 @@ export class AppShellComponent {
   private readonly oidcSession = inject(OidcApplicationSessionService);
   readonly isOidcSession = computed(() => this.hybridTokens.isOidc());
   readonly logoutBusy = signal(false);
+  readonly oidcExpiryWarning = signal(false);
 
   async openCentralLogout(): Promise<void> {
     if (this.logoutBusy() || !this.isOidcSession() || !this.sessionService.isConnected()) return;

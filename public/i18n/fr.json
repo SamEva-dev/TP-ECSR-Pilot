@@ -58,6 +58,7 @@
     "resetBranding": "Restaurer le design PedagoraPilot initial pour cette organisation ? Les anciennes révisions seront conservées."
   },
   "workspaceAccessSync": {
+    "expiring": "Votre session SSO arrive bientôt à expiration. Enregistrez votre travail en cours. Une reconnexion pourra être nécessaire.",
     "retry": "Réessayer",
     "title": "Vérification des accès",
     "checking": "Nous vérifions les autorisations de votre espace de travail.",
@@ -80,7 +81,7 @@
   },
   "oidcShared": {
     "closeCentralSession": "Fermer la session centrale AuthGate",
-    "legacyContextUnavailable": "Impossible de vérifier votre espace de travail. Reconnectez-vous.",
+    "legacyContextUnavailable": "Impossible de vérifier votre espace de travail. Réessayez lorsque la connexion est disponible. Si le problème persiste, reconnectez-vous.",
     "LOGOUT_TITLE": "Déconnexion",
     "LOGOUT_LOCAL": "Se déconnecter de PedagoraPilot",
     "LOGOUT_LOCAL_HINT": "La session centrale AuthGate peut rester active.",

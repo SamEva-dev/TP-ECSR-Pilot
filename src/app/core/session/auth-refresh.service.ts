@@ -12,6 +12,15 @@ import { environment } from "../../environments/environment";
 import { AuthTokenStore } from "./auth-token.store";
 import { SessionService } from "./session.service";
 
+/** Transport failures are not evidence that the refresh credential was revoked.
+ * Never automatically replay an ambiguous refresh exchange: the server may have
+ * rotated the credential before the response was lost. */
+export function isTemporarySessionFailure(error: unknown): boolean {
+  const status = (error as {status?: unknown} | null)?.status;
+  return status === 0 || status === 408 || status === 429 ||
+    (typeof status === "number" && status >= 500 && status <= 599);
+}
+
 interface RefreshTokenResponse {
   accessToken: string;
   refreshToken: string;
@@ -58,10 +67,13 @@ export class AuthRefreshService {
           }
           this.tokens.setTokens(nextAccessToken, nextRefreshToken, rememberMe);
           this.session.updateAuthenticatedToken(nextAccessToken);
+          if (this.tokens.isOidc() || this.tokens.accessToken() !== nextAccessToken)
+            throw new Error("REFRESH_TOKEN_RESPONSE_INVALID");
           return nextAccessToken;
         }),
         catchError((error) => {
-          if (!this.tokens.isOidc() && this.tokens.getRefreshToken() === refreshToken && this.tokens.accessToken() === accessToken) {
+          if (!isTemporarySessionFailure(error) && !this.tokens.isOidc() &&
+              this.tokens.getRefreshToken() === refreshToken && this.tokens.accessToken() === accessToken) {
             this.tokens.clear();
             this.session.disconnect();
           }

@@ -75,7 +75,8 @@ export class WorkspaceAccessSyncService {
           this.running = false;
           this.state.set("denied");
           this.workspace.discardAccessSnapshot();
-          void this.router.navigateByUrl("/connexion?workspaceAccessDenied=1", {replaceUrl: true});
+          const reason = this.tokens.isOidc() && this.oidc.sessionExpired() ? "sessionExpired=1" : "workspaceAccessDenied=1";
+          void this.router.navigateByUrl(`/connexion?${reason}`, {replaceUrl: true});
           return;
         }
         const key = `${binding.oidc ? "oidc" : "legacy"}:${accessIdentityKey(binding)}`;

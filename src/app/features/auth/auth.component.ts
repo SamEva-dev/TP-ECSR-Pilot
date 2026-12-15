@@ -124,7 +124,9 @@ export class AuthComponent {
   );
   readonly loading = signal(false);
   readonly message = signal("");
-  readonly error = signal(this.route.snapshot.queryParamMap.get("workspaceAccessDenied") === "1"
+  readonly error = signal(this.route.snapshot.queryParamMap.get("sessionExpired") === "1"
+    ? this.translate.instant("auth.errors.AUTHGATE_SESSION_EXPIRED")
+    : this.route.snapshot.queryParamMap.get("workspaceAccessDenied") === "1"
     ? this.translate.instant("workspaceAccessSync.denied")
     : this.route.snapshot.queryParamMap.get("legacyContextUnavailable") === "1"
       ? this.translate.instant("oidcShared.legacyContextUnavailable") : "");

@@ -544,6 +544,27 @@ export class OidcApplicationSessionService {
   /** Non-secret identity of the current shared session, used to reject old realtime events. */
   sessionGeneration(): unknown { return this.sharedSession?.state() ?? null; }
 
+  /** UI diagnostic only; the SDK remains authoritative for access. */
+  sessionExpired(): boolean {
+    return this.tokens.isOidc() && this.sharedSession?.state().status === 'expired';
+  }
+
+  /** Advisory countdown only, never an authorization decision. No token is stored. */
+  expiryWarning(): boolean {
+    if (!this.tokens.isOidc() || !this.sharedSession || !this.ready()) return false;
+    const token = this.sharedSession.getAccessToken();
+    if (!token) return false;
+    try {
+      const parts = token.split('.');
+      if (parts.length !== 3 || !parts[1] || parts[1].length > 32768) return false;
+      const payload = JSON.parse(atob(parts[1].replace(/-/g, '+').replace(/_/g, '/'))) as {exp?: unknown};
+      if (typeof payload.exp !== 'number' || !Number.isSafeInteger(payload.exp)) return false;
+      const remaining = payload.exp * 1000 - Date.now();
+      return remaining > 0 && remaining <= 90000;
+    } catch { return false; }
+  }
+
+
   async accessTokenForHub(inputUrl: string, expectedEndpoint?: string): Promise<string> {
     const endpoint = this.authorizedHubEndpoint(inputUrl);
     if (!endpoint || (expectedEndpoint !== undefined && endpoint !== expectedEndpoint)) throw new Error('OIDC_HUB_CONTEXT_UNAVAILABLE');

@@ -58,6 +58,7 @@
     "resetBranding": "Restore the original PedagoraPilot design for this organization? Previous revisions will be retained."
   },
   "workspaceAccessSync": {
+    "expiring": "Your SSO session is about to expire. Save your current work. You may need to sign in again.",
     "retry": "Retry",
     "title": "Checking access",
     "checking": "Your workspace permissions are being verified.",
@@ -80,7 +81,7 @@
   },
   "oidcShared": {
     "closeCentralSession": "Close the central AuthGate session",
-    "legacyContextUnavailable": "Unable to verify your workspace. Sign in again.",
+    "legacyContextUnavailable": "Unable to verify your workspace. Try again when the connection is available. If the problem persists, sign in again.",
     "LOGOUT_TITLE": "Sign out",
     "LOGOUT_LOCAL": "Sign out of PedagoraPilot",
     "LOGOUT_LOCAL_HINT": "The central AuthGate session may remain active.",
