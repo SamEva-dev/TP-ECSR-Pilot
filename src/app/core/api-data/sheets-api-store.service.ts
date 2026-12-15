@@ -390,6 +390,7 @@ export class SheetsApiStoreService {
 
     return {
       topicId: this.text(row?.topicId),
+      documentaryClassification: row?.documentaryClassification ?? null,
       number: this.number(row?.number),
       titleKey: this.text(row?.title),
       status: this.status(row?.status),

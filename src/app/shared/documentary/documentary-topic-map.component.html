@@ -1,0 +1,143 @@
+<section class="documentary-panel mt-4 rounded-2xl border p-4 sm:p-5" [attr.aria-label]="'documentary.title' | t">
+  <div class="flex flex-wrap items-start justify-between gap-3">
+    <div>
+      <h3 class="flex items-center gap-2 text-base font-bold"><i class="ph ph-grid-four text-lg" aria-hidden="true"></i>{{ 'documentary.title' | t }}</h3>
+      <p class="documentary-muted mt-1 text-xs leading-relaxed">{{ 'documentary.description' | t }}</p>
+      <p class="mt-2 text-sm font-semibold" aria-live="polite">{{ 'documentary.classifiedCount' | t : { classified: distribution().classified, total: rows().length } }}
+        @if (expectedCount(); as expected) {
+          <span class="documentary-muted font-normal"> · {{ 'documentary.expectedCount' | t : { count: expected } }}</span>
+        }
+      </p>
+    </div>
+    <button type="button" class="documentary-control flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold" [attr.aria-expanded]="expanded()" (click)="expanded.set(!expanded())">
+      <i class="ph" [class.ph-caret-up]="expanded()" [class.ph-caret-down]="!expanded()" aria-hidden="true"></i>
+      {{ (expanded() ? 'documentary.hideMap' : 'documentary.showMap') | t }}
+    </button>
+  </div>
+
+  @if (paletteError()) {
+    <div class="documentary-notice mt-3 rounded-lg border p-3 text-xs" role="status">{{ 'documentary.paletteError' | t }}
+      <button type="button" class="ml-2 underline" (click)="loadPalette()">{{ 'documentary.retry' | t }}</button>
+    </div>
+  } @else if (paletteLoading() && !groups().length) {
+    <p class="documentary-muted mt-3 text-xs" role="status">{{ 'documentary.loading' | t }}</p>
+  }
+  @if (!distribution().classified && rows().length) {
+    <p class="documentary-notice mt-3 rounded-lg border p-3 text-xs" role="status"><i class="ph ph-info mr-1" aria-hidden="true"></i>{{ 'documentary.notConfigured' | t }}</p>
+  } @else if (expectedCount() !== null && distribution().classified < (expectedCount() ?? 0)) {
+    <p class="documentary-notice mt-3 rounded-lg border p-3 text-xs" role="status">{{ 'documentary.incomplete' | t }}</p>
+  }
+
+  <!-- The legend and distribution use all authorized topics, not the current filtered list. -->
+  <div class="mt-4">
+    <h4 class="text-sm font-bold">{{ 'documentary.distribution' | t }}</h4>
+    @if (distribution().classified > 0) {
+      <div class="documentary-neutral mt-2 flex h-7 w-full overflow-hidden rounded-lg" role="img" [attr.aria-label]="chartLabel()">
+        @for (entry of distribution().groups; track entry.group.code) {
+          @if (entry.count > 0) {
+            <div class="flex items-center justify-center overflow-hidden text-[19px] font-bold tabular-nums" [style.width.%]="entry.share" [style.background-color]="entry.group.color" [style.color]="entry.group.textColor" [attr.title]="(entry.group.labelKey | t) + ': ' + entry.count">
+              {{ entry.count }}
+            </div>
+          }
+        }
+      </div>
+    }
+    <div class="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-5" role="group" [attr.aria-label]="'documentary.legend' | t">
+      @for (entry of distribution().groups; track entry.group.code) {
+        <button type="button" class="documentary-legend flex min-w-0 flex-col items-start gap-1 rounded-xl border p-3 text-left" [class.is-selected]="filters().group === entry.group.code" [attr.aria-pressed]="filters().group === entry.group.code" (click)="toggleGroup(entry.group.code)">
+          <span class="flex w-full items-center gap-2 text-xs font-semibold">
+            <span class="flex size-9 shrink-0 items-center justify-center rounded-md text-[19px] font-bold" [style.background-color]="entry.group.color" [style.color]="entry.group.textColor">P{{ entry.group.revisionPriority }}</span>
+            <span class="ml-auto text-lg font-bold tabular-nums">{{ entry.count }}</span>
+          </span>
+          <span class="text-xs font-semibold leading-snug">{{ entry.group.labelKey | t }}</span>
+          <span class="documentary-muted text-xs">{{ entry.group.minCoverage }}–{{ entry.group.maxCoverage }} %</span>
+          <span class="documentary-muted text-[11px]">{{ 'documentary.revisionShare' | t : { percent: entry.group.recommendedRevisionPercent } }}</span>
+        </button>
+      }
+    </div>
+    @if (distribution().unclassified > 0) {
+      <button type="button" class="documentary-control mt-2 rounded-lg border px-3 py-1.5 text-xs" [class.is-selected]="filters().group === 'unclassified'" [attr.aria-pressed]="filters().group === 'unclassified'" (click)="toggleGroup('unclassified')">
+        {{ 'documentary.unclassified' | t }} ({{ distribution().unclassified }})
+      </button>
+    }
+    <p class="documentary-muted mt-2 text-[11px]">{{ 'documentary.estimatesDisclaimer' | t }}</p>
+  </div>
+
+  <div class="mt-4 grid items-end gap-3 sm:grid-cols-2 xl:grid-cols-4">
+    <label class="block text-xs font-semibold">{{ 'documentary.family' | t }}
+      <select class="documentary-control mt-1 block min-h-10 w-full rounded-lg border px-2 py-2 text-xs" [value]="filters().family" (change)="setFamily($event)">
+        <option value="all">{{ 'documentary.allFamilies' | t }}</option>
+        @for (section of allSections(); track section.code) {
+          <option [value]="section.code">{{ familyLabel(section.family) }} ({{ section.rows.length }})</option>
+        }
+      </select>
+    </label>
+    <label class="block text-xs font-semibold">{{ 'documentary.group' | t }}
+      <select class="documentary-control mt-1 block min-h-10 w-full rounded-lg border px-2 py-2 text-xs" [value]="filters().group" (change)="setGroup($event)">
+        <option value="all">{{ 'documentary.allGroups' | t }}</option>
+        @for (entry of distribution().groups; track entry.group.code) {
+          <option [value]="entry.group.code">{{ entry.group.labelKey | t }} ({{ entry.count }})</option>
+        }
+        <option value="unclassified">{{ 'documentary.unclassified' | t }} ({{ distribution().unclassified }})</option>
+      </select>
+    </label>
+    <label class="block text-xs font-semibold">{{ 'documentary.priority' | t }}
+      <select class="documentary-control mt-1 block min-h-10 w-full rounded-lg border px-2 py-2 text-xs" [value]="filters().priority ?? 'all'" (change)="setPriority($event)">
+        <option value="all">{{ 'documentary.allPriorities' | t }}</option>
+        @for (priority of priorities(); track priority) {
+          <option [value]="priority">{{ 'documentary.priorityOption' | t : { priority } }}</option>
+        }
+      </select>
+    </label>
+    <label class="block text-xs font-semibold">{{ 'documentary.sort' | t }}
+      <select class="documentary-control mt-1 block min-h-10 w-full rounded-lg border px-2 py-2 text-xs" [value]="filters().sort" (change)="setSort($event)">
+        <option value="number">{{ 'documentary.sortNumber' | t }}</option>
+        <option value="priority">{{ 'documentary.sortPriority' | t }}</option>
+      </select>
+    </label>
+  </div>
+  <div class="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+    <span aria-live="polite" class="documentary-muted">{{ 'documentary.matchCount' | t : { count: matchedCount(), total: rows().length } }}</span>
+    <button type="button" class="documentary-control rounded-lg border px-3 py-1.5 font-semibold" (click)="resetFilters()"><i class="ph ph-arrow-counter-clockwise mr-1" aria-hidden="true"></i>{{ 'documentary.reset' | t }}</button>
+  </div>
+
+  @if (expanded()) {
+    <div class="mt-4 border-t pt-4">
+      <p class="documentary-muted mb-3 text-xs">{{ 'documentary.mapOrderHelp' | t }}</p>
+      @for (section of sections(); track section.code) {
+        <div class="mb-4 last:mb-0">
+          <h4 class="mb-2 text-sm font-semibold uppercase tracking-wide">{{ familyLabel(section.family) }} <span class="documentary-muted font-normal">({{ section.rows.length }})</span></h4>
+          <div class="documentary-grid grid gap-2" role="group" [attr.aria-label]="familyLabel(section.family)">
+            @for (row of section.rows; track row.id) {
+              @let group = row.documentaryClassification?.group;
+              <button type="button" class="documentary-tile relative flex min-h-14 flex-col items-center justify-center rounded-lg border p-1.5" [class.is-dimmed]="isDimmed(row)" [class.is-neutral]="!group" [class.is-selected]="selectedId() === row.id"
+                [style.background-color]="isDimmed(row) ? null : (group?.color ?? null)" [style.color]="isDimmed(row) ? null : (group?.textColor ?? null)"
+                [attr.title]="tooltip(row)" [attr.aria-label]="tooltip(row)" [attr.aria-pressed]="selectedId() === row.id" (click)="selectTile(row)">
+                <span class="text-[20px] font-extrabold tabular-nums leading-none">{{ row.number || '—' }}</span>
+                <span class="documentary-priority mt-1 rounded px-1 py-0.5 text-[10px] font-semibold leading-none">{{ group ? 'P' + group.revisionPriority : '—' }}</span>
+                @if (row.progressIcon) {
+                  <span class="documentary-progress absolute right-0.5 top-0.5 flex size-4 items-center justify-center rounded-full" [attr.title]="row.progressLabelKey ? (row.progressLabelKey | t) : ''" aria-hidden="true"><i [class]="'ph ' + row.progressIcon + ' text-[11px]'"></i></span>
+                }
+              </button>
+            }
+          </div>
+        </div>
+      }
+      @if (selected(); as row) {
+        <div class="documentary-details mt-3 rounded-xl border p-3" aria-live="polite">
+          <div class="flex items-start justify-between gap-2">
+            <p class="text-sm font-bold">{{ row.number ? '#' + row.number + ' — ' : '' }}{{ row.title }}</p>
+            <button type="button" class="documentary-control shrink-0 rounded-lg border p-1.5" [attr.aria-label]="'documentary.closeDetails' | t" (click)="selectedId.set(null)"><i class="ph ph-x" aria-hidden="true"></i></button>
+          </div>
+          @if (row.documentaryClassification; as d) {
+            <div class="mt-2 flex items-center gap-2 text-xs font-semibold"><span class="inline-flex rounded-md px-2 py-1 text-[19px] font-bold" [style.background-color]="d.group.color" [style.color]="d.group.textColor">P{{ d.group.revisionPriority }}</span><span>{{ d.group.labelKey | t }}</span></div>
+            <p class="documentary-muted mt-2 text-xs">{{ familyLabel(d.family) }} · {{ 'documentary.estimatedCoverage' | t }} : {{ d.group.minCoverage }}–{{ d.group.maxCoverage }} %</p>
+          } @else {
+            <p class="documentary-muted mt-2 text-xs">{{ 'documentary.unclassified' | t }}</p>
+          }
+          @if (row.progressLabelKey) { <p class="mt-2 text-xs font-semibold"><i [class]="'ph ' + (row.progressIcon ?? 'ph-circle')" aria-hidden="true"></i> {{ 'documentary.progress' | t }} : {{ row.progressLabelKey | t }}</p> }
+        </div>
+      }
+    </div>
+  }
+</section>

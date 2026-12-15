@@ -1,3 +1,5 @@
+import type { TopicDocumentaryClassification } from "./documentary-classification.models";
+
 // UI contracts for the pedagogical sheets screen. Runtime business data comes from PedagoraPilot.Api.
 
 export type SheetStatus =
@@ -36,6 +38,7 @@ export const SHEET_EVALUATION_CRITERIA = [
 
 export interface PedagogicalSheet {
   topicId: string;
+  documentaryClassification?: TopicDocumentaryClassification | null;
   number: number;
   titleKey: string;
   status: SheetStatus;

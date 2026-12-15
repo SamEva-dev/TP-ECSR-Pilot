@@ -15,11 +15,15 @@ import {
 } from "../../core/models/sheets.models";
 import { SessionService } from "../../core/session/session.service";
 import { ProgressBarComponent } from "../../shared/ui/progress-bar.component";
+import { DocumentaryTopicMapComponent } from "../../shared/documentary/documentary-topic-map.component";
+import { DocumentaryTopicBadgeComponent } from "../../shared/documentary/documentary-topic-badge.component";
+import { defaultDocumentaryFilters, filterAndSortDocumentaryTopics, sheetProgressIcon } from "../../shared/documentary/documentary-topic-filters";
+import type { DocumentaryTopicRow } from "../../core/models/documentary-classification.models";
 import { EvaluateSheetDrawerComponent } from "./evaluate-sheet-drawer/evaluate-sheet-drawer.component";
 
 @Component({
   selector: "app-sheets",
-  imports: [TranslatePipe, ProgressBarComponent, EvaluateSheetDrawerComponent],
+  imports: [TranslatePipe, ProgressBarComponent, EvaluateSheetDrawerComponent, DocumentaryTopicMapComponent, DocumentaryTopicBadgeComponent],
   templateUrl: "./sheets.component.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -31,6 +35,7 @@ export class SheetsComponent {
   readonly students = this.store.students;
   readonly statuses = ALL_SHEET_STATUSES;
   readonly query = signal("");
+  readonly documentaryFilters = signal(defaultDocumentaryFilters());
   readonly statusFilter = signal<"all" | SheetStatus>("all");
   readonly selectedStudentId = signal("");
   readonly evaluationOpen = signal(false);
@@ -52,6 +57,11 @@ export class SheetsComponent {
       if (selected !== current) this.selectedStudentId.set(selected);
       this.store.selectStudent(selected);
     });
+    effect(() => {
+      this.selectedStudentId();
+      this.store.selectedCohortId();
+      this.documentaryFilters.set(defaultDocumentaryFilters());
+    });
   }
 
   readonly selectedStudent = computed(() =>
@@ -63,7 +73,7 @@ export class SheetsComponent {
   readonly filteredSheets = computed(() => {
     const q = this.query().trim().toLocaleLowerCase("fr");
     const status = this.statusFilter();
-    return this.allSheets().filter((sheet) => {
+    const matches = this.allSheets().filter((sheet) => {
       const translatedTitle = this.translate
         .instant(sheet.titleKey)
         .toLocaleLowerCase("fr");
@@ -72,7 +82,15 @@ export class SheetsComponent {
       const matchesStatus = status === "all" || sheet.status === status;
       return matchesQuery && matchesStatus;
     });
+    return filterAndSortDocumentaryTopics(matches, this.documentaryFilters());
   });
+
+  readonly documentaryRows = computed<DocumentaryTopicRow[]>(() => this.allSheets().map(sheet => ({
+    id: sheet.topicId, number: sheet.number, title: this.translate.instant(sheet.titleKey),
+    documentaryClassification: sheet.documentaryClassification,
+    progressLabelKey: this.statusLabelKey(sheet.status), progressIcon: sheetProgressIcon(sheet.status),
+  })));
+  readonly documentaryMatchingIds = computed(() => new Set(this.filteredSheets().map(sheet => sheet.topicId)));
 
   readonly reworkCount = computed(() => this.store.reworkCount());
   readonly preparedProgress = computed(() => {

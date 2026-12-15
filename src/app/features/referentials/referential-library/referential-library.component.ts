@@ -10,13 +10,21 @@ import { environment } from "../../../environments/environment";
 
 import { LearningApiService } from "../../../core/learning/learning-api.service";
 import type { PedagogicalTopicDto } from "../../../core/learning/learning.models";
+import { DocumentaryTopicMapComponent } from "../../../shared/documentary/documentary-topic-map.component";
+import { DocumentaryTopicBadgeComponent } from "../../../shared/documentary/documentary-topic-badge.component";
+import { defaultDocumentaryFilters, filterAndSortDocumentaryTopics } from "../../../shared/documentary/documentary-topic-filters";
+import type { DocumentaryTopicRow } from "../../../core/models/documentary-classification.models";
 type Doc = { periodTypeCode: string; code: string; title: string; mandatory: boolean; sortOrder: number };
 interface Result { versionId: string; revision: number; topics: PedagogicalTopicDto[]; documents: Doc[]; }
-@Component({selector:"app-referential-library",imports:[FormsModule,TranslatePipe],templateUrl:"./referential-library.component.html",changeDetection:ChangeDetectionStrategy.OnPush})
+@Component({selector:"app-referential-library",imports:[FormsModule,TranslatePipe,DocumentaryTopicMapComponent,DocumentaryTopicBadgeComponent],templateUrl:"./referential-library.component.html",changeDetection:ChangeDetectionStrategy.OnPush})
 export class ReferentialLibraryComponent {
  readonly versionId=input.required<string>(); readonly editable=input(false); readonly topicEditable=input(false); readonly ecsr=input(false); readonly changed=output<void>();
  private readonly http=inject(HttpClient); private readonly learning=inject(LearningApiService); private readonly session=inject(SessionService); private readonly workspace=inject(WorkspaceContextService);
  readonly data=signal<Result|null>(null); readonly draft=signal<Doc[]|null>(null); readonly topic=signal<PedagogicalTopicDto|null>(null); readonly busy=signal(false); readonly error=signal("");
+ readonly documentaryFilters=signal(defaultDocumentaryFilters());
+ readonly filteredTopics=computed(()=>filterAndSortDocumentaryTopics(this.data()?.topics??[],this.documentaryFilters()));
+ readonly documentaryRows=computed<DocumentaryTopicRow[]>(()=> (this.data()?.topics??[]).map(item=>({id:item.id,number:item.number,title:item.title,documentaryClassification:item.documentaryClassification})));
+ readonly documentaryMatchingIds=computed(()=>new Set(this.filteredTopics().map(item=>item.id)));
  readonly docsSubmitted=signal(false);
  readonly docErrors=computed(()=>{
   const rows=this.draft()??[];
@@ -60,7 +68,7 @@ export class ReferentialLibraryComponent {
  private readonly injector=inject(Injector);
  private readonly topicEditor=viewChild<ElementRef<HTMLElement>>("topicEditor");
  private request=0;
- constructor(){inject(DestroyRef).onDestroy(()=>++this.request); effect(()=>{const scope=this.scope();untracked(()=>{++this.request;this.data.set(null);this.docsSubmitted.set(false);this.draft.set(null);this.topic.set(null);this.busy.set(false);this.error.set("");if(scope)void this.load();});});}
+ constructor(){inject(DestroyRef).onDestroy(()=>++this.request); effect(()=>{const scope=this.scope();untracked(()=>{++this.request;this.data.set(null);this.documentaryFilters.set(defaultDocumentaryFilters());this.docsSubmitted.set(false);this.draft.set(null);this.topic.set(null);this.busy.set(false);this.error.set("");if(scope)void this.load();});});}
  private url(){return `${environment.apiBaseUrl}/api/v1/referential-versions/${encodeURIComponent(this.versionId())}/library`;}
  private async run(action:()=>Promise<unknown>,write=false){const scope=this.scope();if(!scope||this.busy())return;const n=++this.request;this.busy.set(true);this.error.set("");try{await action();if(n!==this.request||scope!==this.scope())return;const r=await firstValueFrom(this.http.get<Result>(this.url()));if(n===this.request&&scope===this.scope()){this.data.set(r);this.docsSubmitted.set(false);this.draft.set(null);this.topic.set(null);if(write)this.changed.emit();}}catch(e){if(n===this.request&&scope===this.scope())this.error.set(apiErrorCode(e)==="REFERENTIAL_LIBRARY_DOCUMENT_INVALID"?"libraryDocumentInvalid":(e as {status?:number})?.status===409?"conflict":"saveError");}finally{if(n===this.request&&scope===this.scope())this.busy.set(false);}}
  load(){return this.run(async()=>{});}

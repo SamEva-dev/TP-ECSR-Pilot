@@ -139,6 +139,11 @@
       ></label>
     </div>
 
+    @if (items().length) {
+      <app-documentary-topic-map [rows]="documentaryRows()" [matchingIds]="documentaryMatchingIds()"
+        [filters]="documentaryFilters()" (filtersChange)="documentaryFilters.set($event)" />
+    }
+
     <div class="mt-4 overflow-x-auto">
       <table class="w-full min-w-[980px] text-left text-[12.5px]">
         <thead>
@@ -163,7 +168,7 @@
               class="border-b border-[#edf1f5] last:border-0 hover:bg-[#fbfcfe]"
             >
               <td class="py-3 pr-3 font-extrabold text-[#2a64a2]">
-                {{ item.number.toString().padStart(2, "0") }}
+                <app-documentary-topic-badge [number]="item.number" [metadata]="item.documentaryClassification" />
               </td>
               <td class="py-3 pr-4">
                 <button

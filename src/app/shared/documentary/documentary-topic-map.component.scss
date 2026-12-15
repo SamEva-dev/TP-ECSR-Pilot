@@ -1,0 +1,61 @@
+:host {
+  display: block;
+  --doc-surface: var(--ecsr-card, #fff);
+  --doc-text: var(--ecsr-text, #172033);
+  --doc-muted: var(--ecsr-muted, #566478);
+  --doc-border: var(--ecsr-border, #d8dfe9);
+  --doc-neutral: #e5e7eb;
+  --doc-neutral-text: #475569;
+  --doc-details: #f5f8fc;
+  --doc-accent: #2b66a4;
+}
+@media (prefers-color-scheme: dark) {
+  :host {
+    --doc-surface: #172033;
+    --doc-text: #f1f5f9;
+    --doc-muted: #c1ccdb;
+    --doc-border: #415169;
+    --doc-neutral: #39475c;
+    --doc-neutral-text: #e2e8f0;
+    --doc-details: #243248;
+    --doc-accent: #93c5fd;
+  }
+}
+:host-context(.dark), :host-context([data-theme="dark"]) {
+  --doc-surface: #172033;
+  --doc-text: #f1f5f9;
+  --doc-muted: #c1ccdb;
+  --doc-border: #415169;
+  --doc-neutral: #39475c;
+  --doc-neutral-text: #e2e8f0;
+  --doc-details: #243248;
+  --doc-accent: #93c5fd;
+}
+:host-context(.light), :host-context([data-theme="light"]) {
+  --doc-surface: var(--ecsr-card, #fff);
+  --doc-text: var(--ecsr-text, #172033);
+  --doc-muted: var(--ecsr-muted, #566478);
+  --doc-border: var(--ecsr-border, #d8dfe9);
+  --doc-neutral: #e5e7eb;
+  --doc-neutral-text: #475569;
+  --doc-details: #f5f8fc;
+  --doc-accent: #2b66a4;
+}
+.documentary-panel, .documentary-control, .documentary-legend {
+  background: var(--doc-surface);
+  color: var(--doc-text);
+  border-color: var(--doc-border);
+}
+.documentary-panel .border-t, .documentary-details, .documentary-notice { border-color: var(--doc-border); }
+.documentary-muted { color: var(--doc-muted); }
+.documentary-details, .documentary-notice { background: var(--doc-details); color: var(--doc-text); }
+.documentary-neutral, .documentary-tile.is-neutral, .documentary-tile.is-dimmed { background: var(--doc-neutral); color: var(--doc-neutral-text); }
+.documentary-grid { grid-template-columns: repeat(auto-fill, minmax(3.2rem, 1fr)); }
+.documentary-tile { border-color: transparent; }
+.documentary-tile.is-neutral, .documentary-tile.is-dimmed { border-color: var(--doc-border); }
+.documentary-panel button:focus-visible, .documentary-panel select:focus-visible { outline: 3px solid var(--doc-accent); outline-offset: 2px; }
+.documentary-panel .is-selected { outline: 2px solid var(--doc-accent); outline-offset: 2px; }
+.documentary-progress { background: #fff; color: #182016; border: 1px solid #182016; }
+
+.documentary-priority { background: #fff; color: #182016; }
+.documentary-tile.is-dimmed .documentary-priority, .documentary-tile.is-neutral .documentary-priority { background: transparent; color: inherit; }

@@ -17,11 +17,17 @@ import { ApplicationNotificationService } from "../../../core/notifications/appl
 import { WorkspaceContextService } from "../../../core/workspace/workspace-context.service";
 import { ReferentialApiStoreService } from "../../../core/api-data/referential-api-store.service";
 
+import { DocumentaryTopicMapComponent } from "../../../shared/documentary/documentary-topic-map.component";
+import { DocumentaryTopicBadgeComponent } from "../../../shared/documentary/documentary-topic-badge.component";
+import { defaultDocumentaryFilters, filterAndSortDocumentaryTopics } from "../../../shared/documentary/documentary-topic-filters";
+import type { DocumentaryTopicRow, TopicDocumentaryClassification } from "../../../core/models/documentary-classification.models";
+
 type SheetCategory =
   "rules" | "risk" | "vehicle" | "pedagogy" | "exam" | "mobility"
   | "intersections" | "speed" | "permitsDocuments" | "vehicleRegulations" | "psychophysiology" | "substances" | "roadUsers" | "degradedEnvironment" | "mechanics" | "insurance" | "roadSafetyCulture";
 
 interface SheetCatalogItem {
+  documentaryClassification?: TopicDocumentaryClassification | null;
   id: string;
   code: string;
   number: number;
@@ -60,7 +66,7 @@ const SHEET_CATEGORIES: readonly SheetCategory[] = [
 
 @Component({
   selector: "app-sheets-configuration",
-  imports: [FormsModule, RouterLink, TranslatePipe],
+  imports: [FormsModule, RouterLink, TranslatePipe, DocumentaryTopicMapComponent, DocumentaryTopicBadgeComponent],
   templateUrl: "./sheets-configuration.component.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -75,6 +81,7 @@ export class SheetsConfigurationComponent {
   readonly categories = SHEET_CATEGORIES;
   readonly items = signal<SheetCatalogItem[]>([]);
   readonly query = signal("");
+  readonly documentaryFilters = signal(defaultDocumentaryFilters());
   readonly categoryFilter = signal<"all" | SheetCategory>("all");
   readonly statusFilter = signal<"all" | "active" | "inactive">("all");
   readonly editorOpen = signal(false);
@@ -105,7 +112,7 @@ export class SheetsConfigurationComponent {
     const category = this.categoryFilter();
     const status = this.statusFilter();
 
-    return this.items().filter((item) => {
+    const matches = this.items().filter((item) => {
       const title = this.titleOf(item).toLocaleLowerCase(
         this.translate.locale(),
       );
@@ -119,7 +126,12 @@ export class SheetsConfigurationComponent {
         status === "all" || (status === "active" ? item.active : !item.active);
       return matchesQuery && matchesCategory && matchesStatus;
     });
+    return filterAndSortDocumentaryTopics(matches, this.documentaryFilters());
   });
+  readonly documentaryRows = computed<DocumentaryTopicRow[]>(() => this.items().map(item => ({
+    id: item.id, number: item.number, title: this.titleOf(item), documentaryClassification: item.documentaryClassification,
+  })));
+  readonly documentaryMatchingIds = computed(() => new Set(this.filteredItems().map(item => item.id)));
 
   readonly activeCount = computed(
     () => this.items().filter((item) => item.active).length,
@@ -134,6 +146,9 @@ export class SheetsConfigurationComponent {
   constructor() {
     effect(() => {
       const referentialVersionId = this.referentialVersionId();
+      // Do not display another version's rows or documentary filters while loading the new scope.
+      this.items.set([]);
+      this.documentaryFilters.set(defaultDocumentaryFilters());
       void this.reload(referentialVersionId, true);
     });
   }
@@ -395,6 +410,7 @@ export class SheetsConfigurationComponent {
     return {
       id: String(row?.id ?? ""),
       code,
+      documentaryClassification: row?.documentaryClassification ?? null,
       number: Number(row?.number ?? 0),
       customTitle: String(row?.title ?? ""),
       category: this.normalizeCategory(row?.category),

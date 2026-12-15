@@ -1,3 +1,4 @@
+import type { TopicDocumentaryClassification } from "../models/documentary-classification.models";
 import { HttpClient, HttpParams } from "@angular/common/http";
 import { Injectable, inject } from "@angular/core";
 import { environment } from "../../environments/environment";
@@ -58,6 +59,7 @@ export interface TopicEvaluationCriterionApi {
 }
 
 export interface TopicProgressApi {
+  documentaryClassification?: TopicDocumentaryClassification | null;
   id: string;
   topicId: string;
   code: string;

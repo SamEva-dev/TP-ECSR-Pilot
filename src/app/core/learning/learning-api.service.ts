@@ -1,6 +1,7 @@
 import { Injectable, inject } from "@angular/core";
 import { HttpClient } from "@angular/common/http";
 import { Observable } from "rxjs";
+import type { DocumentaryGroup } from "../models/documentary-classification.models";
 import { environment } from "../../environments/environment";
 import type {
   CompetencyDefinitionDto,
@@ -14,6 +15,9 @@ import type {
 export class LearningApiService {
   private readonly http = inject(HttpClient);
   private readonly base = `${environment.apiBaseUrl}/api/v1/learning`;
+  getDocumentaryGroups(): Observable<DocumentaryGroup[]> {
+    return this.http.get<DocumentaryGroup[]>(`${this.base}/documentary-classification/groups`);
+  }
   getCompetencyDefinitions(
     referentialVersionId: string,
   ): Observable<CompetencyDefinitionDto[]> {

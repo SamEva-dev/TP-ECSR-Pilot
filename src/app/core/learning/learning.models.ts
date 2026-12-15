@@ -1,3 +1,5 @@
+import type { TopicDocumentaryClassification } from "../models/documentary-classification.models";
+
 export type CompetencyLevel =
   "not_assessed" | "rework" | "in_progress" | "acquired";
 export type TopicProgressStatus =
@@ -31,6 +33,7 @@ export interface LearnerCompetencyDto {
   evaluatedAtUtc?: string | null;
 }
 export interface PedagogicalTopicDto {
+  documentaryClassification?: TopicDocumentaryClassification | null;
   id: string;
   referentialVersionId: string;
   code: string;
@@ -45,6 +48,7 @@ export interface PedagogicalTopicDto {
   correction?: string | null;
 }
 export interface LearnerTopicProgressDto {
+  documentaryClassification?: TopicDocumentaryClassification | null;
   id: string;
   enrollmentId: string;
   topicId: string;
