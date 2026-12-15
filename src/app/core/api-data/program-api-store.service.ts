@@ -263,7 +263,7 @@ export class ProgramApiStoreService {
     return true;
   }
 
-  async changeStatus(id: string, target: ProgramCatalogStatus): Promise<boolean> {
+  async changeStatus(id: string, target: ProgramCatalogStatus, onError?: (key: string) => void): Promise<boolean> {
     const key = this.catalogKey();
     const current = this.programs().find(item => item.id === id);
     if (!key || !current?.apiId || current.status === target) return false;
@@ -278,7 +278,10 @@ export class ProgramApiStoreService {
     } catch (error: any) {
       const code = typeof error?.error?.code === "string" ? error.error.code :
         typeof error?.code === "string" ? error.code : "";
-      this.notifications.error(code ? `backendErrors.${code}` : "programs.real.saveError", `/formations/${id}`);
+      if (key !== this.catalogKey()) return false;
+      const messageKey = code ? `backendErrors.${code}` : "programs.real.saveError";
+      this.notifications.error(messageKey, `/formations/${id}`);
+      onError?.(messageKey);
       return false;
     }
   }

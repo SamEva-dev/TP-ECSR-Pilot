@@ -31,6 +31,7 @@ export class ProgramDetailComponent {
   readonly store = inject(ProgramApiStoreService);
   readonly access = inject(AccessPolicyService);
   readonly statusBusy = signal(false);
+  readonly statusError = signal("");
   readonly referentials = inject(ReferentialApiStoreService);
   readonly workspace = inject(WorkspaceContextService);
   readonly drawerOpen = signal(false);
@@ -40,14 +41,19 @@ export class ProgramDetailComponent {
     () =>
       this.store.programs().find((item) => item.id === this.programId) ?? null,
   );
-  readonly activeReferential = computed(
-    () =>
-      this.referentials
-        .items()
-        .find(
-          (item) =>
-            item.programId === this.programId && item.status === "active",
-        ) ?? null,
+  readonly associatedReferentials = computed(() => {
+    const id = this.program()?.apiId;
+    return id ? this.referentials.items().filter(item => item.programApiId === id) : [];
+  });
+  readonly activeReferential = computed(() =>
+    this.associatedReferentials().find(item => item.status === "active") ?? null,
+  );
+  readonly draftReferential = computed(() =>
+    this.associatedReferentials().find(item => item.status === "draft") ?? null,
+  );
+  readonly referentialRequired = computed(() =>
+    this.referentials.remoteLoaded() && !this.referentials.loading() &&
+    !this.referentials.loadError() && !this.activeReferential(),
   );
   readonly organizationSites = computed(() =>
     this.workspace.sites().map((site) => ({
@@ -115,12 +121,14 @@ export class ProgramDetailComponent {
   async changeStatus(target: "active" | "inactive"): Promise<void> {
     const program = this.program();
     if (!program || !this.access.can("programs.manage") || this.statusBusy() || program.status === target) return;
+    this.statusError.set("");
     if (target === "active" && !program.responsibleTrainerAuthGateUserId) {
+      this.statusError.set("programs.lifecycle.responsibleRequired");
       this.notifications.error("programs.lifecycle.responsibleRequired", `/formations/${this.programId}`);
       return;
     }
     this.statusBusy.set(true);
-    try { await this.store.changeStatus(this.programId, target); }
+    try { await this.store.changeStatus(this.programId, target, key => this.statusError.set(key)); }
     finally { this.statusBusy.set(false); }
   }
 

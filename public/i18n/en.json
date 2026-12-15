@@ -4682,6 +4682,12 @@
     }
   },
   "backendErrors": {
+    "PROGRAM_ACTIVATION_REFERENTIAL_REQUIRED": "Unable to activate the training program. First publish an associated curriculum framework.",
+    "PROGRAM_ACTIVATION_RESPONSIBLE_REQUIRED": "An active pedagogical manager must be assigned before activation.",
+    "PROGRAM_STATUS_INVALID": "The requested status is invalid.",
+    "PROGRAM_STATUS_TRANSITION_INVALID": "This status transition is not allowed.",
+    "PROGRAM_DEACTIVATION_ACTIVE_COHORTS": "Cannot deactivate the training program while cohorts remain open.",
+    "REFERENTIAL_COMPETENCIES_REQUIRED": "The referential must contain at least one active competency before publication or program activation.",
     "ORGANIZATION_SIRET_REQUIRED": "The organization SIRET is required.",
     "ORGANIZATION_NDA_REQUIRED": "The training declaration number is required.",
     "ORGANIZATION_ONBOARDING_REQUIRED": "Complete and save the organization identity before creating resources.",

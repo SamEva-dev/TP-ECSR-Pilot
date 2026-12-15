@@ -4682,6 +4682,12 @@
     }
   },
   "backendErrors": {
+    "PROGRAM_ACTIVATION_REFERENTIAL_REQUIRED": "Impossible d’activer la formation. Publiez d’abord un référentiel associé à cette formation.",
+    "PROGRAM_ACTIVATION_RESPONSIBLE_REQUIRED": "Un responsable pédagogique actif doit être affecté avant l’activation.",
+    "PROGRAM_STATUS_INVALID": "Le statut demandé est invalide.",
+    "PROGRAM_STATUS_TRANSITION_INVALID": "Ce changement de statut est interdit.",
+    "PROGRAM_DEACTIVATION_ACTIVE_COHORTS": "Impossible de désactiver la formation : des promotions sont encore ouvertes.",
+    "REFERENTIAL_COMPETENCIES_REQUIRED": "Le référentiel doit contenir au moins une compétence active avant publication ou activation de la formation.",
     "ORGANIZATION_SIRET_REQUIRED": "Le SIRET de l’organisation est obligatoire.",
     "ORGANIZATION_NDA_REQUIRED": "Le numéro de déclaration d’activité est obligatoire.",
     "ORGANIZATION_ONBOARDING_REQUIRED": "Complétez et enregistrez l’identité de l’organisation avant de créer des ressources.",

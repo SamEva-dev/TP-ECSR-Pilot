@@ -10,6 +10,21 @@
       <section class="mt-5 rounded-[17px] border border-[#dfe5ec] bg-white p-5 shadow-sm">
         <h2 class="text-[14px] font-bold">{{ 'programs.lifecycle.title' | t }}</h2>
         <p class="mt-1 text-[12px] text-[#748095]">{{ 'programs.lifecycle.hint' | t }}</p>
+        @if (current.status !== 'active' && referentialRequired()) {
+          <div class="mt-3 rounded-[10px] border border-[#f1d49a] bg-[#fff7e6] p-3 text-[12px] text-[#8b6100]" role="status">
+            <p><i class="ph ph-warning-circle mr-1"></i>{{ 'backendErrors.PROGRAM_ACTIVATION_REFERENTIAL_REQUIRED' | t }}</p>
+            @if (access.can('referentials.view')) {
+              @if (draftReferential(); as ref) {
+                <a [routerLink]="['/referentiels', ref.id]" class="mt-2 inline-flex font-semibold underline">{{ 'referentials.detailLink' | t }}</a>
+              } @else {
+                <a routerLink="/referentiels" class="mt-2 inline-flex font-semibold underline">{{ 'referentials.title' | t }}</a>
+              }
+            }
+          </div>
+        }
+        @if (statusError() && !(current.status !== 'active' && referentialRequired() && statusError() === 'backendErrors.PROGRAM_ACTIVATION_REFERENTIAL_REQUIRED')) {
+          <p role="alert" class="mt-3 rounded-[10px] bg-[#fef2f2] p-3 text-[12px] text-[#991b1b]">{{ statusError() | t }}</p>
+        }
         <div class="mt-4 flex flex-wrap items-center gap-3">
           @if (current.status !== 'active') {
             <button type="button" [disabled]="statusBusy()" (click)="changeStatus('active')" class="rounded-[10px] bg-[#2b66a4] px-4 py-2.5 text-[12px] font-semibold text-white disabled:opacity-50">{{ 'programs.lifecycle.activate' | t }}</button>
