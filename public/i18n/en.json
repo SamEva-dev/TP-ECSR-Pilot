@@ -850,10 +850,21 @@
       "action": "Edit",
       "title": "Edit cohort",
       "save": "Save",
-      "saved": "Cohort {name} updated.",
+      "saved": "Cohort “{{name}}” updated.",
       "failed": "Update rejected or not confirmed. Check the message and refresh before retrying.",
       "invalid": "Check name, dates and capacity (1 to 500).",
       "contextChanged": "The context changed. Close and reopen the form.",
+      "validation": {
+        "nameRequired": "The cohort name is required.",
+        "nameBlank": "Enter a valid name, not just spaces.",
+        "nameLength": "The name must not exceed 200 characters.",
+        "startRequired": "The start date is required.",
+        "endRequired": "The end date is required.",
+        "dateOrder": "The end date must be on or after the start date.",
+        "capacityRequired": "Capacity is required.",
+        "capacityInteger": "Capacity must be a whole number.",
+        "capacityRange": "Capacity must be between 1 and 500 trainees."
+      },
       "draftFilter": "Drafts"
     },
     "title": "Cohorts",

@@ -21,6 +21,8 @@ import {
   type CreatePromotionPayload,
 } from "./create-promotion-drawer/create-promotion-drawer.component";
 
+type EditField = "name" | "start" | "end" | "capacity";
+
 type PromotionStatusFilter = "all" | WorkspaceCohort["status"];
 
 @Component({
@@ -65,7 +67,8 @@ export class PromotionsComponent {
   editName = "";
   editStart = "";
   editEnd = "";
-  editCapacity = 1;
+  editCapacity: number | null = 1;
+  readonly editSubmitted = signal(false);
   private editContext = "";
   private contextKey(): string {
     const s = this.workspace.selection();
@@ -287,11 +290,40 @@ export class PromotionsComponent {
     this.editCapacity = item.capacity;
     this.editError.set("");
     this.editedPromotionName.set("");
+    this.editSubmitted.set(false);
     this.editSource.set(item);
   }
 
   closeEdit(): void {
     if (!this.savingEdit()) this.editSource.set(null);
+  }
+
+  editFieldError(field: EditField): string {
+    const prefix = "promotions.edit.validation.";
+    switch (field) {
+      case "name":
+        if (!this.editName) return prefix + "nameRequired";
+        if (!this.editName.trim()) return prefix + "nameBlank";
+        if (this.editName.trim().length > 200) return prefix + "nameLength";
+        break;
+      case "start":
+        if (!this.editStart) return prefix + "startRequired";
+        break;
+      case "end":
+        if (!this.editEnd) return prefix + "endRequired";
+        if (this.editStart && this.editEnd < this.editStart) return prefix + "dateOrder";
+        break;
+      case "capacity":
+        if (this.editCapacity === null || !Number.isFinite(this.editCapacity)) return prefix + "capacityRequired";
+        if (!Number.isInteger(this.editCapacity)) return prefix + "capacityInteger";
+        if (this.editCapacity < 1 || this.editCapacity > 500) return prefix + "capacityRange";
+        break;
+    }
+    return "";
+  }
+
+  visibleEditError(field: EditField): string {
+    return this.editSubmitted() ? this.editFieldError(field) : "";
   }
 
   async submitEdit(): Promise<void> {
@@ -301,17 +333,16 @@ export class PromotionsComponent {
       this.editError.set(this.translate.instant("promotions.edit.contextChanged"));
       return;
     }
-    if (!this.editName.trim() || this.editName.trim().length > 200 || !this.editStart || !this.editEnd ||
-        this.editEnd < this.editStart || !Number.isInteger(this.editCapacity) || this.editCapacity < 1 || this.editCapacity > 500) {
-      this.editError.set(this.translate.instant("promotions.edit.invalid"));
-      return;
-    }
+    this.editSubmitted.set(true);
+    this.editError.set("");
+    const capacity = this.editCapacity;
+    if (capacity === null || (["name", "start", "end", "capacity"] as const).some(field => this.editFieldError(field))) return;
     this.savingEdit.set(true);
     this.editError.set("");
     try {
       const saved = await this.store.update(source.id, {
         name: this.editName.trim(), startDate: this.editStart, endDate: this.editEnd,
-        capacity: this.editCapacity, status: source.status,
+        capacity, status: source.status,
       });
       if (!saved) {
         this.editError.set(this.translate.instant("promotions.edit.failed"));

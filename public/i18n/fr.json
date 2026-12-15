@@ -850,10 +850,21 @@
       "action": "Modifier",
       "title": "Modifier la promotion",
       "save": "Enregistrer",
-      "saved": "Promotion {name} modifiée.",
+      "saved": "Promotion « {{name}} » modifiée.",
       "failed": "Modification refusée ou non confirmée. Vérifiez le message et actualisez avant de réessayer.",
       "invalid": "Vérifiez le nom, les dates et la capacité (1 à 500).",
       "contextChanged": "Le contexte a changé. Fermez puis rouvrez le formulaire.",
+      "validation": {
+        "nameRequired": "Le nom de la promotion est obligatoire.",
+        "nameBlank": "Saisissez un nom valide, différent de simples espaces.",
+        "nameLength": "Le nom ne doit pas dépasser 200 caractères.",
+        "startRequired": "La date de début est obligatoire.",
+        "endRequired": "La date de fin est obligatoire.",
+        "dateOrder": "La date de fin doit être postérieure ou égale à la date de début.",
+        "capacityRequired": "La capacité est obligatoire.",
+        "capacityInteger": "La capacité doit être un nombre entier.",
+        "capacityRange": "La capacité doit être comprise entre 1 et 500 stagiaires."
+      },
       "draftFilter": "Brouillons"
     },
     "title": "Promotions",
