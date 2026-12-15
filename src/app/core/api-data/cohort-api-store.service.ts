@@ -28,6 +28,15 @@ export class CohortApiStoreService {
   readonly loadError = signal(false);
   private generation = 0;
   private request = 0;
+  private latestReload?: { generation: number; request: number; scope: string; promise: Promise<boolean> };
+  // Workspace refreshes replace DTO objects even when the scope did not change.
+  // A stable scalar scope avoids clearing and reloading the same list on each DTO replacement.
+  private readonly scopeKey = computed(() => {
+    const actor = this.session.session();
+    const filters = this.currentFilters();
+    return JSON.stringify([actor?.userId ?? "", actor?.organizationId ?? "",
+      filters.organizationId, filters.siteId, filters.programId, this.workspace.remoteWorkspaceLoaded()]);
+  });
 
   readonly promotions = computed<ContextualPromotionSummary[]>(() => {
     const organization = this.workspace.organization();
@@ -35,7 +44,10 @@ export class CohortApiStoreService {
     const program = this.workspace.program();
     if (!organization || !site || !program) return [];
 
-    return this.rowsSignal().map((row) => {
+    const offeringId = this.workspace.activeOfferingForContext()?.apiId;
+    if (!offeringId) return [];
+    return this.rowsSignal().filter(row => row.organizationId === organization.apiId &&
+      row.siteId === site.apiId && row.programOfferingId === offeringId).map((row) => {
       const referential = this.referentials.items().find(
         (item) => item.apiId === this.text(row.referentialVersionId) && item.programApiId === program.apiId,
       );
@@ -95,17 +107,19 @@ export class CohortApiStoreService {
 
   constructor() {
     effect(() => {
-      const organizationId = this.workspace.organization()?.apiId ?? "";
-      const siteId = this.workspace.site()?.apiId ?? "";
-      const programId = this.workspace.program()?.apiId ?? "";
-      const ready = this.workspace.remoteWorkspaceLoaded();
-      const generation = ++this.generation;
-      this.rowsSignal.set([]);
-      this.dashboardsSignal.set({});
-      this.learnersSignal.set({});
-      this.loadError.set(false);
-      if (ready && organizationId && siteId && programId)
-        void this.reload(generation, { organizationId, siteId, programId });
+      this.scopeKey();
+      untracked(() => {
+        const actor = this.session.session();
+        const filters = this.currentFilters();
+        const generation = ++this.generation;
+        this.rowsSignal.set([]);
+        this.dashboardsSignal.set({});
+        this.learnersSignal.set({});
+        this.loadError.set(false);
+        this.loading.set(false);
+        if (actor?.userId && this.workspace.remoteWorkspaceLoaded() && filters.organizationId && filters.siteId && filters.programId)
+          void this.reload(generation, filters);
+      });
     });
 
     effect(() => {
@@ -117,39 +131,74 @@ export class CohortApiStoreService {
     });
   }
 
-  async reload(
+  reload(
     generation = this.generation,
     filters = this.currentFilters(),
   ): Promise<boolean> {
+    const scope = this.scopeKey();
+    const current = this.currentFilters();
+    if (generation !== this.generation || filters.organizationId !== current.organizationId ||
+        filters.siteId !== current.siteId || filters.programId !== current.programId) return Promise.resolve(false);
     if (!filters.organizationId || !filters.siteId || !filters.programId) {
+      ++this.request;
       this.rowsSignal.set([]);
       this.dashboardsSignal.set({});
       this.learnersSignal.set({});
-      return true;
+      this.loading.set(false);
+      return Promise.resolve(true);
     }
-
     const request = ++this.request;
+    const sameScope = () => generation === this.generation && scope === this.scopeKey();
+    const isCurrent = () => sameScope() && request === this.request;
+    const followLatest = (): Promise<boolean> | boolean => {
+      const latest = this.latestReload;
+      // A newer read in the very same scope is not a failed read. Its real
+      // result is authoritative. Never follow a request from another tenant.
+      return sameScope() && latest?.scope === scope && latest.generation === generation &&
+        latest.request > request && latest.request === this.request ? latest.promise : false;
+    };
     this.loading.set(true);
-    try {
-      const rows = await this.api.list(filters);
-      if (generation !== this.generation || request !== this.request) return false;
-      const safeRows = Array.isArray(rows) ? rows.map((row) => this.normalize(row)) : [];
-      this.rowsSignal.set(safeRows);
-      this.loadError.set(false);
-      await this.loadDashboards(safeRows, generation, request);
-      return true;
-    } catch {
-      if (generation === this.generation && request === this.request) {
+    const run = async (): Promise<boolean> => {
+      try {
+        const rows = await this.api.list(filters);
+        if (!isCurrent()) return followLatest();
+        const offeringId = this.workspace.activeOfferingForContext()?.apiId;
+        const safeRows = Array.isArray(rows) ? rows.map(row => this.normalize(row)).filter(row =>
+          row.organizationId === filters.organizationId && row.siteId === filters.siteId &&
+          row.programOfferingId === offeringId) : [];
+        this.rowsSignal.set(safeRows);
+        this.loadError.set(false);
+        await this.loadDashboards(safeRows, generation, request);
+        return isCurrent() ? true : followLatest();
+      } catch {
+        if (!isCurrent()) return followLatest();
         this.rowsSignal.set([]);
         this.dashboardsSignal.set({});
         this.learnersSignal.set({});
         this.loadError.set(true);
         this.notifications.error("promotions.api.loadFailed", "/promotions");
+        return false;
+      } finally {
+        if (isCurrent()) this.loading.set(false);
       }
-      return false;
-    } finally {
-      if (generation === this.generation && request === this.request) this.loading.set(false);
-    }
+    };
+    const promise = run();
+    this.latestReload = { generation, request, scope, promise };
+    return promise;
+  }
+
+  /** Apply a committed duplicate only in the current authorized offering. */
+  acceptSavedCopy(dto: CohortResponse): string | null {
+    const filters = this.currentFilters();
+    const actor = this.session.session();
+    if (!actor?.userId || !filters.programId || !dto.id || dto.organizationId !== filters.organizationId ||
+        dto.siteId !== filters.siteId || dto.programOfferingId !== this.workspace.activeOfferingForContext()?.apiId) return null;
+    const saved = this.normalize(dto);
+    const key = this.workspace.applySavedCohort(saved);
+    if (!key) return null;
+    ++this.request;
+    this.upsert(saved);
+    return key;
   }
 
   async create(payload: {

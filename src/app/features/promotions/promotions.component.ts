@@ -75,7 +75,8 @@ export class PromotionsComponent {
   private editContext = "";
   private contextKey(): string {
     const s = this.workspace.selection();
-    return JSON.stringify([this.session.session()?.userId, s.organizationId, s.siteId, s.programId, s.cohortId]);
+    const actor = this.session.session();
+    return JSON.stringify([actor?.userId, actor?.organizationId, s.organizationId, s.siteId, s.programId, s.cohortId]);
   }
   private copyContext = "";
   private readonly contextOverlay = inject(WorkspaceContextOverlayService);
@@ -284,27 +285,44 @@ export class PromotionsComponent {
       });
       // Only a committed server resource counts as success.
       if (!created?.id || created.organizationId !== organizationApiId || created.siteId !== destination?.apiId ||
-          created.programOfferingId !== offering.apiId) {
+          created.programOfferingId !== offering.apiId || created.referentialVersionId !== version.apiId) {
         this.copyError.set(this.translate.instant("promotions.copy.unexpectedResponse"));
         return;
       }
       this.copySource.set(null);
       if (this.copyContext !== this.contextKey()) return;
       this.createdPromotionName.set(created.name);
-      if (created.siteId === this.workspace.site()?.apiId) {
-        this.copiedPromotionKey.set(this.workspace.applySavedCohort(created) ?? "");
-      }
-      // Keep the current source context unchanged. Reload the global workspace so
-      // the new destination cohort appears when that site is selected.
-      // The POST is committed. Do not report a failed copy (or encourage another POST)
-      // merely because a secondary workspace refresh failed.
-      try {
-        await this.workspace.reload();
-        if (this.workspace.remoteWorkspaceError() || !(await this.store.reload())) {
+      const sameSite = created.siteId === this.workspace.site()?.apiId;
+      if (sameSite) {
+        try {
+          // Insert only the committed, authorized response into the current list.
+          this.copiedPromotionKey.set(this.store.acceptSavedCopy(created) ?? "");
+          // Duplication returns to the formation list, rather than hiding one of
+          // the two rows behind the selected source or draft cohort context.
+          this.showProgramPromotions();
+          this.copyContext = this.contextKey();
+        } catch {
+          // The POST already succeeded. An error applying the local snapshot
+          // must never be treated as a rejected duplication.
           this.copyNotice.set(this.translate.instant("promotions.api.refreshFailed"));
         }
+      }
+      const refreshContext = this.contextKey();
+      try {
+        await this.workspace.reload();
+        if (refreshContext !== this.contextKey()) return;
+        // Do not skip the list read when the workspace read fails.
+        const workspaceFailed = this.workspace.remoteWorkspaceError();
+        const refreshed = await this.store.reload();
+        if (refreshContext !== this.contextKey()) return;
+        if (workspaceFailed || !refreshed) {
+          this.copyNotice.set(this.translate.instant("promotions.api.refreshFailed"));
+        } else {
+          this.copyNotice.set(sameSite ? "" : this.translate.instant("promotions.copy.otherSite", { site: destination?.name ?? "" }));
+        }
       } catch {
-        this.copyNotice.set(this.translate.instant("promotions.api.refreshFailed"));
+        if (refreshContext === this.contextKey())
+          this.copyNotice.set(this.translate.instant("promotions.api.refreshFailed"));
       }
     } catch (error: unknown) {
       const code = apiErrorCode(error);
@@ -315,8 +333,13 @@ export class PromotionsComponent {
     }
   }
 
+  canOpenCopiedPromotion(): boolean {
+    return !!this.copiedPromotionKey() && this.copyContext === this.contextKey() &&
+      this.workspace.cohorts().some(item => item.id === this.copiedPromotionKey());
+  }
+
   openCopiedPromotion(): void {
-    if (this.copyContext !== this.contextKey()) return;
+    if (!this.canOpenCopiedPromotion()) return;
     const cohort = this.workspace.cohorts().find(item => item.id === this.copiedPromotionKey());
     if (!cohort) return;
     this.setStatusFilter("draft");
@@ -415,6 +438,13 @@ export class PromotionsComponent {
     this.drawerOpen.set(false);
   }
 
+  showProgramPromotions(): void {
+    const program = this.workspace.program();
+    if (!program || this.workspace.isLocked()) return;
+    if (this.workspace.cohort()) this.workspace.selectProgram(program.id);
+    this.setStatusFilter("all");
+  }
+
   setStatusFilter(filter: PromotionStatusFilter): void {
     this.statusFilter.set(filter);
   }
@@ -480,8 +510,9 @@ export class PromotionsComponent {
       case "active":
         return "bg-[#dff7e5] text-[#178344]";
       case "planned":
-      case "draft":
         return "bg-[#e7f2ff] text-[#2a64a2]";
+      case "draft":
+        return "bg-[#fff3d8] text-[#8b650e]";
       case "completed":
       case "cancelled":
         return "bg-[#eef0f4] text-[#5d6878]";

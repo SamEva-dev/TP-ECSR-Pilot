@@ -845,6 +845,9 @@
       "unexpectedResponse": "Réponse de création incohérente. Actualisez avant de réessayer.",
       "managersUnavailable": "Impossible de charger les responsables pédagogiques.",
       "openCreated": "Voir la promotion dupliquée",
+      "scopedList": "Liste limitée à la promotion « {{name}} » sélectionnée dans le contexte.",
+      "showAll": "Afficher toutes les promotions de la formation",
+      "otherSite": "La copie a été créée dans l’établissement « {{site}} ». Sélectionnez cet établissement pour la consulter.",
       "validation": {
         "nameRequired": "Le nom de la promotion est obligatoire.",
         "nameLength": "Le nom ne doit pas dépasser 80 caractères.",

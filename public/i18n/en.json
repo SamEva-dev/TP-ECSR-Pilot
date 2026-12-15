@@ -845,6 +845,9 @@
       "unexpectedResponse": "Unexpected creation response. Refresh before retrying.",
       "managersUnavailable": "Could not load pedagogical managers.",
       "openCreated": "View duplicated cohort",
+      "scopedList": "List limited to the selected cohort “{{name}}”.",
+      "showAll": "Show all cohorts for this program",
+      "otherSite": "The copy was created at “{{site}}”. Select that site to view it.",
       "validation": {
         "nameRequired": "The cohort name is required.",
         "nameLength": "The name must not exceed 80 characters.",
