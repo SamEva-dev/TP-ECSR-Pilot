@@ -944,7 +944,12 @@
         "total": "Promotions",
         "active": "En cours",
         "activeStudents": "Stagiaires actifs",
-        "referential": "Référentiel actif"
+        "referential": "Référentiel actif",
+        "associatedReferential": "Référentiel associé",
+        "selectProgram": "Sélectionnez une formation",
+        "loading": "Chargement…",
+        "unavailable": "Référentiel indisponible",
+        "noActiveReferential": "Aucun référentiel actif"
       },
       "filters": {
         "all": "Toutes",
@@ -964,7 +969,7 @@
       },
       "planned": {
         "start": "Démarrage",
-        "capacity": "Effectif prévu",
+        "capacity": "Effectif inscrit / prévu",
         "students": "stagiaires",
         "volume": "Volume de référence",
         "student": "stagiaire"

@@ -37,7 +37,7 @@ export class CohortApiStoreService {
 
     return this.rowsSignal().map((row) => {
       const referential = this.referentials.items().find(
-        (item) => item.apiId === this.text(row.referentialVersionId) || item.id === this.text(row.referentialVersionId),
+        (item) => item.apiId === this.text(row.referentialVersionId) && item.programApiId === program.apiId,
       );
       const dashboard = this.dashboardsSignal()[this.text(row.id)];
       const learnerRows = (this.learnersSignal()[this.text(row.id)] ?? []).filter((learner) => {
@@ -67,7 +67,7 @@ export class CohortApiStoreService {
         programName: this.text(program.name),
         programCode: this.text(program.code),
         programIcon: this.text(program.icon),
-        referentialVersionId: this.text(referential?.id) || this.text(row.referentialVersionId),
+        referentialVersionId: this.text(row.referentialVersionId),
         referentialVersion: this.text(referential?.version),
         referentialCode: this.text(referential?.code),
         name: this.text(row.name),

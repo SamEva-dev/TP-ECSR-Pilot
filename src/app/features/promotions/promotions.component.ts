@@ -123,13 +123,42 @@ export class PromotionsComponent {
       .reduce((total, item) => total + this.number(item.studentCount), 0),
   );
 
+  readonly referentialTitleKey = computed(() => this.workspace.cohort()
+    ? "promotions.contextual.kpi.associatedReferential"
+    : "promotions.contextual.kpi.referential");
+
   readonly referentialLabel = computed(() => {
+    const program = this.workspace.program();
+    if (!program?.apiId) return this.translate.instant("promotions.contextual.kpi.selectProgram");
     const cohort = this.workspace.cohort();
-    if (!cohort) return "";
-    return this.referentials.items().find(
-      (item) => item.apiId === cohort.referentialVersionId || item.id === cohort.referentialVersionId,
-    )?.version ?? "";
+    const versions = this.referentials.items().filter(item => item.programApiId === program.apiId);
+    const matches = cohort
+      ? versions.filter(item => item.apiId === cohort.referentialVersionId)
+      : versions.filter(item => item.status === "active");
+    if (matches.length) return matches.map(item =>
+      [item.certificationCode || item.code, item.version].filter(Boolean).join(" — "),
+    ).join(" · ");
+    if (this.referentials.loading()) return this.translate.instant("promotions.contextual.kpi.loading");
+    if (this.referentials.loadError()) return this.translate.instant("promotions.contextual.kpi.unavailable");
+    return this.translate.instant(cohort ? "promotions.contextual.kpi.unavailable" : "promotions.contextual.kpi.noActiveReferential");
   });
+
+  referenceVolumeLabel(promotion: ContextualPromotionSummary): string {
+    const program = this.workspace.program();
+    const version = program?.apiId && program.id === promotion.programId
+      ? this.referentials.items().find(item => item.programApiId === program.apiId &&
+          item.apiId === promotion.referentialVersionId)
+      : undefined;
+    return version && Number.isFinite(version.totalHours)
+      ? this.metricValue(version.totalHours, " h")
+      : "—";
+  }
+
+  siteTooltip(promotion: ContextualPromotionSummary): string {
+    const site = this.workspace.sites().find(item => item.id === promotion.siteId &&
+      item.organizationId === promotion.organizationId);
+    return [site?.code, promotion.siteName].filter(Boolean).join(" — ");
+  }
 
   async openCopy(item: ContextualPromotionSummary): Promise<void> {
     if (!this.access.can("promotions.manage") || this.copying() || this.savingEdit()) return;

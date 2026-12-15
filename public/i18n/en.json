@@ -944,7 +944,12 @@
         "total": "Cohorts",
         "active": "Active",
         "activeStudents": "Active learners",
-        "referential": "Active framework"
+        "referential": "Active framework",
+        "associatedReferential": "Associated framework",
+        "selectProgram": "Select a training program",
+        "loading": "Loading…",
+        "unavailable": "Framework unavailable",
+        "noActiveReferential": "No active framework"
       },
       "filters": {
         "all": "All",
@@ -964,7 +969,7 @@
       },
       "planned": {
         "start": "Start date",
-        "capacity": "Planned learners",
+        "capacity": "Enrolled / planned learners",
         "students": "learners",
         "volume": "Reference volume",
         "student": "learner"

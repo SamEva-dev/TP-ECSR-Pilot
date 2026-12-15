@@ -4,12 +4,12 @@
       <div class="flex flex-wrap items-center gap-2 text-[11px] font-semibold text-[#6f7d90]">
         <span class="rounded-full bg-[#e7f2ff] px-2.5 py-1 text-[#2a64a2]">{{ workspace.organization()?.shortName }}</span>
         <i class="ph ph-caret-right text-[11px]"></i>
-        <span>{{ workspace.site()?.city }}</span>
+        <span>{{ workspace.site()?.name }}</span>
         <i class="ph ph-caret-right text-[11px]"></i>
         <span>{{ workspace.program()?.name }}</span>
       </div>
       <h1 class="ecsr-page-title mt-2">{{ "promotions.contextual.title" | t }}</h1>
-      <p class="ecsr-page-subtitle">{{ "promotions.contextual.subtitle" | t: { site: workspace.site()?.city ?? "", program: workspace.program()?.name ?? "" } }}</p>
+      <p class="ecsr-page-subtitle">{{ "promotions.contextual.subtitle" | t: { site: workspace.site()?.name ?? "", program: workspace.program()?.name ?? "" } }}</p>
     </div>
     @if (access.can("promotions.manage")) {
     <button type="button" (click)="openCreateDrawer()" class="ecsr-primary-action self-start xl:self-auto"><i class="ph ph-plus text-[17px]"></i>{{ "promotions.create" | t }}</button>
@@ -46,7 +46,7 @@
       <div class="flex items-center justify-between gap-3"><div><p class="text-[10px] font-semibold uppercase tracking-[0.06em] text-[#7a8698]">{{ "promotions.contextual.kpi.activeStudents" | t }}</p><p class="mt-1 text-[24px] font-extrabold text-[#172033]">{{ activeStudents() }}</p></div><span class="grid size-10 place-items-center rounded-full bg-[#fff1d3] text-[#9b6b00]"><i class="ph ph-users-three text-[20px]"></i></span></div>
     </article>
     <article class="rounded-[16px] border border-[#dfe5ec] bg-white p-4 shadow-sm">
-      <div class="flex items-center justify-between gap-3"><div><p class="text-[10px] font-semibold uppercase tracking-[0.06em] text-[#7a8698]">{{ "promotions.contextual.kpi.referential" | t }}</p><p class="mt-1 max-w-[210px] truncate text-[15px] font-extrabold text-[#172033]">{{ referentialLabel() }}</p></div><span class="grid size-10 place-items-center rounded-full bg-[#f0ebff] text-[#7253b7]"><i class="ph ph-books text-[20px]"></i></span></div>
+      <div class="flex items-center justify-between gap-3"><div><p class="text-[10px] font-semibold uppercase tracking-[0.06em] text-[#7a8698]">{{ referentialTitleKey() | t }}</p><p class="mt-1 max-w-[210px] truncate text-[15px] font-extrabold text-[#172033]" [attr.title]="referentialLabel()">{{ referentialLabel() }}</p></div><span class="grid size-10 place-items-center rounded-full bg-[#f0ebff] text-[#7253b7]"><i class="ph ph-books text-[20px]"></i></span></div>
     </article>
   </div>
 
@@ -68,7 +68,7 @@
               <div class="flex flex-wrap items-center gap-2">
                 <span [class]="'inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-bold ' + statusClass(promotion.status)"><i [class]="'ph ' + statusIcon(promotion.status)"></i>{{ ('promotions.contextual.status.' + promotion.status) | t }}</span>
                 <span class="inline-flex items-center gap-1 rounded-full bg-[#f2f4f7] px-2.5 py-1 text-[10px] font-semibold text-[#617084]"><i [class]="'ph ' + promotion.programIcon"></i>{{ promotion.programName }}</span>
-                <span class="rounded-full bg-[#fff3d8] px-2.5 py-1 text-[10px] font-semibold text-[#8b650e]">{{ promotion.siteCity }}</span>
+                <span class="rounded-full bg-[#fff3d8] px-2.5 py-1 text-[10px] font-semibold text-[#8b650e]" [attr.title]="siteTooltip(promotion)">{{ promotion.siteName }}</span>
               </div>
               <h2 class="mt-3 truncate text-[17px] font-extrabold text-[#263143]">{{ promotion.name }}</h2>
               <p class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11.5px] text-[#758196]"><span>{{ formatDate(promotion.start) }} → {{ formatDate(promotion.end) }}</span><span class="text-[#c0c7d0]">•</span><span>{{ "promotions.manager" | t }} : {{ promotion.manager }}</span></p>
@@ -106,8 +106,8 @@
           } @else {
             <div class="mt-4 grid gap-3 sm:grid-cols-3">
               <div class="rounded-[14px] border border-[#e2e8f0] bg-[#f8fafc] p-3"><p class="text-[10px] text-[#7b8798]">{{ "promotions.contextual.planned.start" | t }}</p><p class="mt-1 text-[13px] font-bold text-[#263143]">{{ formatDate(promotion.start) }}</p></div>
-              <div class="rounded-[14px] border border-[#e2e8f0] bg-[#f8fafc] p-3"><p class="text-[10px] text-[#7b8798]">{{ "promotions.contextual.planned.capacity" | t }}</p><p class="mt-1 text-[13px] font-bold text-[#263143]">{{ promotion.capacity }} {{ "promotions.contextual.planned.students" | t }}</p></div>
-              <div class="rounded-[14px] border border-[#e2e8f0] bg-[#f8fafc] p-3"><p class="text-[10px] text-[#7b8798]">{{ "promotions.contextual.planned.volume" | t }}</p><p class="mt-1 text-[13px] font-bold text-[#263143]">{{ promotion.capacity > 0 ? (promotion.plannedHours / promotion.capacity) : 0 }} h / {{ "promotions.contextual.planned.student" | t }}</p></div>
+              <div class="rounded-[14px] border border-[#e2e8f0] bg-[#f8fafc] p-3"><p class="text-[10px] text-[#7b8798]">{{ "promotions.contextual.planned.capacity" | t }}</p><p class="mt-1 text-[13px] font-bold text-[#263143]">{{ promotion.studentCount }} / {{ promotion.capacity }} {{ "promotions.contextual.planned.students" | t }}</p></div>
+              <div class="rounded-[14px] border border-[#e2e8f0] bg-[#f8fafc] p-3"><p class="text-[10px] text-[#7b8798]">{{ "promotions.contextual.planned.volume" | t }}</p><p class="mt-1 text-[13px] font-bold text-[#263143]">{{ referenceVolumeLabel(promotion) }} / {{ "promotions.contextual.planned.student" | t }}</p></div>
             </div>
           }
 
