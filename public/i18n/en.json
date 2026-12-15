@@ -6437,5 +6437,23 @@
   "programModules": "Program modules",
   "versionModules": "Referential modules",
   "missingModules": "Program modules not selected"
-}
+},
+  "contextGuidance": {
+    "creationHint": "This cohort will be created in the displayed context. To change it, close the form and open the workspace context.",
+    "adjusted": "The previous context is no longer available. Your workspace context has been updated.",
+    "dismiss": "Dismiss",
+
+    "loadError": "Unable to load data. Refresh and try again.",
+    "loading": "Loading data…",
+    "selectOrganization": "Select an organization in your workspace context.",
+    "selectSite": "Select a site in your workspace context.",
+    "selectProgram": "Select a training program in your workspace context.",
+    "noPrograms": "No accessible training program at this site. Check program availability or change your context.",
+    "complete": "Training program selected. A cohort is optional at this stage.",
+    "inactiveProgram": "The training program must be active and available at this site.",
+    "change": "Change workspace context",
+    "noResults": "No results match the selected filters.",
+    "noReferentials": "No curriculum framework configured in this context.",
+    "declaredDocuments": "Declared documents"
+  }
 }

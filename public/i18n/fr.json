@@ -6437,5 +6437,23 @@
   "programModules": "Modules de la formation",
   "versionModules": "Modules du référentiel",
   "missingModules": "Modules de la formation non sélectionnés"
-}
+},
+  "contextGuidance": {
+    "creationHint": "Cette promotion sera créée dans le contexte affiché. Pour le changer, fermez le formulaire et ouvrez le contexte de travail.",
+    "adjusted": "Le contexte précédent n’est plus disponible. Votre contexte de travail a été actualisé.",
+    "dismiss": "Fermer",
+
+    "loadError": "Impossible de charger les données. Réessayez après actualisation.",
+    "loading": "Chargement des données…",
+    "selectOrganization": "Sélectionnez une organisation dans votre contexte de travail.",
+    "selectSite": "Sélectionnez un établissement dans votre contexte de travail.",
+    "selectProgram": "Sélectionnez une formation dans votre contexte de travail.",
+    "noPrograms": "Aucune formation accessible dans cet établissement. Vérifiez la disponibilité des formations ou changez de contexte.",
+    "complete": "Formation sélectionnée. La promotion est facultative à cette étape.",
+    "inactiveProgram": "La formation doit être active et disponible dans cet établissement.",
+    "change": "Modifier le contexte de travail",
+    "noResults": "Aucun résultat pour les filtres sélectionnés.",
+    "noReferentials": "Aucun référentiel configuré dans ce contexte.",
+    "declaredDocuments": "Documents déclarés"
+  }
 }

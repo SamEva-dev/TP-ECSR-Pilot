@@ -5,6 +5,8 @@ import {
   inject,
   signal,
 } from "@angular/core";
+import { WorkspaceContextOverlayService } from "../../core/workspace/workspace-context-overlay.service";
+import { usesRoadBlocks } from "../../core/models/referential-presentation";
 import { RouterLink } from "@angular/router";
 import { ReferentialApiStoreService } from "../../core/api-data/referential-api-store.service";
 import { ProgramApiStoreService } from "../../core/api-data/program-api-store.service";
@@ -45,6 +47,9 @@ export class ReferentialsComponent {
     if (level === "program" || level === "cohort") return new Set(selected && ids.has(selected) ? [selected] : []);
     return ids;
   });
+  private readonly contextOverlay = inject(WorkspaceContextOverlayService);
+  openWorkContext(): void { this.contextOverlay.requestOpen(); }
+  readonly emptyMessage = computed(() => this.store.loadError() || this.workspace.remoteWorkspaceError() ? "contextGuidance.loadError" : this.store.loading() || !this.workspace.remoteWorkspaceLoaded() ? "contextGuidance.loading" : this.workspace.site() && !this.workspace.programs().length ? "contextGuidance.noPrograms" : this.scopedItems().length ? "contextGuidance.noResults" : "contextGuidance.noReferentials");
   readonly scopedItems = computed(() => this.store.items().filter(item => this.scopeProgramApiIds().has(item.programApiId)));
   readonly drawerOpen = signal(false);
   readonly query = signal("");
@@ -107,6 +112,16 @@ export class ReferentialsComponent {
     this.status.set(
       (event.target as HTMLSelectElement).value as ReferentialStatus | "all",
     );
+  }
+
+  roadBlocks(item: import("../../core/models/referentials.models").TrainingReferential): boolean {
+    return usesRoadBlocks(item.familyCode, item.certificationCode);
+  }
+
+  competencyCount(item: import("../../core/models/referentials.models").TrainingReferential): number {
+    return usesRoadBlocks(item.familyCode, item.certificationCode)
+      ? item.competencies.reduce((sum, block) => sum + block.subCompetencies.length, 0)
+      : item.competencies.length;
   }
 
   statusClass(status: ReferentialStatus): string {

@@ -38,6 +38,7 @@ export class WorkspaceContextService {
   private readonly programsSignal = signal<any[]>([]);
   private readonly offeringsSignal = signal<any[]>([]);
   private readonly cohortsSignal = signal<any[]>([]);
+  readonly contextAdjusted = signal(false);
   readonly remoteWorkspaceLoaded = signal(false);
   readonly remoteWorkspaceError = signal(false);
   private readonly selectionSignal = signal<WorkspaceSelection>({
@@ -325,6 +326,7 @@ export class WorkspaceContextService {
     this.cohortsSignal.set([]);
     this.remoteWorkspaceLoaded.set(false);
     this.remoteWorkspaceError.set(false);
+    this.contextAdjusted.set(false);
     this.selectionSignal.set({organizationId: "", siteId: "", programId: "", cohortId: "", level: "organization"});
   }
 
@@ -473,6 +475,8 @@ export class WorkspaceContextService {
         : null;
 
       const restored = this.restore(key);
+      const retained = restored && hadSnapshot && !this.isSelectionAccessible(restored)
+        ? this.retainAccessibleAncestor(restored) : null;
       // A learner or single-scope trainer must not remain stranded at
       // a previously persisted organization/site/program level. Only use the
       // actual cohort in the server-filtered workspace, never invent a scope.
@@ -482,7 +486,7 @@ export class WorkspaceContextService {
         singleScopedCohort ?? (restored && this.isSelectionAccessible(restored) &&
           (restored.siteId || !preferredManagedSite)
           ? restored
-          : preferredManagedSite ?? (defaultSelection && this.isSelectionAccessible(defaultSelection)
+          : retained ?? preferredManagedSite ?? (defaultSelection && this.isSelectionAccessible(defaultSelection)
             ? defaultSelection
             : this.resolveInitialSelection(key)));
       // The workspace bootstrap is the authority for the user's accessible
@@ -490,6 +494,7 @@ export class WorkspaceContextService {
       // an authorized trainer from entering the workspace when a secondary
       // reporting or catalog request fails.
       if (sequence !== this.loadSequence || key !== this.sessionKey) return;
+      if (retained) this.contextAdjusted.set(true);
       this.selectionSignal.set(selection);
       this.sessionService.setPromotion(selection.cohortId);
       this.persist(selection);
@@ -578,6 +583,15 @@ export class WorkspaceContextService {
     if (!this.remoteWorkspaceLoaded() || !this.contextCohorts().some(item => item.id === cohortId)) return;
     const selection = this.selectionFromCohort(cohortId);
     if (selection.level === "cohort" && this.isSelectionAccessible(selection)) this.commit(selection);
+  }
+
+  private retainAccessibleAncestor(selection: WorkspaceSelection): WorkspaceSelection | null {
+    const program: WorkspaceSelection = { ...selection, cohortId: "", level: "program" };
+    if (selection.programId && this.isSelectionAccessible(program)) return program;
+    const site: WorkspaceSelection = { ...selection, programId: "", cohortId: "", level: "site" };
+    if (selection.siteId && this.isSelectionAccessible(site)) return site;
+    const org: WorkspaceSelection = { ...site, siteId: "", level: "organization" };
+    return this.isSelectionAccessible(org) ? org : null;
   }
 
   private resolveInitialSelection(key: string): WorkspaceSelection {
@@ -815,6 +829,7 @@ export class WorkspaceContextService {
   }
 
   private commit(selection: WorkspaceSelection): void {
+    this.contextAdjusted.set(false);
     const level = selection.level ?? (selection.cohortId ? "cohort" : selection.programId ? "program" : selection.siteId ? "site" : "organization");
     const normalized: WorkspaceSelection = {
       organizationId: selection.organizationId ?? "",

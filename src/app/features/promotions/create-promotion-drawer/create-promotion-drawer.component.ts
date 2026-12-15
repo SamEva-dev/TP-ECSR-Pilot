@@ -58,6 +58,9 @@ export class CreatePromotionDrawerComponent {
   readonly organizationName = input("");
   readonly siteName = input("");
   readonly programId = input("");
+  readonly contextIssue = input("");
+  readonly referentialLoading = this.referentialStore.loading;
+  readonly referentialLoadError = this.referentialStore.loadError;
   readonly programName = input("");
   readonly closed = output<void>();
   readonly promotionCreated = output<CreatePromotionPayload>();
@@ -67,7 +70,7 @@ export class CreatePromotionDrawerComponent {
 
   readonly referentials = computed(() =>
     this.referentialStore.items().filter(
-      (item) => (item.programId === this.programId() || item.programApiId === this.programId()) && item.status === "active",
+      (item) => !!this.programId() && item.programApiId === this.programId() && item.status === "active",
     ),
   );
 
@@ -130,7 +133,7 @@ export class CreatePromotionDrawerComponent {
   }
 
   submit(): void {
-    if (this.saving()) return;
+    if (this.saving() || this.contextIssue() || this.referentialLoading() || this.referentialLoadError()) return;
     this.submitted.set(true);
     if (this.form.invalid || this.hasInvalidDates() ||
         !this.referentials().some((version) => version.id === this.form.controls.referentialVersionId.value) ||

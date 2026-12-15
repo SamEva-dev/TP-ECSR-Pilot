@@ -1,3 +1,4 @@
+import { WorkspaceContextOverlayService } from "../../core/workspace/workspace-context-overlay.service";
 import { ConfirmationService } from "../../core/confirmation/confirmation.service";
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from "@angular/core";
 import { apiErrorCode } from "../../core/errors/api-error-code";
@@ -71,6 +72,19 @@ export class PromotionsComponent {
     return JSON.stringify([this.session.session()?.userId, s.organizationId, s.siteId, s.programId, s.cohortId]);
   }
   private copyContext = "";
+  private readonly contextOverlay = inject(WorkspaceContextOverlayService);
+  readonly creationContextIssue = computed(() => {
+    if (this.workspace.remoteWorkspaceError()) return "contextGuidance.loadError";
+    if (!this.workspace.remoteWorkspaceLoaded()) return "contextGuidance.loading";
+    if (!this.workspace.organization()) return "contextGuidance.selectOrganization";
+    if (!this.workspace.site()) return "contextGuidance.selectSite";
+    if (!this.workspace.programs().length) return "contextGuidance.noPrograms";
+    if (!this.workspace.program()) return "contextGuidance.selectProgram";
+    if (!this.workspace.program()?.active || !this.workspace.activeOfferingForContext()?.apiId) return "contextGuidance.inactiveProgram";
+    return "";
+  });
+  readonly emptyMessage = computed(() => this.store.loadError() ? "contextGuidance.loadError" : this.store.loading() ? "contextGuidance.loading" : this.creationContextIssue() || (this.statusFilter() !== "all" ? "contextGuidance.noResults" : "promotions.contextual.empty.description"));
+  openWorkContext(): void { this.contextOverlay.requestOpen(); }
   readonly drawerOpen = signal(false);
   readonly createdPromotionName = signal("");
   readonly creatingPromotion = signal(false);
@@ -281,6 +295,7 @@ export class PromotionsComponent {
 
   openCreateDrawer(): void {
     if (!this.access.can("promotions.manage") || this.creatingPromotion()) return;
+    if (this.creationContextIssue()) { this.openWorkContext(); return; }
     this.createContext = this.contextKey();
     this.createError.set("");
     this.createdPromotionName.set("");
@@ -311,7 +326,7 @@ export class PromotionsComponent {
 
   async createPromotion(payload: CreatePromotionPayload): Promise<void> {
     if (this.creatingPromotion() || !this.access.can("promotions.manage")) return;
-    if (this.createContext !== this.contextKey()) {
+    if (this.creationContextIssue() || this.createContext !== this.contextKey()) {
       this.createError.set(this.translate.instant("promotions.edit.contextChanged"));
       return;
     }

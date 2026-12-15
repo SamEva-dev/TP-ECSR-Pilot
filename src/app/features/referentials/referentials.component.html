@@ -15,7 +15,7 @@
         {{ "referentials.subtitle" | t }}
       </p>
     </div>
-    @if (canManage()) {
+    @if (canManage() && scopedItems().length) {
     <button
       type="button"
       (click)="drawerOpen.set(true)"
@@ -180,12 +180,15 @@
               <p class="mt-1 text-[12px] font-semibold text-[#526075]">{{ 'referentials.card.deaDetailsHint' | t }}</p>
             </div>
           } @else {
+          @if (roadBlocks(item)) {
+            <div><p class="text-[10px] uppercase text-[#8490a3]">{{ "referentials.card.roadBlocks" | t }}</p><p class="mt-1 text-[13px] font-bold">{{ item.competencies.length }}</p></div>
+          }
           <div>
             <p class="text-[10px] uppercase text-[#8490a3]">
               {{ "referentials.card.skills" | t }}
             </p>
             <p class="mt-1 text-[13px] font-bold">
-              {{ item.competencies.length }}
+              {{ competencyCount(item) }}
             </p>
           </div>
           <div>
@@ -213,7 +216,7 @@
           </div>
           <div>
             <p class="text-[10px] uppercase text-[#8490a3]">
-              {{ "referentials.card.documents" | t }}
+              {{ "contextGuidance.declaredDocuments" | t }}
             </p>
             <p class="mt-1 text-[13px] font-bold">
               {{ item.requiredDocumentCount }}
@@ -225,7 +228,10 @@
       <div
         class="xl:col-span-2 rounded-[17px] border border-dashed border-[#cfd8e3] bg-white p-10 text-center text-[13px] text-[#748095]"
       >
-        {{ "referentials.empty" | t }}
+        {{ emptyMessage() | t }}
+        @if (!workspace.isLocked() && emptyMessage() === "contextGuidance.noPrograms") {
+          <button type="button" class="ml-2 underline font-semibold" (click)="openWorkContext()">{{ "contextGuidance.change" | t }}</button>
+        }
       </div>
     }
   </div>

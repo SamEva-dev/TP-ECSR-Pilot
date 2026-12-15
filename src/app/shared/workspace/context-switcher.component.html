@@ -5,6 +5,7 @@
     class="flex h-[44px] max-w-[360px] items-center gap-2.5 rounded-[13px] border border-[#dfe5ec] bg-white px-2.5 text-left shadow-[0_1px_5px_rgba(25,47,77,0.07)] transition hover:border-[#b8c9da] sm:min-w-[300px] sm:px-3"
     [class.cursor-default]="workspace.isLocked()"
     [attr.aria-expanded]="open()"
+    [attr.title]="(workspace.organization()?.name ?? '') + ' — ' + workspace.secondaryLabel()"
     [attr.aria-label]="'workspace.switcher.change' | t"
   >
     <span
@@ -36,6 +37,12 @@
     }
   </button>
 
+  @if (workspace.contextAdjusted()) {
+    <div role="status" class="absolute right-0 top-full z-30 mt-1 w-72 rounded-lg border border-amber-200 bg-amber-50 p-2 text-xs text-amber-800 shadow-sm">
+      {{ "contextGuidance.adjusted" | t }}
+      <button type="button" class="ml-1 underline" (click)="workspace.contextAdjusted.set(false)">{{ "contextGuidance.dismiss" | t }}</button>
+    </div>
+  }
   @if (open()) {
     <button
       type="button"
@@ -106,7 +113,7 @@
             ) {
               <button
                 type="button"
-                (click)="selectOrganization(organization.id)"
+                (click)="selectOrganization(organization.id)" [attr.title]="organization.name" [attr.aria-label]="organization.name"
                 class="flex w-full items-center gap-2 rounded-[11px] px-2.5 py-2 text-left text-[12px] transition"
                 [class.bg-[#e8f2fc]]="
                   organization.id === workspace.organization()?.id
@@ -138,7 +145,7 @@
             @for (site of workspace.sites(); track site.id) {
               <button
                 type="button"
-                (click)="selectSite(site.id)"
+                (click)="selectSite(site.id)" [attr.title]="site.code + ' — ' + site.name" [attr.aria-label]="site.code + ' — ' + site.name"
                 class="flex w-full items-center gap-2 rounded-[11px] px-2.5 py-2 text-left text-[12px] transition"
                 [class.bg-[#e8f2fc]]="site.id === workspace.site()?.id"
                 [class.text-[#245c97]]="site.id === workspace.site()?.id"
@@ -162,7 +169,7 @@
             @for (program of workspace.programs(); track program.id) {
               <button
                 type="button"
-                (click)="selectProgram(program.id)"
+                (click)="selectProgram(program.id)" [attr.title]="program.code + ' — ' + program.name" [attr.aria-label]="program.code + ' — ' + program.name"
                 class="flex w-full items-center gap-2 rounded-[11px] px-2.5 py-2 text-left text-[12px] transition"
                 [class.bg-[#e8f2fc]]="program.id === workspace.program()?.id"
                 [class.text-[#245c97]]="program.id === workspace.program()?.id"
@@ -188,7 +195,7 @@
             @for (cohort of workspace.cohorts(); track cohort.id) {
               <button
                 type="button"
-                (click)="selectCohort(cohort.id)"
+                (click)="selectCohort(cohort.id)" [attr.title]="cohort.shortName + ' — ' + cohort.name" [attr.aria-label]="cohort.shortName + ' — ' + cohort.name"
                 class="w-full rounded-[11px] px-2.5 py-2 text-left transition"
                 [class.bg-[#fff1d3]]="cohort.id === workspace.cohort()?.id"
                 [class.hover:bg-[#f7f8fa]]="
@@ -213,7 +220,7 @@
         class="flex items-center gap-2 border-t border-[#e8edf3] bg-[#f8fafc] px-5 py-3 text-[10.5px] text-[#748196]"
       >
         <i class="ph ph-info text-[15px] text-[#2b66a4]"></i>
-        <span>{{ "workspace.switcher.scopeHint" | t }}</span>
+        <span>{{ "workspace.switcher.scopeHint" | t }}<br />{{ (workspace.remoteWorkspaceError() ? "contextGuidance.loadError" : !workspace.remoteWorkspaceLoaded() ? "contextGuidance.loading" : !workspace.site() ? "contextGuidance.selectSite" : !workspace.programs().length ? "contextGuidance.noPrograms" : !workspace.program() ? "contextGuidance.selectProgram" : "contextGuidance.complete") | t }}</span>
       </footer>
     </section>
   }

@@ -83,7 +83,7 @@ function fixture(options = {}) {
     '../../core/confirmation/confirmation.service':{ConfirmationService:{ask:async()=>false}},
     '../../core/workspace/workspace-context.service':{WorkspaceContextService:workspace},'./program-drawer/program-drawer.component':{ProgramDrawerComponent:{}}});
   const {ReferentialsComponent}=load('features/referentials/referentials.component.ts',{
-    '@angular/router':{RouterLink:{}},'../../core/api-data/referential-api-store.service':{ReferentialApiStoreService:refStore},
+    '../../core/workspace/workspace-context-overlay.service':{WorkspaceContextOverlayService:{requestOpen(){}}},'@angular/router':{RouterLink:{}},'../../core/api-data/referential-api-store.service':{ReferentialApiStoreService:refStore},
     '../../core/api-data/program-api-store.service':{ProgramApiStoreService:store},'../../core/access/access-policy.service':{AccessPolicyService:{can:()=>true}},
     '../../core/workspace/workspace-context.service':{WorkspaceContextService:workspace},'../../core/i18n/translate.pipe':{TranslatePipe:{}},
     './referential-version-drawer/referential-version-drawer.component':{ReferentialVersionDrawerComponent:{}}});
