@@ -1,10 +1,7 @@
 @if (open()) {
-  <button
-    type="button"
+  <div
     class="fixed inset-0 z-[60] bg-[#0f1c2e]/35 backdrop-blur-[1px]"
-    (click)="closed.emit()"
-    [attr.aria-label]="'sites.drawer.close' | t"
-  ></button>
+   aria-hidden="true"></div>
   <aside
     class="fixed inset-y-0 right-0 z-[70] flex w-full max-w-[540px] flex-col bg-[#f7f9fc] shadow-[-18px_0_50px_rgba(17,34,57,0.18)]"
   >

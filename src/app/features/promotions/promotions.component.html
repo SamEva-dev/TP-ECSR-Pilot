@@ -192,7 +192,7 @@
     </div>
   }
   @if (copySource(); as source) {
-    <div class="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/50 p-4" role="presentation" (click)="closeCopy()">
+    <div class="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/50 p-4" role="presentation">
       <section role="dialog" aria-modal="true" [attr.aria-label]="'promotions.copy.title' | t" class="w-full max-w-[620px] max-h-[90vh] overflow-y-auto rounded-2xl bg-white p-6 shadow-xl" (click)="$event.stopPropagation()">
         <div class="mb-4 flex items-center justify-between gap-2">
           <h2 class="text-xl font-bold">{{ "promotions.copy.title" | t }}</h2>
@@ -200,25 +200,33 @@
         </div>
         <p class="mb-4 text-sm text-slate-600">{{ "promotions.copy.hint" | t }}</p>
         <p class="mb-4 rounded-lg bg-slate-100 p-3 text-sm">{{ source.name }} — {{ source.siteName }}</p>
-        <form (ngSubmit)="submitCopy()" class="grid gap-4 sm:grid-cols-2">
-          <label class="grid gap-1 text-sm sm:col-span-2">{{ "promotions.copy.destination" | t }}
-            <select class="rounded-lg border p-3" name="destinationSite" [(ngModel)]="copySiteId" required>
+        <form novalidate (ngSubmit)="submitCopy()" class="grid gap-4 sm:grid-cols-2">
+          <label class="grid gap-1 text-sm sm:col-span-2">{{ "promotions.copy.destination" | t }} <span class="text-red-700" aria-hidden="true">*</span>
+            <select class="rounded-lg border p-3" name="destinationSite" [disabled]="copying()" [class.border-red-600]="!!visibleCopyError('site')" [attr.aria-invalid]="!!visibleCopyError('site')" [attr.aria-describedby]="visibleCopyError('site') ? 'copy-site-error' : null" [(ngModel)]="copySiteId" required>
               <option value="">{{ "promotions.copy.choose" | t }}</option>
-              @for (site of copyDestinations(); track site.id) { <option [value]="site.id">{{ site.code }} — {{ site.city }}</option> }
+              @for (site of copyDestinations(); track site.id) { <option [value]="site.id">{{ site.code }} — {{ site.name }}</option> }
             </select>
-          </label>
+          
+            @if (visibleCopyError('site'); as error) { <span id="copy-site-error" role="alert" class="text-sm text-red-700">{{ error | t }}</span> }</label>
           @if (!copyDestinations().length) { <p class="text-sm text-amber-700 sm:col-span-2">{{ "promotions.copy.noOffering" | t }}</p> }
-          <label class="grid gap-1 text-sm">{{ "promotions.copy.name" | t }}<input class="rounded-lg border p-3" name="copyName" [(ngModel)]="copyName" required maxlength="80" /></label>
-          <label class="grid gap-1 text-sm">{{ "promotions.copy.code" | t }}<input class="rounded-lg border p-3" name="copyCode" [(ngModel)]="copyCode" required maxlength="40" /></label>
-          <label class="grid gap-1 text-sm">{{ "promotions.copy.start" | t }}<input type="date" class="rounded-lg border p-3" name="copyStart" [(ngModel)]="copyStart" required /></label>
-          <label class="grid gap-1 text-sm">{{ "promotions.copy.end" | t }}<input type="date" class="rounded-lg border p-3" name="copyEnd" [(ngModel)]="copyEnd" required /></label>
-          <label class="grid gap-1 text-sm">{{ "promotions.copy.capacity" | t }}<input type="number" min="1" step="1" class="rounded-lg border p-3" name="copyCapacity" [(ngModel)]="copyCapacity" required /></label>
-          <label class="grid gap-1 text-sm">{{ "promotions.copy.manager" | t }}
-            <select class="rounded-lg border p-3" name="copyManager" [(ngModel)]="copyManagerId" required>
+          <label class="grid gap-1 text-sm">{{ "promotions.copy.name" | t }} <span class="text-red-700" aria-hidden="true">*</span><input class="rounded-lg border p-3" name="copyName" [disabled]="copying()" [class.border-red-600]="!!visibleCopyError('name')" [attr.aria-invalid]="!!visibleCopyError('name')" [attr.aria-describedby]="visibleCopyError('name') ? 'copy-name-error' : null" [(ngModel)]="copyName" required maxlength="80" />
+            @if (visibleCopyError('name'); as error) { <span id="copy-name-error" role="alert" class="text-sm text-red-700">{{ error | t }}</span> }</label>
+          <label class="grid gap-1 text-sm">{{ "promotions.copy.code" | t }} <span class="text-red-700" aria-hidden="true">*</span><input class="rounded-lg border p-3" name="copyCode" [disabled]="copying()" [class.border-red-600]="!!visibleCopyError('code')" [attr.aria-invalid]="!!visibleCopyError('code')" [attr.aria-describedby]="visibleCopyError('code') ? 'copy-code-error' : null" [(ngModel)]="copyCode" required maxlength="40" />
+            @if (visibleCopyError('code'); as error) { <span id="copy-code-error" role="alert" class="text-sm text-red-700">{{ error | t }}</span> }
+            <span class="text-xs text-slate-600">{{ "promotions.copy.validation.codeHint" | t }}</span></label>
+          <label class="grid gap-1 text-sm">{{ "promotions.copy.start" | t }} <span class="text-red-700" aria-hidden="true">*</span><input type="date" class="rounded-lg border p-3" name="copyStart" [disabled]="copying()" [class.border-red-600]="!!visibleCopyError('start')" [attr.aria-invalid]="!!visibleCopyError('start')" [attr.aria-describedby]="visibleCopyError('start') ? 'copy-start-error' : null" [(ngModel)]="copyStart" required />
+            @if (visibleCopyError('start'); as error) { <span id="copy-start-error" role="alert" class="text-sm text-red-700">{{ error | t }}</span> }</label>
+          <label class="grid gap-1 text-sm">{{ "promotions.copy.end" | t }} <span class="text-red-700" aria-hidden="true">*</span><input type="date" class="rounded-lg border p-3" name="copyEnd" [disabled]="copying()" [class.border-red-600]="!!visibleCopyError('end')" [attr.aria-invalid]="!!visibleCopyError('end')" [attr.aria-describedby]="visibleCopyError('end') ? 'copy-end-error' : null" [(ngModel)]="copyEnd" required />
+            @if (visibleCopyError('end'); as error) { <span id="copy-end-error" role="alert" class="text-sm text-red-700">{{ error | t }}</span> }</label>
+          <label class="grid gap-1 text-sm">{{ "promotions.copy.capacity" | t }} <span class="text-red-700" aria-hidden="true">*</span><input type="number" min="1" max="500" step="1" class="rounded-lg border p-3" name="copyCapacity" [disabled]="copying()" [class.border-red-600]="!!visibleCopyError('capacity')" [attr.aria-invalid]="!!visibleCopyError('capacity')" [attr.aria-describedby]="visibleCopyError('capacity') ? 'copy-capacity-error' : null" [(ngModel)]="copyCapacity" required />
+            @if (visibleCopyError('capacity'); as error) { <span id="copy-capacity-error" role="alert" class="text-sm text-red-700">{{ error | t }}</span> }</label>
+          <label class="grid gap-1 text-sm">{{ "promotions.copy.manager" | t }} <span class="text-red-700" aria-hidden="true">*</span>
+            <select class="rounded-lg border p-3" name="copyManager" [disabled]="copying()" [class.border-red-600]="!!visibleCopyError('manager')" [attr.aria-invalid]="!!visibleCopyError('manager')" [attr.aria-describedby]="visibleCopyError('manager') ? 'copy-manager-error' : null" [(ngModel)]="copyManagerId" required>
               <option value="">{{ "promotions.copy.choose" | t }}</option>
               @for (manager of copyManagers(); track manager.id) { <option [value]="manager.id">{{ manager.name }}</option> }
             </select>
-          </label>
+          
+            @if (visibleCopyError('manager'); as error) { <span id="copy-manager-error" role="alert" class="text-sm text-red-700">{{ error | t }}</span> }</label>
           <p class="text-xs text-slate-600 sm:col-span-2">{{ "promotions.copy.draftOnly" | t }}</p>
           @if (copyError()) { <p class="text-sm text-red-700 sm:col-span-2" role="alert">{{ copyError() }}</p> }
           <div class="flex justify-end gap-3 sm:col-span-2">

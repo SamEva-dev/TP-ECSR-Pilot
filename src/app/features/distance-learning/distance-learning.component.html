@@ -859,12 +859,9 @@
 </section>
 
 @if (drawerOpen()) {
-  <button
-    type="button"
+  <div
     class="fixed inset-0 z-50 bg-[#122033]/35"
-    (click)="closeDrawer()"
-    [attr.aria-label]="'distanceLearning.drawer.close' | t"
-  ></button>
+   aria-hidden="true"></div>
   <aside
     class="fixed inset-y-0 right-0 z-[60] w-full max-w-[520px] overflow-y-auto bg-[#f7f9fc] shadow-[-18px_0_45px_rgba(15,31,54,0.18)]"
   >

@@ -253,12 +253,9 @@
 </section>
 
 @if (editorOpen()) {
-  <button
-    type="button"
+  <div
     class="fixed inset-0 z-40 bg-[#0c1d34]/35 backdrop-blur-[1px]"
-    (click)="closeEditor()"
-    [attr.aria-label]="'sheetConfig.editor.close' | t"
-  ></button>
+   aria-hidden="true"></div>
   <aside
     class="fixed inset-y-0 right-0 z-50 w-full max-w-[620px] overflow-y-auto bg-[#f7f9fc] shadow-[-18px_0_50px_rgba(13,34,61,0.18)]"
   >
@@ -412,12 +409,9 @@
 }
 
 @if (viewerOpen() && selected(); as item) {
-  <button
-    type="button"
+  <div
     class="fixed inset-0 z-40 bg-[#0c1d34]/35 backdrop-blur-[1px]"
-    (click)="closeView()"
-    [attr.aria-label]="'sheetConfig.viewer.close' | t"
-  ></button>
+   aria-hidden="true"></div>
   <aside
     class="fixed inset-y-0 right-0 z-50 w-full max-w-[650px] overflow-y-auto bg-[#f7f9fc] shadow-[-18px_0_50px_rgba(13,34,61,0.18)]"
   >

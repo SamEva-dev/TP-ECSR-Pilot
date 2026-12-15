@@ -844,7 +844,23 @@
       "failed": "Duplication refusée ou non confirmée. Actualisez avant de réessayer.",
       "unexpectedResponse": "Réponse de création incohérente. Actualisez avant de réessayer.",
       "managersUnavailable": "Impossible de charger les responsables pédagogiques.",
-      "openCreated": "Voir la promotion dupliquée"
+      "openCreated": "Voir la promotion dupliquée",
+      "validation": {
+        "nameRequired": "Le nom de la promotion est obligatoire.",
+        "nameLength": "Le nom ne doit pas dépasser 80 caractères.",
+        "startRequired": "La date de début est obligatoire.",
+        "endRequired": "La date de fin est obligatoire.",
+        "dateOrder": "La date de fin doit être postérieure ou égale à la date de début.",
+        "capacityRequired": "La capacité est obligatoire.",
+        "capacityInteger": "La capacité doit être un nombre entier.",
+        "capacityRange": "La capacité doit être comprise entre 1 et 500 stagiaires.",
+        "siteRequired": "Sélectionnez un établissement de destination autorisé.",
+        "codeRequired": "Le code unique de la copie est obligatoire.",
+        "codeFormat": "Le code doit contenir 2 à 40 caractères : lettres, chiffres, tirets ou underscores, et commencer par une lettre ou un chiffre.",
+        "codeHint": "Exemple : ECSR-NICE-2027-2028. Choisissez un code unique.",
+        "managerRequired": "Sélectionnez un responsable pédagogique éligible.",
+        "referentialInactive": "La version du référentiel source doit être active pour créer la copie."
+      }
     },
     "edit": {
       "action": "Modifier",

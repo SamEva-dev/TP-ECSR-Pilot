@@ -844,7 +844,23 @@
       "failed": "Copy rejected or not confirmed. Refresh before retrying.",
       "unexpectedResponse": "Unexpected creation response. Refresh before retrying.",
       "managersUnavailable": "Could not load pedagogical managers.",
-      "openCreated": "View duplicated cohort"
+      "openCreated": "View duplicated cohort",
+      "validation": {
+        "nameRequired": "The cohort name is required.",
+        "nameLength": "The name must not exceed 80 characters.",
+        "startRequired": "The start date is required.",
+        "endRequired": "The end date is required.",
+        "dateOrder": "The end date must be on or after the start date.",
+        "capacityRequired": "Capacity is required.",
+        "capacityInteger": "Capacity must be a whole number.",
+        "capacityRange": "Capacity must be between 1 and 500 trainees.",
+        "siteRequired": "Select an authorized destination site.",
+        "codeRequired": "The unique copy code is required.",
+        "codeFormat": "Use 2 to 40 letters, digits, hyphens or underscores, starting with a letter or digit.",
+        "codeHint": "Example: ECSR-NICE-2027-2028. Choose a unique code.",
+        "managerRequired": "Select an eligible pedagogical manager.",
+        "referentialInactive": "The source framework version must be active to create the copy."
+      }
     },
     "edit": {
       "action": "Edit",

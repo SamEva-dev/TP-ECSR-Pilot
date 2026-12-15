@@ -21,6 +21,8 @@ import {
   type CreatePromotionPayload,
 } from "./create-promotion-drawer/create-promotion-drawer.component";
 
+type CopyField = "site" | "name" | "code" | "start" | "end" | "capacity" | "manager";
+
 type EditField = "name" | "start" | "end" | "capacity";
 
 type PromotionStatusFilter = "all" | WorkspaceCohort["status"];
@@ -40,6 +42,7 @@ export class PromotionsComponent {
   readonly copying = signal(false);
   readonly copySource = signal<ContextualPromotionSummary | null>(null);
   readonly copyError = signal("");
+  readonly copySubmitted = signal(false);
   readonly copyNotice = signal("");
   readonly copiedPromotionKey = signal("");
   readonly copyManagers = signal<{ id: string; name: string }[]>([]);
@@ -48,7 +51,7 @@ export class PromotionsComponent {
   copyCode = "";
   copyStart = "";
   copyEnd = "";
-  copyCapacity = 1;
+  copyCapacity: number | null = 1;
   copyManagerId = "";
   readonly copyDestinations = computed(() => {
     const source = this.copySource();
@@ -169,6 +172,7 @@ export class PromotionsComponent {
     this.copiedPromotionKey.set("");
     this.copyContext = this.contextKey();
     this.copySource.set(item);
+    this.copySubmitted.set(false);
     this.copyError.set("");
     this.copySiteId = item.siteId;
     this.copyName = item.name;
@@ -197,10 +201,47 @@ export class PromotionsComponent {
     this.copyError.set("");
   }
 
+  copyFieldError(field: CopyField): string {
+    const prefix = "promotions.copy.validation.";
+    switch (field) {
+      case "site":
+        if (!this.copySiteId || !this.copyDestinations().some(site => site.id === this.copySiteId)) return prefix + "siteRequired";
+        break;
+      case "name":
+        if (!this.copyName.trim()) return prefix + "nameRequired";
+        if (this.copyName.trim().length > 80) return prefix + "nameLength";
+        break;
+      case "code":
+        if (!this.copyCode.trim()) return prefix + "codeRequired";
+        if (!/^[A-Za-z0-9][A-Za-z0-9_-]{1,39}$/.test(this.copyCode.trim())) return prefix + "codeFormat";
+        break;
+      case "start":
+        if (!this.copyStart) return prefix + "startRequired";
+        break;
+      case "end":
+        if (!this.copyEnd) return prefix + "endRequired";
+        if (this.copyStart && this.copyEnd < this.copyStart) return prefix + "dateOrder";
+        break;
+      case "capacity":
+        if (this.copyCapacity === null || !Number.isFinite(this.copyCapacity)) return prefix + "capacityRequired";
+        if (!Number.isInteger(this.copyCapacity)) return prefix + "capacityInteger";
+        if (this.copyCapacity < 1 || this.copyCapacity > 500) return prefix + "capacityRange";
+        break;
+      case "manager":
+        if (!this.copyManagers().some(manager => manager.id === this.copyManagerId)) return prefix + "managerRequired";
+        break;
+    }
+    return "";
+  }
+
+  visibleCopyError(field: CopyField): string {
+    return this.copySubmitted() ? this.copyFieldError(field) : "";
+  }
+
   async submitCopy(): Promise<void> {
     const source = this.copySource();
     if (!source || this.copying() || !this.access.can("promotions.manage")) return;
-    if (this.copyContext !== this.contextKey() || !this.copyDestinations().some(site => site.id === this.copySiteId)) {
+    if (this.copyContext !== this.contextKey()) {
       this.copyError.set(this.translate.instant("promotions.edit.contextChanged"));
       return;
     }
@@ -210,13 +251,19 @@ export class PromotionsComponent {
     const manager = this.copyManagers().find(m => m.id === this.copyManagerId);
     const code = this.copyCode.trim();
     const name = this.copyName.trim();
-    if (!offering?.apiId || !version?.apiId || version.status !== "active" ||
-        !manager || !name || name.length > 80 || !/^[A-Za-z0-9][A-Za-z0-9_-]{1,39}$/.test(code) ||
-        !this.copyStart || !this.copyEnd || this.copyEnd < this.copyStart ||
-        !Number.isInteger(this.copyCapacity) || this.copyCapacity < 1 || this.copyCapacity > 500) {
-      this.copyError.set(this.translate.instant("promotions.copy.invalid"));
+    this.copySubmitted.set(true);
+    this.copyError.set("");
+    const capacity = this.copyCapacity;
+    if (capacity === null || (["site", "name", "code", "start", "end", "capacity", "manager"] as const).some(field => this.copyFieldError(field))) return;
+    if (!offering?.apiId) {
+      this.copyError.set(this.translate.instant("promotions.copy.noOffering"));
       return;
     }
+    if (!version?.apiId || version.status !== "active") {
+      this.copyError.set(this.translate.instant("promotions.copy.validation.referentialInactive"));
+      return;
+    }
+    if (!manager) return;
     const organizationApiId = this.workspace.organization()?.apiId;
     this.copying.set(true);
     this.copyError.set("");
@@ -229,7 +276,7 @@ export class PromotionsComponent {
         name,
         startDate: this.copyStart,
         endDate: this.copyEnd,
-        capacity: this.copyCapacity,
+        capacity,
         pedagogicalManagerAuthGateUserId: manager.id,
         pedagogicalManagerDisplayName: manager.name,
         externalKey: null,
