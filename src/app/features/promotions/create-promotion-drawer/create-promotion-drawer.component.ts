@@ -25,6 +25,7 @@ import type { WorkspaceCohort } from "../../../core/models/workspace.models";
 
 export interface CreatePromotionPayload {
   name: string;
+  code?: string;
   startDate: string;
   endDate: string;
   studentCount: number;
@@ -75,6 +76,8 @@ export class CreatePromotionDrawerComponent {
   );
 
   readonly form = new FormGroup({
+    autoCode: new FormControl(true, { nonNullable: true }),
+    code: new FormControl("", { nonNullable: true }),
     name: new FormControl("", {
       nonNullable: true,
       validators: [Validators.required, Validators.maxLength(80)],
@@ -135,7 +138,7 @@ export class CreatePromotionDrawerComponent {
   submit(): void {
     if (this.saving() || this.contextIssue() || this.referentialLoading() || this.referentialLoadError()) return;
     this.submitted.set(true);
-    if (this.form.invalid || this.hasInvalidDates() ||
+    if (this.form.invalid || this.codeError() || this.hasInvalidDates() ||
         !this.referentials().some((version) => version.id === this.form.controls.referentialVersionId.value) ||
         !this.team().some((member) => member.id === this.form.controls.managerUserId.value)) {
       this.form.markAllAsTouched();
@@ -147,9 +150,17 @@ export class CreatePromotionDrawerComponent {
     const manager = this.team().find((member) => member.id === raw.managerUserId);
     this.promotionCreated.emit({
       ...raw,
+      code: raw.autoCode ? undefined : raw.code.trim(),
       manager: manager ? this.fullName(manager) : "",
     });
     // Parent closes only after the server confirms persistence; preserve form on 4xx/5xx.
+  }
+
+  codeError(): string {
+    if (this.form.controls.autoCode.value) return "";
+    const code = this.form.controls.code.value.trim();
+    if (!code) return "promotions.copy.validation.codeRequired";
+    return /^[A-Za-z0-9][A-Za-z0-9_-]{1,39}$/.test(code) ? "" : "promotions.copy.validation.codeFormat";
   }
 
   /** Informational calendar status; final decision is recalculated by the API. */
@@ -228,6 +239,8 @@ export class CreatePromotionDrawerComponent {
 
   private resetForm(): void {
     this.form.reset({
+      autoCode: true,
+      code: "",
       name: "",
       startDate: "",
       endDate: "",

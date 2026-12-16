@@ -203,6 +203,7 @@ export class CohortApiStoreService {
 
   async create(payload: {
     name: string;
+    code?: string;
     startDate: string;
     endDate: string;
     capacity: number;
@@ -238,7 +239,7 @@ export class CohortApiStoreService {
       const response = await this.api.createCohort({
         programOfferingId: offering.apiId,
         referentialVersionId: referential.apiId,
-        code: this.createCode(payload.name, payload.startDate),
+        code: payload.code?.trim() || this.createCode(payload.name, payload.startDate),
         name: this.text(payload.name).trim(),
         startDate: this.text(payload.startDate),
         endDate: this.text(payload.endDate),
@@ -412,7 +413,7 @@ export class CohortApiStoreService {
     return this.text(apiId);
   }
 
-  private createCode(name: string, startDate: string): string {
+  createCode(name: string, startDate: string): string {
     const slug = this.text(name)
       .normalize("NFD")
       .replace(/[\u0300-\u036f]/g, "")

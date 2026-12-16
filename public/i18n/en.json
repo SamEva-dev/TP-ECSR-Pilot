@@ -825,6 +825,7 @@
     }
   },
   "promotions": {
+    "codeOptions": {"auto": "Generate the unique code automatically", "label": "Unique cohort code", "hint": "A new unique code will be generated on creation."},
     "copy": {
       "action": "Duplicate",
       "title": "Duplicate cohort",

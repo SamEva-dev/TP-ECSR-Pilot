@@ -48,6 +48,7 @@ export class PromotionsComponent {
   readonly copyManagers = signal<{ id: string; name: string }[]>([]);
   copySiteId = "";
   copyName = "";
+  copyAutoCode = true;
   copyCode = "";
   copyStart = "";
   copyEnd = "";
@@ -168,7 +169,7 @@ export class PromotionsComponent {
   }
 
   async openCopy(item: ContextualPromotionSummary): Promise<void> {
-    if (!this.access.can("promotions.manage") || this.copying() || this.savingEdit()) return;
+    if (!this.access.can("promotions.create") || this.copying() || this.savingEdit()) return;
     this.copyNotice.set("");
     this.copiedPromotionKey.set("");
     this.copyContext = this.contextKey();
@@ -177,7 +178,7 @@ export class PromotionsComponent {
     this.copyError.set("");
     this.copySiteId = item.siteId;
     this.copyName = item.name;
-    // A different code must always be supplied explicitly for the destination.
+    this.copyAutoCode = true;
     this.copyCode = "";
     this.copyStart = item.start;
     this.copyEnd = item.end;
@@ -213,6 +214,7 @@ export class PromotionsComponent {
         if (this.copyName.trim().length > 80) return prefix + "nameLength";
         break;
       case "code":
+        if (this.copyAutoCode) return "";
         if (!this.copyCode.trim()) return prefix + "codeRequired";
         if (!/^[A-Za-z0-9][A-Za-z0-9_-]{1,39}$/.test(this.copyCode.trim())) return prefix + "codeFormat";
         break;
@@ -241,7 +243,7 @@ export class PromotionsComponent {
 
   async submitCopy(): Promise<void> {
     const source = this.copySource();
-    if (!source || this.copying() || !this.access.can("promotions.manage")) return;
+    if (!source || this.copying() || !this.access.can("promotions.create")) return;
     if (this.copyContext !== this.contextKey()) {
       this.copyError.set(this.translate.instant("promotions.edit.contextChanged"));
       return;
@@ -250,7 +252,7 @@ export class PromotionsComponent {
     const version = this.referentials.items().find(r =>
       r.id === source.referentialVersionId || r.apiId === source.referentialVersionId);
     const manager = this.copyManagers().find(m => m.id === this.copyManagerId);
-    const code = this.copyCode.trim();
+    const code = this.copyAutoCode ? this.store.createCode(this.copyName, this.copyStart) : this.copyCode.trim();
     const name = this.copyName.trim();
     this.copySubmitted.set(true);
     this.copyError.set("");
@@ -424,7 +426,7 @@ export class PromotionsComponent {
   }
 
   openCreateDrawer(): void {
-    if (!this.access.can("promotions.manage") || this.creatingPromotion()) return;
+    if (!this.access.can("promotions.create") || this.creatingPromotion()) return;
     if (this.creationContextIssue()) { this.openWorkContext(); return; }
     this.createContext = this.contextKey();
     this.createError.set("");
@@ -462,7 +464,7 @@ export class PromotionsComponent {
   }
 
   async createPromotion(payload: CreatePromotionPayload): Promise<void> {
-    if (this.creatingPromotion() || !this.access.can("promotions.manage")) return;
+    if (this.creatingPromotion() || !this.access.can("promotions.create")) return;
     if (this.creationContextIssue() || this.createContext !== this.contextKey()) {
       this.createError.set(this.translate.instant("promotions.edit.contextChanged"));
       return;
@@ -472,6 +474,7 @@ export class PromotionsComponent {
     try {
       const created = await this.store.create({
         name: payload.name,
+        code: payload.code,
         startDate: payload.startDate,
         endDate: payload.endDate,
         capacity: payload.studentCount,

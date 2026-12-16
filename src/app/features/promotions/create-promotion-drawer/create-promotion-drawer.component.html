@@ -115,6 +115,14 @@
               }
             </div>
 
+            <div class="mt-4 space-y-2">
+              <label class="flex items-center gap-2 text-sm"><input type="checkbox" formControlName="autoCode" /> {{ "promotions.codeOptions.auto" | t }}</label>
+              @if (!form.controls.autoCode.value) {
+                <label for="promotion-code" class="block text-sm">{{ "promotions.codeOptions.label" | t }} <span class="text-red-700">*</span></label>
+                <input id="promotion-code" formControlName="code" maxlength="40" required class="h-[42px] w-full rounded-[11px] border px-3 text-sm" [class.border-red-600]="submitted() && !!codeError()" [attr.aria-invalid]="submitted() && !!codeError()" [attr.aria-describedby]="submitted() && codeError() ? 'promotion-code-error' : null" />
+                @if (submitted() && codeError(); as error) { <p id="promotion-code-error" role="alert" class="text-sm text-red-700">{{ error | t }}</p> }
+              } @else { <p class="text-xs opacity-75">{{ "promotions.codeOptions.hint" | t }}</p> }
+            </div>
             <div class="mt-4 grid gap-4 sm:grid-cols-2">
               <div>
                 <label

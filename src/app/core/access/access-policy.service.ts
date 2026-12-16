@@ -263,6 +263,15 @@ export class AccessPolicyService {
         permission === "administration.manage" || permission === "access.manage" ||
         permission === "access.privileged.manage" || permission === "sites.manage" ||
         permission === "sites.delete")) return false;
+    if (permission === "promotions.create") {
+      const administrativeRoles = new Set([
+        "pedagorapilot.organizationadministrator", "pedagorapilot.organizationdirection",
+        "pedagorapilot.sitedirection", "pedagorapilot.platformadministrator",
+      ]);
+      const authorizedRole = (session.roles ?? []).some(role => administrativeRoles.has(role.toLowerCase()));
+      const legacyPlatform = !this.tokens.isOidc() && (session.roles ?? []).some(role => /^(platformadministrator|platformadmin|superadmin)$/i.test(role));
+      return (authorizedRole || legacyPlatform) && this.can("promotions.manage");
+    }
     const platform = (session.roles ?? []).some((role) =>
       /superadmin|platformadministrator/i.test(role),
     );

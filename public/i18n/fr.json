@@ -825,6 +825,7 @@
     }
   },
   "promotions": {
+    "codeOptions": {"auto": "Générer automatiquement le code unique", "label": "Code unique de la promotion", "hint": "Un nouveau code unique sera généré lors de la création."},
     "copy": {
       "action": "Dupliquer",
       "title": "Dupliquer la promotion",
