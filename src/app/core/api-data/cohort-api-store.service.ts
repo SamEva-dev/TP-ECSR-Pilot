@@ -1,13 +1,14 @@
 import { Injectable, computed, effect, inject, signal, untracked } from "@angular/core";
 import { firstValueFrom } from "rxjs";
 import { apiErrorCode } from "../errors/api-error-code";
+import { hasRecordedActivity, organizationAccessStatus } from "../models/student-display-state";
 import type { ContextualPromotionSummary } from "../models/contextual-promotions.models";
 import { ApplicationNotificationService } from "../notifications/application-notification.service";
 import { SessionService } from "../session/session.service";
 import { RealtimeService } from "../realtime/realtime.service";
 import { ReportingApiService } from "../reporting/reporting-api.service";
 import type { CohortDashboard, CohortLearnerDashboard } from "../reporting/reporting.models";
-import { TrainingCatalogApiService, type CohortResponse, type UpdateCohortRequest } from "../training/training-catalog-api.service";
+import { TrainingCatalogApiService, type CohortResponse, type UpdateCohortRequest, type CohortCapacityQueueSnapshot } from "../training/training-catalog-api.service";
 import { WorkspaceContextService } from "../workspace/workspace-context.service";
 import { ReferentialApiStoreService } from "./referential-api-store.service";
 
@@ -24,8 +25,10 @@ export class CohortApiStoreService {
   private readonly rowsSignal = signal<CohortResponse[]>([]);
   private readonly dashboardsSignal = signal<Record<string, CohortDashboard>>({});
   private readonly learnersSignal = signal<Record<string, CohortLearnerDashboard[]>>({});
+  private readonly capacityQueues = signal<Record<string, CohortCapacityQueueSnapshot>>({});
   readonly loading = signal(false);
   readonly loadError = signal(false);
+  readonly updateErrorCode = signal("");
   private generation = 0;
   private request = 0;
   private latestReload?: { generation: number; request: number; scope: string; promise: Promise<boolean> };
@@ -90,6 +93,7 @@ export class CohortApiStoreService {
         studentCount: displayedStudents,
         capacity,
         students: learnerRows.map((learner) => this.learnerSummary(learner)),
+        capacityQueue: this.capacityQueues()[this.text(row.id)],
         manager: this.text(row.pedagogicalManagerDisplayName),
         plannedHours,
         completedHours,
@@ -115,6 +119,7 @@ export class CohortApiStoreService {
         this.rowsSignal.set([]);
         this.dashboardsSignal.set({});
         this.learnersSignal.set({});
+        this.capacityQueues.set({});
         this.loadError.set(false);
         this.loading.set(false);
         if (actor?.userId && this.workspace.remoteWorkspaceLoaded() && filters.organizationId && filters.siteId && filters.programId)
@@ -124,7 +129,8 @@ export class CohortApiStoreService {
 
     effect(() => {
       const event = this.realtime.lastEvent();
-      if (!event || !/^pedagora\.training\.(cohort|enrollment)\./.test(event.typeKey)) return;
+      if (!event || !(/^pedagora\.training\.(cohort|enrollment)\./.test(event.typeKey) ||
+          event.typeKey.startsWith("pedagora.access.member.") || event.typeKey.startsWith("pedagora.access.invitation."))) return;
       untracked(() => {
         if (this.workspace.remoteWorkspaceLoaded()) void this.reload();
       });
@@ -144,6 +150,7 @@ export class CohortApiStoreService {
       this.rowsSignal.set([]);
       this.dashboardsSignal.set({});
       this.learnersSignal.set({});
+        this.capacityQueues.set({});
       this.loading.set(false);
       return Promise.resolve(true);
     }
@@ -175,6 +182,7 @@ export class CohortApiStoreService {
         this.rowsSignal.set([]);
         this.dashboardsSignal.set({});
         this.learnersSignal.set({});
+        this.capacityQueues.set({});
         this.loadError.set(true);
         this.notifications.error("promotions.api.loadFailed", "/promotions");
         return false;
@@ -297,6 +305,7 @@ export class CohortApiStoreService {
   }
 
   async update(id: string, payload: UpdateCohortRequest): Promise<CohortResponse | null> {
+    this.updateErrorCode.set("");
     const row = this.rowsSignal().find(item => (item.key || item.id) === id || item.id === id);
     if (!row?.id) return null;
     const sameContext = () => this.currentFilters().organizationId === row.organizationId
@@ -315,6 +324,7 @@ export class CohortApiStoreService {
       saved = this.normalize(response);
     } catch (error: unknown) {
       const code = apiErrorCode(error);
+      if (generation === this.generation && sameContext()) this.updateErrorCode.set(code || "");
       this.notifications.error(code ? `backendErrors.${code}` : "promotions.edit.failed", "/promotions");
       return null;
     }
@@ -354,22 +364,25 @@ export class CohortApiStoreService {
     if (!rows.length) {
       this.dashboardsSignal.set({});
       this.learnersSignal.set({});
+        this.capacityQueues.set({});
       return;
     }
 
     const settled = await Promise.all(
       rows.map(async (row) => {
-        const [dashboard, learners] = await Promise.allSettled([
+        const [dashboard, learners, capacityQueue] = await Promise.allSettled([
           firstValueFrom(this.reporting.cohortDashboard(row.id)),
           firstValueFrom(this.reporting.cohortLearners(row.id)),
+          this.api.capacityQueue(row.id),
         ]);
-        return { dashboard, learners };
+        return { dashboard, learners, capacityQueue };
       }),
     );
     if (generation !== this.generation || request !== this.request) return;
 
     const reports: Record<string, CohortDashboard> = {};
     const learnersByCohort: Record<string, CohortLearnerDashboard[]> = {};
+    const queues: Record<string, CohortCapacityQueueSnapshot> = {};
     let failed = false;
     settled.forEach((result, index) => {
       const id = rows[index].id;
@@ -377,10 +390,16 @@ export class CohortApiStoreService {
       else failed = true;
       if (result.learners.status === "fulfilled") learnersByCohort[id] = Array.isArray(result.learners.value) ? result.learners.value : [];
       else { failed = true; learnersByCohort[id] = []; }
+      if (result.capacityQueue.status === "fulfilled" && result.capacityQueue.value) queues[id] = result.capacityQueue.value;
     });
     this.dashboardsSignal.set(reports);
     this.learnersSignal.set(learnersByCohort);
+    this.capacityQueues.set(queues);
     if (failed) this.notifications.error("promotions.api.metricsFailed", "/promotions");
+  }
+
+  capacityQueueFor(cohortApiId: string): CohortCapacityQueueSnapshot | undefined {
+    return this.capacityQueues()[cohortApiId];
   }
 
   private async reloadWorkspaceSafely(): Promise<boolean> {
@@ -484,6 +503,9 @@ export class CohortApiStoreService {
       completedHours,
       catchupHours,
       status,
+      enrollmentStatus: enrollment,
+      organizationAccessStatus: organizationAccessStatus(row.organizationAccessStatus),
+      activityRecorded: hasRecordedActivity(row),
     };
   }
 

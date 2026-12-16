@@ -43,6 +43,7 @@
     "libraryDocumentInvalid": "Placement documents are invalid. Check required fields, duplicate codes within each placement type, and sort orders."
   },
   "confirmation": {
+    "close": "Close",
     "title": "Confirm this action",
     "deleteSiteTitle": "Delete this site?",
     "deleteTitle": "Delete this item?",
@@ -621,6 +622,27 @@
     "siteDirectory": "Site team"
   },
   "students": {
+    "organizationAccess": {
+      "active": "Organization access active",
+      "suspended": "Organization access suspended",
+      "revoked": "Organization access revoked",
+      "transition": "Organization access transition in progress",
+      "inactive": "Organization access inactive",
+      "unknown": "Organization access unknown"
+    },
+    "enrollmentState": {
+      "active": "Active enrollment",
+      "suspended": "Suspended enrollment",
+      "pending": "Pending enrollment",
+      "completed": "Completed enrollment",
+      "withdrawn": "Withdrawn",
+      "cancelled": "Cancelled enrollment"
+    },
+    "creationContext": {
+      "required": "Select a cohort in the workspace context before adding a learner.",
+      "select": "Choose a cohort",
+      "changed": "The workspace context has changed. Close and reopen the form to avoid an incorrect assignment."
+    },
     "title": "Students",
     "resultCount": "{{displayed}} student(s) shown out of {{total}}",
     "add": "Add a student",
@@ -634,6 +656,7 @@
       "allStatuses": "All statuses"
     },
     "status": {
+      "noRecordedActivity": "No recorded activity",
       "good": "On track",
       "warning": "Attention",
       "late": "Behind"
@@ -687,7 +710,7 @@
       },
       "created": "The learner was created.",
       "refreshDirectory": "Refresh list",
-      "invitationRegistered": "Invitation recorded for {name}. The record appears when acceptance and server processing are complete."
+      "invitationRegistered": "Invitation recorded for {{name}}. The record appears when acceptance and server processing are complete."
     },
     "api": {
       "createFailed": "Enrollment was not saved. Check the details and try again.",
@@ -868,6 +891,7 @@
       }
     },
     "edit": {
+      "capacityBelowOccupied": "Capacity cannot be lower than the number of seats already occupied in this cohort.",
       "action": "Edit",
       "title": "Edit cohort",
       "save": "Save",
@@ -2410,6 +2434,9 @@
       "memberExistsError": "This person already has access to the selected organization. Open Access Management to change their roles or assignments. No new invitation was created.",
       "invitationExistsError": "An invitation is already pending for this email.",
       "activeTutorAssignments": "This member has active placement assignments. Reassign the placements or suspend access before removal.",
+      "removalRefreshUnconfirmed": "The server accepted the removal, but the list refresh could not be confirmed. Reload before retrying.",
+      "removalStillVisible": "The server accepted the removal, but the account is still visible. Check its status before retrying.",
+      "removalBlockedTitle": "Access cannot be removed",
       "activeBusinessDependencies": "Removal blocked: reassign or close the following responsibilities before revoking access.",
       "impactOwner": "Organization ownership",
       "impactPrograms": "Responsible training programs",
@@ -6536,5 +6563,23 @@
       "LOW_COVERAGE": "Low documentary coverage",
       "VERY_LOW_COVERAGE": "Very little or no documentary coverage"
     }
+  },
+  "capacityQueue": {
+    "occupied": "Occupied seats",
+    "reserved": "Reserved seats — invitations",
+    "available": "Available seats",
+    "waiting": "Waiting for capacity",
+    "fifoHint": "Requests are processed in order, subject to eligibility. Waiting requests do not reserve seats.",
+    "existingMember": "Existing account — deferred assignment",
+    "emailNotSent": "Waiting for a seat — no invitation email sent",
+    "cancel": "Cancel request",
+    "cancelConfirm": "Cancel the waiting request for {{name}}? It will no longer be allocated automatically.",
+    "empty": "No waiting requests.",
+    "unavailable": "Capacity information is loading or unavailable.",
+    "cancelFailed": "Cancellation could not be confirmed. Check the refreshed status before retrying.",
+    "refreshFailed": "Cancellation requested, but refresh was not confirmed.",
+    "studentWaiting": "{{name}} was added to the waiting list. No email will be sent until a seat is allocated.",
+    "requestRegistered": "Request recorded on the waiting list. No email is sent until a seat is allocated.",
+    "assignmentWaiting": "Assignment added to the waiting list. It will be processed automatically when capacity permits."
   }
 }

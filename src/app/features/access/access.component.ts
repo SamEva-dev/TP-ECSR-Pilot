@@ -16,7 +16,7 @@ import type { MembershipRole, WorkspaceMembership } from "../../core/models/work
 import { WorkspaceContextService } from "../../core/workspace/workspace-context.service";
 import { SessionService } from "../../core/session/session.service";
 import { AccessAssignmentDrawerComponent } from "./access-assignment-drawer/access-assignment-drawer.component";
-import { assignmentBlockReason, assignmentErrorKey, isBusinessAssignmentRole, isAssignmentConfirmed, matchesBusinessAssignment,
+import { assignmentBlockReason, assignmentErrorKey, isBusinessAssignmentRole, isAssignmentConfirmed, isQueuedAssignmentConfirmed, matchesQueuedBusinessAssignment, matchesBusinessAssignment,
   normalizedEmail, resolveAssignmentAccount, type AssignmentDrawerTarget, type ExpectedBusinessAssignment } from "./assignment-policy";
 
 @Component({
@@ -131,7 +131,7 @@ export class AccessComponent {
     effect(() => {
       const event = this.realtime.lastEvent();
       if (!event) return;
-      if (event.typeKey === "pedagora.access.invitation.created.v1"
+      if (event.typeKey === "pedagora.access.invitation.capacity-queue-changed.v1" || event.typeKey === "pedagora.access.invitation.created.v1"
         || event.typeKey === "pedagora.access.invitation.accepted.v1"
         || event.typeKey.startsWith("pedagora.access.member.")
         || event.typeKey.startsWith("pedagora.training.enrollment.")
@@ -146,7 +146,7 @@ export class AccessComponent {
     return `${account.firstName?.[0] ?? ""}${account.lastName?.[0] ?? ""}`.toUpperCase();
   }
   roleKey(role: MembershipRole): string { return `access.roles.${role}`; }
-  stateKey(account: AccessAccount): string { return `access.states.${account.access}`; }
+  stateKey(account: AccessAccount): string { return account.waitingForCapacity ? "capacityQueue.waiting" : `access.states.${account.access}`; }
 
   roleBadgeClasses(role: MembershipRole): string {
     if (role === "read_only") return "bg-[#f1f4f8] text-[#64748b]";
@@ -204,6 +204,7 @@ export class AccessComponent {
     return "";
   }
 
+  readonly activeAssignment = (assignment: WorkspaceMembership): boolean => assignment.active === true;
   assignmentSummary(account: AccessAccount): string {
     if (!(account.assignments?.length ?? 0)) return "";
     const first = account.assignments[0];
@@ -412,7 +413,12 @@ export class AccessComponent {
           ] as const;
           const summary = detail.filter(([, count]) => count > 0)
             .map(([key, count]) => `${this.translate.instant(key)}: ${count}`).join('\n');
-          window.alert(`${this.translate.instant('access.api.activeBusinessDependencies')}\n\n${summary}`);
+          if (context !== this.ownershipContext() || !this.canManageAccount(account)) return;
+          await this.confirmation.ask({
+            titleKey: "access.api.removalBlockedTitle", tone: "warning", acknowledgeOnly: true,
+            subject: `${account.firstName} ${account.lastName}`.trim() || account.email,
+            message: `${this.translate.instant('access.api.activeBusinessDependencies')}\n\n${summary}`,
+          });
           return;
         }
         if (context !== this.ownershipContext()) return;
@@ -420,8 +426,15 @@ export class AccessComponent {
         if (context !== this.ownershipContext() || !this.canManageAccount(account)) return;
         await firstValueFrom(this.api.revoke(account.id));
       }
-      await this.reload(false);
-    } catch (error: unknown) { this.notifyIdentityWriteError(error, "access.api.deleteError"); }
+      if (context !== this.ownershipContext()) return;
+      const refreshed = await this.reload(false);
+      if (context !== this.ownershipContext()) return;
+      if (!refreshed) this.notifications.error("access.api.removalRefreshUnconfirmed", "/acces");
+      else if (this.accounts().some(row => row.id === account.id))
+        this.notifications.error("access.api.removalStillVisible", "/acces");
+    } catch (error: unknown) {
+      if (context === this.ownershipContext()) this.notifyIdentityWriteError(error, "access.api.deleteError");
+    }
   }
 
   async togglePermission(permission: AccessPermissionKey): Promise<void> {
@@ -532,7 +545,7 @@ export class AccessComponent {
     }
     const expected: ExpectedBusinessAssignment = { userId: selected.id, organizationId: org.apiId, siteId: site.apiId,
       programId: program.apiId, cohortId: cohort.apiId, role: assignment.role };
-    if (selected.assignments.some(row => matchesBusinessAssignment(row, expected))) {
+    if (selected.assignments.some(row => matchesBusinessAssignment(row, expected) || matchesQueuedBusinessAssignment(row, expected))) {
       this.assignmentFeedback.set("access.assignments.alreadyAssigned"); return;
     }
     this.assignmentBusy.set(true);
@@ -543,10 +556,14 @@ export class AccessComponent {
       if (!this.isCurrentDrawer(target)) return;
       const persisted = await this.readAssignmentAccount(target);
       if (!this.isCurrentDrawer(target)) return;
-      const confirmed = !!persisted && persisted.id === selected.id && !assignmentBlockReason(persisted) &&
-        isAssignmentConfirmed(receipt, persisted.assignments, expected);
+      const validMember = !!persisted && persisted.id === selected.id && !assignmentBlockReason(persisted);
+      const queued = !!persisted && validMember && isQueuedAssignmentConfirmed(receipt, persisted.assignments, expected);
+      // A concurrent capacity increase may already have converted this queue receipt to an enrollment.
+      const activated = !!persisted && validMember && matchesQueuedBusinessAssignment(receipt, expected) &&
+        persisted.assignments.some(row => matchesBusinessAssignment(row, expected));
+      const confirmed = !!persisted && validMember && (queued || activated || isAssignmentConfirmed(receipt, persisted.assignments, expected));
       this.markAssignmentRefresh(target, !confirmed);
-      this.assignmentFeedback.set(confirmed ? "access.assignments.saved" : "access.assignments.unconfirmed");
+      this.assignmentFeedback.set(queued ? "capacityQueue.assignmentWaiting" : confirmed ? "access.assignments.saved" : "access.assignments.unconfirmed");
       if (confirmed && assignment.role === "student") void this.studentStore.reload();
     } catch (error: unknown) {
       if (this.isCurrentDrawer(target)) this.assignmentFeedback.set(assignmentErrorKey(error));
@@ -634,7 +651,7 @@ export class AccessComponent {
     this.invitationPending.set(true);
     try {
       const created = await firstValueFrom(this.api.invite({ firstName, lastName, email, role: this.inviteRole }));
-      if (created?.id) this.notifications.record("invitation", "attention.invitationRegistered", "/acces", notificationScope);
+      if (created?.id) this.notifications.record("invitation", created.status === "WaitingForCapacity" ? "capacityQueue.requestRegistered" : "attention.invitationRegistered", "/acces", notificationScope);
       this.inviteFirstName = ""; this.inviteLastName = ""; this.inviteEmail = ""; this.inviteRole = "trainer";
       await this.reload(false);
       const account = this.accounts().find((x) => x.id === created?.id)
@@ -677,7 +694,7 @@ export class AccessComponent {
     if (code === "ACCESS_ROLE_TRANSITION_PENDING" || code === "ACCESS_LIFECYCLE_PENDING" || code === "ACCESS_PERMISSION_CHANGED") void this.reload(false);
   }
 
-  private async reload(notify = true): Promise<void> {
+  private async reload(notify = true): Promise<boolean> {
     const sequence = ++this.loadSequence;
     const ownershipContext = this.ownershipContext();
     this.ownershipListContext.set("");
@@ -685,7 +702,7 @@ export class AccessComponent {
     this.ownershipPreview.set(null);
     try {
       const page = await firstValueFrom(this.api.list(1, "", 100));
-      if (sequence !== this.loadSequence || !ownershipContext || ownershipContext !== this.ownershipContext()) return;
+      if (sequence !== this.loadSequence || !ownershipContext || ownershipContext !== this.ownershipContext()) return false;
       const accounts = (page?.items ?? []).map((item) => this.mapAccount(item));
       this.accounts.set(accounts);
       this.accountListContext.set(ownershipContext);
@@ -700,12 +717,14 @@ export class AccessComponent {
         void this.refreshOwnershipOperation();
       }
       if (!accounts.some((x) => x.id === this.selectedId())) this.selectedId.set(accounts[0]?.id ?? "");
+      return true;
     } catch {
-      if (sequence !== this.loadSequence || ownershipContext !== this.ownershipContext()) return;
+      if (sequence !== this.loadSequence || ownershipContext !== this.ownershipContext()) return false;
       this.accounts.set([]); this.selectedId.set(""); this.accountListContext.set("");
       const target = this.assignmentDrawerTarget();
       if (target && this.isCurrentDrawer(target)) this.markAssignmentRefresh(target, true);
       if (notify) this.notifications.error("access.api.loadError", "/acces");
+      return false;
     }
   }
 
@@ -720,10 +739,10 @@ export class AccessComponent {
       assignments: (item?.assignments ?? []).map((x) => ({
         id: x?.id ?? "", userId: x?.userId ?? item?.id ?? "", role: x?.role ?? "read_only", scope: x?.scope ?? "organization",
         organizationId: x?.organizationId ?? "", siteId: x?.siteId ?? "", programId: x?.programId ?? "",
-        cohortId: x?.cohortId ?? "", examSessionId: x?.examSessionId ?? "", active: x?.active ?? false,
+        cohortId: x?.cohortId ?? "", examSessionId: x?.examSessionId ?? "", active: x?.active ?? false, warningKey: x?.warningKey ?? null,
       })),
       isInvitation: !!item?.isInvitation, accessLifecycleState: item?.accessLifecycleState === "Active" ? null : item?.accessLifecycleState,
-      invitationCohortId: item?.invitationCohortId, invitationExpiresAtUtc: item?.invitationExpiresAtUtc,
+      waitingForCapacity: item?.waitingForCapacity === true, invitationCohortId: item?.invitationCohortId, invitationExpiresAtUtc: item?.invitationExpiresAtUtc,
       invitationNeedsReview: item?.invitationNeedsReview === true, qaRecoveryAvailable: item?.qaRecoveryAvailable === true,
       isOrganizationOwner: item?.isOrganizationOwner === true, pendingRoleChange: item?.pendingRoleChange,
     };

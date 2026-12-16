@@ -27,6 +27,7 @@ export interface ProductAccount {
   isInvitation: boolean;
   /** Requested cohort is invitation metadata, never a persisted assignment. */
   invitationCohortId?: string | null;
+  waitingForCapacity?: boolean;
   invitationExpiresAtUtc?: string | null;
   invitationNeedsReview?: boolean;
   qaRecoveryAvailable?: boolean;
@@ -99,7 +100,7 @@ export class PedagoraAccessApiService {
     return [...new Map(matches.map(item => [item.id, item])).values()];
   }
 
-  invite(request: InviteProductAccountRequest) { return this.http.post<ProductAccount>(`${this.url}/invite`, request); }
+  invite(request: InviteProductAccountRequest) { return this.http.post<{ id: string; email: string; firstName: string; lastName: string; role: string; status: "Invited" | "WaitingForCapacity" }>(`${this.url}/invite`, request); }
   revokeInvitation(invitationId: string) { return this.http.delete<void>(`${this.url}/invitations/${encodeURIComponent(invitationId)}`); }
   setRole(userId: string, role: MembershipRole) { return this.http.put<void>(`${this.url}/${encodeURIComponent(userId)}/roles`, { roles: [role] }); }
   /** Read-only B4a preflight. Never use this response as permission to execute a transfer. */

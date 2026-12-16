@@ -35,6 +35,24 @@ export interface CohortResponse {
   status: "draft" | "planned" | "active" | "completed" | "cancelled";
 }
 
+export interface CohortCapacityQueueEntry {
+  id: string;
+  firstName: string;
+  lastName: string;
+  status: "WaitingForCapacity";
+  createdAtUtc: string;
+  existingMember: boolean;
+}
+export interface CohortCapacityQueueSnapshot {
+  capacity: number;
+  occupiedSeats: number;
+  reservedSeats: number;
+  waitingCount: number;
+  canViewCandidates: boolean;
+  canCancel: boolean;
+  waiting: CohortCapacityQueueEntry[];
+}
+
 export interface UpdateCohortRequest {
   name: string;
   startDate: string;
@@ -87,6 +105,14 @@ export class TrainingCatalogApiService {
     if (filters.siteId) params = params.set("siteId", filters.siteId);
     if (filters.programId) params = params.set("programId", filters.programId);
     return firstValueFrom(this.http.get<CohortResponse[]>(this.baseUrl, { params }));
+  }
+
+  capacityQueue(cohortId: string): Promise<CohortCapacityQueueSnapshot> {
+    return firstValueFrom(this.http.get<CohortCapacityQueueSnapshot>(`${this.baseUrl}/${encodeURIComponent(cohortId)}/capacity-queue`));
+  }
+
+  cancelWaiting(cohortId: string, requestId: string): Promise<void> {
+    return firstValueFrom(this.http.delete<void>(`${this.baseUrl}/${encodeURIComponent(cohortId)}/capacity-queue/${encodeURIComponent(requestId)}`));
   }
 
   createCohort(request: CreateCohortRequest): Promise<CohortResponse> {

@@ -11,6 +11,7 @@ export interface ConfirmationOptions {
   tone?: ConfirmationTone;
   subject?: string;
   detail?: string;
+  acknowledgeOnly?: boolean;
 }
 interface PendingConfirmation { options: ConfirmationOptions; scope: string; resolve: (accepted: boolean) => void; }
 
@@ -40,7 +41,7 @@ export class ConfirmationService {
   finish(accepted: boolean): void {
     const request = this.pending();
     if (!request) return;
-    const valid = accepted && request.scope === this.scope();
+    const valid = accepted && !request.options.acknowledgeOnly && request.scope === this.scope();
     this.pending.set(null);
     request.resolve(valid);
   }

@@ -39,7 +39,7 @@ export class AccessAssignmentDrawerComponent implements OnInit {
   constructor() {
     effect(() => {
       // Do not clear the form until the parent confirms persistence by reading the API.
-      if (this.feedback() === "access.assignments.saved" || this.blockReason()) this.showCreate.set(false);
+      if (this.feedback() === "access.assignments.saved" || this.feedback() === "capacityQueue.assignmentWaiting" || this.blockReason()) this.showCreate.set(false);
     });
   }
 
@@ -107,7 +107,7 @@ export class AccessAssignmentDrawerComponent implements OnInit {
     const cohort = this.cohorts().find(row => row.id === this.cohortId);
     if (!cohort) return false;
     const role = this.account().role === "pedagogical_manager" ? "trainer" : this.account().role;
-    return this.account().assignments.some(row => row.active && row.role === role &&
+    return this.account().assignments.some(row => (row.active || row.warningKey === "ACCESS_ASSIGNMENT_WAITING_FOR_CAPACITY") && row.role === role &&
       (row.cohortId === cohort.id || row.cohortId === cohort.apiId));
   }
 

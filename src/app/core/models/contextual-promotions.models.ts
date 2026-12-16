@@ -1,6 +1,8 @@
 // Extracted from the former mock-data contract. No runtime demo data lives here.
 // This file contains TypeScript contracts only and is safe in API-only mode.
 
+import type { OrganizationAccessStatus } from "./student-display-state";
+import type { CohortCapacityQueueSnapshot } from "../training/training-catalog-api.service";
 import type { WorkspaceCohort } from "./workspace.models";
 
 export interface ContextualPromotionExam {
@@ -24,6 +26,9 @@ export interface ContextualPromotionLearnerSummary {
   completedHours: number;
   catchupHours: number;
   status: "good" | "warning" | "late";
+  organizationAccessStatus?: OrganizationAccessStatus;
+  enrollmentStatus?: string;
+  activityRecorded?: boolean;
 }
 
 export interface ContextualPromotionSummary {
@@ -49,6 +54,7 @@ export interface ContextualPromotionSummary {
   studentCount: number;
   capacity: number;
   students: ContextualPromotionLearnerSummary[];
+  capacityQueue?: CohortCapacityQueueSnapshot;
   manager: string;
   plannedHours: number;
   completedHours: number;

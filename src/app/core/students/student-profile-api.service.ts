@@ -17,6 +17,7 @@ export interface LearnerDirectoryApi {
   cohortId: string | null;
   cohortName: string | null;
   enrollmentStatus: string | null;
+  organizationAccessStatus?: string | null;
   enrolledOn: string | null;
 }
 
@@ -27,7 +28,7 @@ export interface LearnerInvitationReceiptApi {
   firstName: string;
   lastName: string;
   role: string;
-  status: "Invited";
+  status: "Invited" | "WaitingForCapacity";
 }
 
 export interface InviteCohortLearnerApiRequest {

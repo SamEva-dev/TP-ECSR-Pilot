@@ -14,6 +14,7 @@
     <button
       type="button"
       (click)="openAddDrawer()"
+      [disabled]="!selectedCreationCohort() || creatingStudent()"
       class="ecsr-primary-action self-start sm:self-auto"
     >
       <i class="ph ph-user-plus text-[17px]"></i>
@@ -21,16 +22,28 @@
     </button>
   </div>
 
+  @if (!selectedCreationCohort()) {
+    <div class="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-[var(--ecsr-border)] p-3 text-sm">
+      <i class="ph ph-info text-lg" aria-hidden="true"></i>
+      <span>{{ "students.creationContext.required" | t }}</span>
+      <button type="button" class="rounded-lg border px-3 py-1.5 font-semibold" (click)="openWorkContext()">{{ "students.creationContext.select" | t }}</button>
+    </div>
+  }
+
   @if (createdStudentName()) {
     <div
       class="mt-4 flex items-center gap-3 rounded-[14px] border border-[#bdebc9] bg-[#e9f9ed] px-4 py-3 text-[12px] text-[#16843b]"
     >
       <i class="ph ph-check-circle text-[18px]"></i>
       <span>{{
-        "students.drawer.invitationRegistered" | t: { name: createdStudentName() }
+        (createdWaiting() ? "capacityQueue.studentWaiting" : "students.drawer.invitationRegistered") | t: { name: createdStudentName() }
       }}</span>
       <button type="button" (click)="store.reload()" [disabled]="store.loading()" class="ml-auto rounded-lg border bg-white px-3 py-1 text-sm"><i class="ph ph-arrows-clockwise"></i> {{ "students.drawer.refreshDirectory" | t }}</button>
     </div>
+  }
+
+  @if (selectedCreationCohort(); as cohort) {
+    <app-cohort-capacity-queue [cohortId]="cohort.apiId ?? ''" [snapshot]="cohortStore.capacityQueueFor(cohort.apiId ?? '')" />
   }
 
   <article
@@ -116,11 +129,20 @@
             <span
               [class]="
                 'inline-flex shrink-0 rounded-full px-3 py-1 text-[11px] font-semibold ' +
-                statusClasses(student.status)
+                (student.status === 'good' && student.activityRecorded === false ? 'bg-slate-100 text-slate-700' : statusClasses(student.status))
               "
-              >{{ statusLabelKey(student.status) | t }}</span
+              >{{ (student.status === "good" && student.activityRecorded === false ? "students.status.noRecordedActivity" : statusLabelKey(student.status)) | t }}</span
             >
             <i class="ph ph-caret-right shrink-0 text-[16px] text-[#9aa8b9] transition group-hover:translate-x-0.5 group-hover:text-[#2b66a4]"></i>
+          </div>
+
+          <div class="mt-3 flex flex-wrap gap-2 text-[11px]">
+            @if (student.enrollmentStatus) {
+              <span class="rounded-full border border-[var(--ecsr-border)] px-2.5 py-1">{{ ('students.enrollmentState.' + student.enrollmentStatus) | t }}</span>
+            }
+            @if (student.organizationAccessStatus) {
+              <span [class]="student.organizationAccessStatus === 'suspended' || student.organizationAccessStatus === 'revoked' ? 'rounded-full bg-red-100 px-2.5 py-1 text-red-800' : 'rounded-full border border-[var(--ecsr-border)] px-2.5 py-1'">{{ ('students.organizationAccess.' + student.organizationAccessStatus) | t }}</span>
+            }
           </div>
 
           <app-progress-bar
@@ -193,5 +215,6 @@
   [open]="drawerOpen()"
   (closed)="closeAddDrawer()"
   [busy]="creatingStudent()"
+  [contextChanged]="creationContextChanged()"
   (studentCreated)="createStudent($event)"
 />

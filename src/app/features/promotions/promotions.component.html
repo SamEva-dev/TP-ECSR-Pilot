@@ -117,6 +117,8 @@
             </div>
           }
 
+          <app-cohort-capacity-queue [cohortId]="promotionApiId(promotion.id)" [snapshot]="promotion.capacityQueue" />
+
           @if (promotion.students.length || (promotion.status !== 'planned' && promotion.status !== 'draft')) {
             <div class="mt-4">
               <div class="mb-1.5 flex items-center justify-between gap-3"><p class="text-[11.5px] font-bold text-[#263143]">{{ "promotions.averageProgress" | t }}</p><span class="text-[11.5px] font-bold text-[#2b66a4]">{{ promotion.averageProgress }} %</span></div>
@@ -133,7 +135,15 @@
                     <span class="block truncate text-[12.5px] font-bold text-[#172033]">{{ student.firstName }} {{ student.lastName }}</span>
                     <span class="mt-0.5 block text-[10.5px] text-[#748094]">{{ student.progress }} % · {{ metricValue(student.completedHours, ' h') }}</span>
                   </span>
-                  <span [class]="'shrink-0 rounded-full px-2.5 py-1 text-[10px] font-semibold ' + learnerStatusClass(student.status)">{{ ('students.status.' + student.status) | t }}</span>
+                  <span class="flex shrink-0 flex-col items-end gap-1">
+                    <span [class]="'rounded-full px-2.5 py-1 text-[10px] font-semibold ' + (student.status === 'good' && student.activityRecorded === false ? 'bg-slate-100 text-slate-700' : learnerStatusClass(student.status))">{{ (student.status === 'good' && student.activityRecorded === false ? 'students.status.noRecordedActivity' : 'students.status.' + student.status) | t }}</span>
+                    @if (student.organizationAccessStatus && student.organizationAccessStatus !== 'active') {
+                      <span class="rounded-full border border-[var(--ecsr-border)] px-2 py-0.5 text-[10px]" [class.text-red-700]="student.organizationAccessStatus === 'suspended' || student.organizationAccessStatus === 'revoked'">{{ ('students.organizationAccess.' + student.organizationAccessStatus) | t }}</span>
+                    }
+                    @if (student.enrollmentStatus === 'suspended') {
+                      <span class="text-[10px] text-amber-700">{{ 'students.enrollmentState.suspended' | t }}</span>
+                    }
+                  </span>
                 </a>
               }
             </div>

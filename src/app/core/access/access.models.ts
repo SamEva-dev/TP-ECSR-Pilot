@@ -84,6 +84,7 @@ export interface AccessAccount {
   isInvitation?: boolean;
   /** Requested cohort is invitation metadata, never a persisted assignment. */
   invitationCohortId?: string | null;
+  waitingForCapacity?: boolean;
   invitationExpiresAtUtc?: string | null;
   invitationNeedsReview?: boolean;
   qaRecoveryAvailable?: boolean;

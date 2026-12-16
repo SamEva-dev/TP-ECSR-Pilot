@@ -3,6 +3,7 @@ import { apiErrorCode } from "../errors/api-error-code";
 import { firstValueFrom } from "rxjs";
 import { AccessPolicyService } from "../access/access-policy.service";
 import type { StudentStatus } from "../models/app.models";
+import { hasRecordedActivity, organizationAccessStatus } from "../models/student-display-state";
 import type { StudentDirectoryItem } from "../models/students.models";
 import { ApplicationNotificationService } from "../notifications/application-notification.service";
 import { ReportingApiService } from "../reporting/reporting-api.service";
@@ -19,7 +20,7 @@ export interface StudentInvitationResult {
   lastName: string;
   email: string;
   cohortId: string;
-  status: "invited";
+  status: "invited" | "waitingForCapacity";
 }
 
 @Injectable({ providedIn: "root" })
@@ -113,8 +114,10 @@ export class StudentApiStoreService {
     promotionId: string;
     startDate: string;
   }): Promise<StudentInvitationResult | null> {
-    const cohort = this.workspace.cohorts().find((item) => item.id === payload.promotionId);
-    if (!cohort?.apiId) {
+    const selection = this.workspace.selection();
+    const cohort = this.workspace.contextCohorts().find((item) => item.id === payload.promotionId);
+    if (!this.workspace.remoteWorkspaceLoaded() || !selection.organizationId || !selection.siteId ||
+        !selection.programId || selection.cohortId !== payload.promotionId || !cohort?.apiId) {
       this.notifications.error("students.api.invalidContext", "/stagiaires");
       return null;
     }
@@ -133,13 +136,13 @@ export class StudentApiStoreService {
 
       // Fail closed on a malformed receipt. Never synthesize LearnerProfile/Enrollment IDs.
       if (!receipt?.id || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(receipt.id)
-        || receipt.status !== "Invited"
+        || (receipt.status !== "Invited" && receipt.status !== "WaitingForCapacity")
         || this.text(receipt.email).trim().toLowerCase() !== this.text(payload.email).trim().toLowerCase()) {
         this.notifications.error("students.api.invitationReceiptInvalid", "/stagiaires");
         return null;
       }
 
-      this.notifications.record("invitation", "attention.invitationRegistered", "/stagiaires", notificationScope);
+      this.notifications.record("invitation", receipt.status === "WaitingForCapacity" ? "capacityQueue.requestRegistered" : "attention.invitationRegistered", "/stagiaires", notificationScope);
 
       // In normal mode, the directory remains unchanged until the invitation is accepted.
       // In development bypass mode, reloading may already return the real learner profile.
@@ -151,7 +154,7 @@ export class StudentApiStoreService {
         lastName: this.text(receipt.lastName),
         email: this.text(receipt.email),
         cohortId: cohort.apiId,
-        status: "invited",
+        status: receipt.status === "WaitingForCapacity" ? "waitingForCapacity" : "invited",
       };
     } catch (error: unknown) {
       const status = this.httpStatus(error);
@@ -196,6 +199,8 @@ export class StudentApiStoreService {
       preparedSheets: this.number(summary?.preparedTopics), presentedSheets: this.number(summary?.presentedTopics), validatedSheets: this.number(summary?.validatedTopics),
       status: this.status(enrollmentStatus, catchupHours),
       enrollmentStatus,
+      organizationAccessStatus: organizationAccessStatus(row.organizationAccessStatus),
+      activityRecorded: summary ? hasRecordedActivity(summary) : undefined,
     };
   }
 

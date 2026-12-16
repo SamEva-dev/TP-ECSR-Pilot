@@ -19,8 +19,10 @@
         </div>
       }
       <div class="mt-6 flex flex-wrap justify-end gap-3">
-        <button type="button" autofocus class="rounded-xl border border-[var(--ecsr-border)] px-4 py-2.5 text-sm font-semibold" (click)="confirmation.finish(false)">{{ 'confirmation.cancel' | t }}</button>
+        <button type="button" autofocus class="rounded-xl border border-[var(--ecsr-border)] px-4 py-2.5 text-sm font-semibold" (click)="confirmation.finish(false)">{{ (options.acknowledgeOnly ? 'confirmation.close' : 'confirmation.cancel') | t }}</button>
+        @if (!options.acknowledgeOnly) {
         <button type="button" class="rounded-xl px-4 py-2.5 text-sm font-semibold text-white" [class]="tone === 'danger' ? 'bg-red-700 hover:bg-red-800' : tone === 'warning' ? 'bg-amber-700 hover:bg-amber-800' : tone === 'success' ? 'bg-emerald-700 hover:bg-emerald-800' : 'bg-[var(--ecsr-action-blue)]'" (click)="confirmation.finish(true)">{{ (options.confirmKey ?? 'confirmation.confirm') | t }}</button>
+        }
       </div>
     </div>
   }

@@ -84,6 +84,7 @@ export interface CohortLearnerDashboard {
   firstName: string;
   lastName: string;
   enrollmentStatus: string;
+  organizationAccessStatus?: string | null;
   plannedMinutes: number;
   completedMinutes: number;
   catchupMinutes: number;

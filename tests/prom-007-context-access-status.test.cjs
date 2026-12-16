@@ -1,0 +1,15 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const ts=require('typescript');
+const root=path.join(__dirname,'..');
+const read=p=>fs.readFileSync(path.join(root,p),'utf8');
+const m={exports:{}};
+new Function('exports','module',ts.transpileModule(read('src/app/core/models/student-display-state.ts'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText)(m.exports,m);
+const {hasRecordedActivity,organizationAccessStatus}=m.exports;
+const zero=Object.fromEntries(['completedMinutes','catchupMinutes','preparedTopics','presentedTopics','validatedTopics','reworkTopics','averageCompetencyProgress','attendanceExpectedMinutes','presentCount','lateCount','absentCount','excusedCount'].map(k=>[k,0]));
+test('zero activity is distinct from unknown and recorded activity',()=>{assert.equal(hasRecordedActivity(zero),false);assert.equal(hasRecordedActivity({}),undefined);assert.equal(hasRecordedActivity({...zero,absentCount:1}),true);assert.equal(hasRecordedActivity({...zero,completedMinutes:undefined}),undefined);});
+test('membership display preserves suspended and unknown independently of enrollment',()=>{assert.equal(organizationAccessStatus('suspended'),'suspended');assert.equal(organizationAccessStatus('revoked'),'revoked');assert.equal(organizationAccessStatus('unknown'),'unknown');assert.equal(organizationAccessStatus(null),undefined);});
+test('student creation explicitly checks selected cohort and stale context',()=>{const s=read('src/app/features/students/students.component.ts');assert.match(s,/!s\.cohortId/);assert.match(s,/!this\.selectedCreationCohort\(\)/);assert.match(s,/this\.creationContextChanged\(\)/);assert.match(s,/scope !== this\.creationScope\(\)/);});
+test('dependency modal does not use native alert; removal reload feedback exists',()=>{const s=read('src/app/features/access/access.component.ts');assert.doesNotMatch(s,/window\.alert\s*\(/);assert.match(s,/acknowledgeOnly: true/);assert.match(s,/removalRefreshUnconfirmed/);assert.match(s,/removalStillVisible/);for(const l of ['fr','en']){const d=JSON.parse(read(`public/i18n/${l}.json`));assert.ok(d.access.api.removalRefreshUnconfirmed);assert.ok(d.access.api.removalStillVisible);}});

@@ -209,6 +209,9 @@
                   class="ph ph-caret-down pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[15px] text-[#64748b]"
                 ></i>
               </div>
+              @if (contextChanged()) {
+                <p role="alert" class="mt-2 text-[12px] text-red-600">{{ "students.creationContext.changed" | t }}</p>
+              }
               @if (promotionUnavailable()) {
                 <p role="status" class="mt-2 text-[12px] text-[#a16a00]">{{ "students.drawer.training.noPromotions" | t }}</p>
               }
@@ -295,7 +298,7 @@
             </button>
             <button
               type="submit"
-              [disabled]="busy()"
+              [disabled]="busy() || contextChanged() || promotionUnavailable()"
               class="inline-flex h-[40px] items-center justify-center gap-2 rounded-[11px] bg-[#2b66a4] px-4 text-[13px] font-semibold text-white shadow-sm transition hover:bg-[#24598f]"
             >
               <i class="ph ph-user-plus text-[17px]"></i

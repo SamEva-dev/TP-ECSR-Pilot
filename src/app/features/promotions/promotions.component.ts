@@ -15,6 +15,7 @@ import { TranslateService } from "../../core/i18n/translate.service";
 import type { ContextualPromotionSummary } from "../../core/models/contextual-promotions.models";
 import type { WorkspaceCohort } from "../../core/models/workspace.models";
 import { WorkspaceContextService } from "../../core/workspace/workspace-context.service";
+import { CohortCapacityQueueComponent } from "../../shared/ui/cohort-capacity-queue.component";
 import { ProgressBarComponent } from "../../shared/ui/progress-bar.component";
 import {
   CreatePromotionDrawerComponent,
@@ -29,7 +30,7 @@ type PromotionStatusFilter = "all" | WorkspaceCohort["status"];
 
 @Component({
   selector: "app-promotions",
-  imports: [RouterLink, FormsModule, TranslatePipe, ProgressBarComponent, CreatePromotionDrawerComponent],
+  imports: [RouterLink, FormsModule, TranslatePipe, ProgressBarComponent, CreatePromotionDrawerComponent, CohortCapacityQueueComponent],
   templateUrl: "./promotions.component.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -92,6 +93,9 @@ export class PromotionsComponent {
     return "";
   });
   readonly emptyMessage = computed(() => this.store.loadError() ? "contextGuidance.loadError" : this.store.loading() ? "contextGuidance.loading" : this.creationContextIssue() || (this.statusFilter() !== "all" ? "contextGuidance.noResults" : "promotions.contextual.empty.description"));
+  promotionApiId(id: string): string {
+    return this.workspace.contextCohorts().find(x => x.id === id || x.apiId === id)?.apiId ?? "";
+  }
   openWorkContext(): void { this.contextOverlay.requestOpen(); }
   readonly drawerOpen = signal(false);
   readonly createdPromotionName = signal("");
@@ -417,7 +421,10 @@ export class PromotionsComponent {
         capacity, status: source.status,
       });
       if (!saved) {
-        this.editError.set(this.translate.instant("promotions.edit.failed"));
+        if (this.editContext !== this.contextKey()) return;
+        const code = this.store.updateErrorCode?.();
+        this.editError.set(this.translate.instant(code === "COHORT_CAPACITY_BELOW_ENROLLMENT_COUNT"
+          ? "promotions.edit.capacityBelowOccupied" : "promotions.edit.failed"));
         return;
       }
       this.editSource.set(null);

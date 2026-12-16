@@ -43,6 +43,7 @@
     "libraryDocumentInvalid": "Les documents de stage sont invalides. Vérifiez les champs obligatoires, les codes en double pour un même type de stage et les ordres."
   },
   "confirmation": {
+    "close": "Fermer",
     "title": "Confirmer cette action",
     "deleteSiteTitle": "Supprimer cet établissement ?",
     "deleteTitle": "Supprimer cet élément ?",
@@ -621,6 +622,27 @@
     "siteDirectory": "Équipe établissement"
   },
   "students": {
+    "organizationAccess": {
+      "active": "Accès organisation actif",
+      "suspended": "Accès organisation suspendu",
+      "revoked": "Accès organisation révoqué",
+      "transition": "Accès organisation en cours de modification",
+      "inactive": "Accès organisation inactif",
+      "unknown": "Accès organisation non renseigné"
+    },
+    "enrollmentState": {
+      "active": "Inscription active",
+      "suspended": "Inscription suspendue",
+      "pending": "Inscription en attente",
+      "completed": "Inscription terminée",
+      "withdrawn": "Désinscrit",
+      "cancelled": "Inscription annulée"
+    },
+    "creationContext": {
+      "required": "Sélectionnez une promotion dans le contexte de travail avant d’ajouter un stagiaire.",
+      "select": "Choisir une promotion",
+      "changed": "Le contexte a changé. Fermez le formulaire et ouvrez-le à nouveau pour éviter une mauvaise affectation."
+    },
     "title": "Stagiaires",
     "resultCount": "{{displayed}} stagiaire(s) affiché(s) sur {{total}}",
     "add": "Ajouter un stagiaire",
@@ -634,6 +656,7 @@
       "allStatuses": "Tous les statuts"
     },
     "status": {
+      "noRecordedActivity": "Aucune activité enregistrée",
       "good": "En bonne progression",
       "warning": "Attention",
       "late": "En retard"
@@ -687,7 +710,7 @@
       },
       "created": "Le stagiaire a été créé.",
       "refreshDirectory": "Actualiser la liste",
-      "invitationRegistered": "Invitation enregistrée pour {name}. Le dossier apparaît lorsque l’acceptation et le traitement serveur sont terminés."
+      "invitationRegistered": "Invitation enregistrée pour {{name}}. Le dossier apparaît lorsque l’acceptation et le traitement serveur sont terminés."
     },
     "api": {
       "createFailed": "L'inscription n'a pas été enregistrée. Vérifiez les informations et réessayez.",
@@ -868,6 +891,7 @@
       }
     },
     "edit": {
+      "capacityBelowOccupied": "La capacité ne peut pas être inférieure au nombre de places déjà occupées dans cette promotion.",
       "action": "Modifier",
       "title": "Modifier la promotion",
       "save": "Enregistrer",
@@ -2410,6 +2434,9 @@
       "memberExistsError": "Cette personne dispose déjà d’un accès à l’organisation sélectionnée. Vous pouvez retrouver son compte dans « Gestion des accès » pour modifier ses rôles ou ses affectations. Aucune nouvelle invitation n’a été créée.",
       "invitationExistsError": "Une invitation est déjà en attente pour cette adresse.",
       "activeTutorAssignments": "Ce membre possède des affectations de stage actives. Réattribuez les stages ou suspendez son accès avant le retrait.",
+      "removalRefreshUnconfirmed": "Retrait accepté par le serveur, mais actualisation non confirmée. Rechargez la liste avant de réessayer.",
+      "removalStillVisible": "Retrait accepté par le serveur, mais le compte reste visible. Vérifiez son état avant de réessayer.",
+      "removalBlockedTitle": "Impossible de retirer les accès",
       "activeBusinessDependencies": "Retrait impossible : réattribuez ou clôturez les responsabilités suivantes avant de retirer cet accès.",
       "impactOwner": "Organisation propriétaire",
       "impactPrograms": "Formations sous responsabilité",
@@ -6536,5 +6563,23 @@
       "LOW_COVERAGE": "Peu documenté",
       "VERY_LOW_COVERAGE": "Très peu ou pas documenté"
     }
+  },
+  "capacityQueue": {
+    "occupied": "Places occupées",
+    "reserved": "Places réservées — invitations",
+    "available": "Places disponibles",
+    "waiting": "En attente de disponibilité",
+    "fifoHint": "Traitement par ordre de demande, sous réserve d’éligibilité. Les places en attente ne sont pas réservées.",
+    "existingMember": "Compte existant — affectation différée",
+    "emailNotSent": "En attente de place — aucun email d’invitation envoyé",
+    "cancel": "Annuler la demande",
+    "cancelConfirm": "Annuler la demande en attente de {{name}} ? Elle ne sera plus intégrée automatiquement.",
+    "empty": "Aucune demande en attente.",
+    "unavailable": "Informations de capacité en cours de chargement ou indisponibles.",
+    "cancelFailed": "Impossible de confirmer l’annulation. Vérifiez le statut actualisé avant de réessayer.",
+    "refreshFailed": "Annulation demandée, mais actualisation non confirmée.",
+    "studentWaiting": "{{name}} a été ajouté à la liste d’attente. Aucun email n’est envoyé avant attribution d’une place.",
+    "requestRegistered": "Demande enregistrée en liste d’attente. Aucun email envoyé tant qu’une place n’est pas attribuée.",
+    "assignmentWaiting": "Affectation enregistrée en liste d’attente. Elle sera traitée automatiquement lorsque la capacité le permettra."
   }
 }

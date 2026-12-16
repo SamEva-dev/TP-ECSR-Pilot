@@ -1,6 +1,7 @@
 // Extracted from the former mock-data contract. No runtime demo data lives here.
 // This file contains TypeScript contracts only and is safe in API-only mode.
 
+import type { OrganizationAccessStatus } from "./student-display-state";
 import type { StudentStatus } from "./app.models";
 
 export interface StudentDirectoryItem {
@@ -17,6 +18,8 @@ export interface StudentDirectoryItem {
   presentedSheets: number;
   validatedSheets: number;
   status: StudentStatus;
+  organizationAccessStatus?: OrganizationAccessStatus;
+  activityRecorded?: boolean;
   enrollmentStatus?:
     | "pending"
     | "active"

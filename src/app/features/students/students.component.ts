@@ -2,15 +2,20 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   inject,
   signal,
 } from "@angular/core";
 import { RouterLink } from "@angular/router";
+import { CohortApiStoreService } from "../../core/api-data/cohort-api-store.service";
+import { CohortCapacityQueueComponent } from "../../shared/ui/cohort-capacity-queue.component";
 import { StudentApiStoreService } from "../../core/api-data/student-api-store.service";
 import { TranslatePipe } from "../../core/i18n/translate.pipe";
 import type { StudentStatus } from "../../core/models/app.models";
 import type { StudentDirectoryItem } from "../../core/models/students.models";
 import { ContextualTrainingDataService } from "../../core/workspace/contextual-training-data.service";
+import { WorkspaceContextOverlayService } from "../../core/workspace/workspace-context-overlay.service";
+import { SessionService } from "../../core/session/session.service";
 import { WorkspaceContextService } from "../../core/workspace/workspace-context.service";
 import { ProgressBarComponent } from "../../shared/ui/progress-bar.component";
 import {
@@ -25,6 +30,7 @@ import {
     TranslatePipe,
     ProgressBarComponent,
     AddStudentDrawerComponent,
+    CohortCapacityQueueComponent,
   ],
   templateUrl: "./students.component.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -33,9 +39,25 @@ export class StudentsComponent {
   readonly contextData = inject(ContextualTrainingDataService);
   private readonly workspace = inject(WorkspaceContextService);
   readonly store = inject(StudentApiStoreService);
+  readonly cohortStore = inject(CohortApiStoreService);
+  private readonly contextOverlay = inject(WorkspaceContextOverlayService);
+  private readonly session = inject(SessionService);
+  private readonly drawerScope = signal("");
+  private readonly creationScope = computed(() => {
+    const s = this.workspace.selection();
+    const actor = this.session.session();
+    return JSON.stringify([actor?.userId, actor?.organizationId, s.organizationId, s.siteId, s.programId, s.cohortId]);
+  });
+  readonly selectedCreationCohort = computed(() => {
+    const s = this.workspace.selection();
+    if (!this.workspace.remoteWorkspaceLoaded() || !s.organizationId || !s.siteId || !s.programId || !s.cohortId) return null;
+    return this.workspace.contextCohorts().find(c => c.id === s.cohortId && !!c.apiId) ?? null;
+  });
+  readonly creationContextChanged = computed(() => this.drawerScope() !== this.creationScope());
   readonly drawerOpen = signal(false);
   readonly creatingStudent = signal(false);
   readonly createdStudentName = signal("");
+  readonly createdWaiting = signal(false);
   readonly search = signal("");
   readonly promotionId = signal("all");
   readonly status = signal<"all" | StudentStatus>("all");
@@ -66,7 +88,20 @@ export class StudentsComponent {
 
   readonly total = computed(() => this.students().length);
 
+  constructor() {
+    effect(() => {
+      this.creationScope();
+      this.createdStudentName.set("");
+      this.createdWaiting.set(false);
+    });
+  }
+
+  openWorkContext(): void { this.contextOverlay.requestOpen(); }
+
   openAddDrawer(): void {
+    if (this.creatingStudent()) return;
+    if (!this.selectedCreationCohort()) { this.openWorkContext(); return; }
+    this.drawerScope.set(this.creationScope());
     this.drawerOpen.set(true);
   }
 
@@ -76,14 +111,18 @@ export class StudentsComponent {
   }
 
   async createStudent(payload: CreateStudentPayload): Promise<void> {
-    if (this.creatingStudent()) return;
+    if (this.creatingStudent() || !this.drawerOpen() || this.creationContextChanged() ||
+        this.selectedCreationCohort()?.id !== payload.promotionId) return;
+    const scope = this.creationScope();
     this.creatingStudent.set(true);
     try {
       const receipt = await this.store.create(payload);
-      if (!receipt || receipt.kind !== "invitation") return;
+      if (!receipt || receipt.kind !== "invitation" || scope !== this.creationScope()) return;
 
       // Confirmation is deliberately about the invitation, NOT a persisted enrollment.
       this.createdStudentName.set(`${receipt.firstName} ${receipt.lastName}`.trim());
+      this.createdWaiting.set(receipt.status === "waitingForCapacity");
+      void this.cohortStore.reload();
       this.drawerOpen.set(false);
       // Keep the accepted-for-processing message visible; HTTP 202 is not an enrollment.
     } finally {

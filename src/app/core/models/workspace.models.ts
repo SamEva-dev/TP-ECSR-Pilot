@@ -127,4 +127,5 @@ export interface WorkspaceMembership {
   cohortId?: string;
   examSessionId?: string;
   active: boolean;
+  warningKey?: string | null;
 }

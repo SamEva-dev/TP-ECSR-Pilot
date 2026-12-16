@@ -41,11 +41,12 @@ export class AddStudentDrawerComponent {
   readonly workspace = inject(WorkspaceContextService);
   readonly open = input(false);
   readonly busy = input(false);
+  readonly contextChanged = input(false);
   readonly closed = output<void>();
   readonly studentCreated = output<CreateStudentPayload>();
   readonly submitted = signal(false);
   readonly promotions = computed(() => this.workspace.contextCohorts()
-    .filter(item => !!item.apiId)
+    .filter(item => !!item.apiId && item.id === this.workspace.selection().cohortId)
     .map(item => ({ id: item.id as string, name: item.name as string })));
   readonly promotionUnavailable = computed(() => !this.workspace.remoteWorkspaceLoaded() || this.promotions().length === 0);
 
@@ -73,11 +74,13 @@ export class AddStudentDrawerComponent {
     });
 
     effect(() => {
+      // Bind the form to the selected promotion when opening; never silently
+      // retarget a form whose context was changed while it was open.
+      if (!this.open() || this.contextChanged()) return;
       const cohort = this.contextData.cohort();
-      if (!cohort) return;
-      // Do not replace an explicitly selected, still-authorized promotion.
+      if (!cohort || !this.promotions().some(item => item.id === cohort.id)) return;
       const currentId = this.form.controls.promotionId.value;
-      if (currentId && this.promotions().some(item => item.id === currentId)) return;
+      if (currentId === cohort.id) return;
       this.form.controls.promotionId.setValue(cohort.id, { emitEvent: false });
       this.form.controls.startDate.setValue(cohort.start, { emitEvent: false });
     });
@@ -94,7 +97,7 @@ export class AddStudentDrawerComponent {
   }
 
   submit(): void {
-    if (this.busy()) return;
+    if (this.busy() || this.contextChanged() || this.promotionUnavailable()) return;
     this.submitted.set(true);
     if (this.form.invalid) {
       this.form.markAllAsTouched();

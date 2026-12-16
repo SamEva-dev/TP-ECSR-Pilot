@@ -42,6 +42,13 @@ export function matchesBusinessAssignment(row: WorkspaceMembership | null | unde
     sameId(row.userId, expected.userId) && sameId(row.organizationId, expected.organizationId) &&
     sameId(row.siteId, expected.siteId) && sameId(row.programId, expected.programId) && sameId(row.cohortId, expected.cohortId);
 }
+export function matchesQueuedBusinessAssignment(row: WorkspaceMembership | null | undefined, expected: ExpectedBusinessAssignment): boolean {
+  return expected.role === "student" && row?.active === false && row.warningKey === "ACCESS_ASSIGNMENT_WAITING_FOR_CAPACITY" &&
+    matchesBusinessAssignment({ ...row, active: true }, expected);
+}
+export function isQueuedAssignmentConfirmed(receipt: WorkspaceMembership | null | undefined, rows: readonly WorkspaceMembership[], expected: ExpectedBusinessAssignment): boolean {
+  return matchesQueuedBusinessAssignment(receipt, expected) && rows.some(row => sameId(row.id, receipt?.id) && matchesQueuedBusinessAssignment(row, expected));
+}
 export function isAssignmentConfirmed(receipt: WorkspaceMembership | null | undefined, rows: readonly WorkspaceMembership[], expected: ExpectedBusinessAssignment): boolean {
   return matchesBusinessAssignment(receipt, expected) && rows.some(row => sameId(row.id, receipt?.id) && matchesBusinessAssignment(row, expected));
 }
