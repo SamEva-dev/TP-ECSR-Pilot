@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   inject,
   signal,
 } from "@angular/core";
@@ -31,22 +32,9 @@ export class ReferentialsComponent {
   readonly canManage = computed(() => this.accessPolicy.can("referentials.manage"));
   private readonly programStore = inject(ProgramApiStoreService);
   readonly workspace = inject(WorkspaceContextService);
-  readonly scopeProgramApiIds = computed(() => {
-    const level = this.workspace.activeLevel();
-    const sites = level === "organization" ? this.workspace.sites() : this.workspace.site() ? [this.workspace.site()!] : [];
-    // External keys may be reused in different organizations. Match the
-    // server program UUID, including for a newly created unlinked catalogue row.
-    const ids = new Set<string>(sites.flatMap(site => this.workspace.sitePrograms(site.id)
-      .map(program => program.apiId).filter((id): id is string => typeof id === "string" && !!id)));
-    if (level === "organization") {
-      for (const program of this.programStore.programs()) {
-        if (program.canViewWithoutOffering === true && program.apiId) ids.add(program.apiId);
-      }
-    }
-    const selected = this.workspace.program()?.apiId;
-    if (level === "program" || level === "cohort") return new Set(selected && ids.has(selected) ? [selected] : []);
-    return ids;
-  });
+  readonly scopeProgramApiIds = computed(() => this.workspace.contextProgramApiIds(
+    this.programStore.programs().filter(program => program.canViewWithoutOffering === true).map(program => program.apiId),
+  ));
   private readonly contextOverlay = inject(WorkspaceContextOverlayService);
   openWorkContext(): void { this.contextOverlay.requestOpen(); }
   readonly emptyMessage = computed(() => this.store.loadError() || this.workspace.remoteWorkspaceError() ? "contextGuidance.loadError" : this.store.loading() || !this.workspace.remoteWorkspaceLoaded() ? "contextGuidance.loading" : this.workspace.site() && !this.workspace.programs().length ? "contextGuidance.noPrograms" : this.scopedItems().length ? "contextGuidance.noResults" : "contextGuidance.noReferentials");
@@ -55,6 +43,14 @@ export class ReferentialsComponent {
   readonly query = signal("");
   readonly programId = signal("all");
   readonly status = signal<ReferentialStatus | "all">("all");
+
+  constructor() {
+    effect(() => {
+      const available = this.programs;
+      if (this.programId() !== "all" && !available.some(program => program.id === this.programId())) this.programId.set("all");
+    });
+    effect(() => { this.workspace.selection(); this.drawerOpen.set(false); });
+  }
 
   get programs() {
     return this.programStore.programs().filter(program => this.scopeProgramApiIds().has(program.apiId));

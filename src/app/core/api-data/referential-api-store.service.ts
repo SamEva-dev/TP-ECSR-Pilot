@@ -241,6 +241,7 @@ export class ReferentialApiStoreService {
       certificationSteps,
       linkedCohorts: (Array.isArray(details?.linkedCohorts) ? details.linkedCohorts : []).map((cohort) => ({
         id: this.text(cohort?.key) || this.text(cohort?.id),
+        apiId: this.text(cohort?.id),
         name: this.text(cohort?.name),
         siteName: this.text(cohort?.siteName),
         start: this.text(cohort?.startDate),

@@ -14,6 +14,7 @@ export interface SuccessCandidateDetail {
 }
 
 export interface SuccessAnalyticsRecord {
+  cohortApiId?: string;
   id: string;
   organizationId: string;
   siteId: string;

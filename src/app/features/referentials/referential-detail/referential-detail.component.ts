@@ -414,7 +414,7 @@ export class ReferentialDetailComponent {
   private readonly deaRealtime = inject(RealtimeService);
   private readonly certScope = computed(() => {
     const user = this.deaSession.session();
-    return JSON.stringify([user?.userId, user?.organizationId, this.referentialId()]);
+    return JSON.stringify([user?.userId, user?.organizationId, this.deaWorkspace.selection(), this.referentialId()]);
   });
   private readonly deaScope = computed(() => {
     const session = this.deaSession.session();
@@ -433,6 +433,9 @@ export class ReferentialDetailComponent {
       this.certScope();
       untracked(() => {
         this.activeTab.set("overview");
+        this.compareOpen.set(false);
+        this.versionDrawerOpen.set(false);
+        this.compareWithId.set("");
         ++this.certificationRequest; this.certificationLoading.set(false);
         this.certificationSchemes.set([]);
         this.certRemoteChange.set(false);
@@ -598,13 +601,17 @@ export class ReferentialDetailComponent {
   }
 
 
+  readonly scopeProgramApiIds = computed(() => this.deaWorkspace.contextProgramApiIds(
+    this.programStore.programs().filter(program => program.canViewWithoutOffering === true).map(program => program.apiId),
+  ));
   readonly referential = computed(
     () =>
       this.store
         .items()
         .find(
           (item) =>
-            item.id === this.referentialId() || item.apiId === this.referentialId(),
+            this.scopeProgramApiIds().has(item.programApiId) &&
+            (item.id === this.referentialId() || item.apiId === this.referentialId()),
         ) ?? null,
   );
   readonly program = computed(
@@ -631,7 +638,8 @@ export class ReferentialDetailComponent {
       ) ?? null,
   );
   readonly linkedCohorts = computed(
-    () => this.referential()?.linkedCohorts ?? [],
+    () => (this.referential()?.linkedCohorts ?? []).filter(row =>
+      this.deaWorkspace.contextCohorts().some(cohort => !!row.apiId && cohort.apiId === row.apiId)),
   );
   readonly subCompetencyCount = computed(
     () =>
@@ -664,7 +672,9 @@ export class ReferentialDetailComponent {
     if (tab === "certification") void this.refreshCertificationSchemes();
   }
   async saveVersion(value: ReferentialVersionFormValue): Promise<void> {
-    if (!this.canManageDea()) return;
+    const current = this.referential();
+    if (!current || !this.canManageDea() || value.programId !== current.programApiId ||
+        value.sourceReferentialId !== current.apiId) return;
     const saved = await this.store.createVersion(value);
     if (saved) this.versionDrawerOpen.set(false);
   }

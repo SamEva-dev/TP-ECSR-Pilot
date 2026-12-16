@@ -81,7 +81,7 @@ export class ReportsApiStoreService {
 
   readonly promotions = computed<ReportPromotionOption[]>(() =>
     this.workspace
-      .cohorts()
+      .contextCohorts()
       .map((cohort) => ({
         id: this.text(cohort.id),
         apiId: this.text(cohort.apiId),

@@ -39,7 +39,8 @@ export class ProgramDetailComponent {
 
   readonly program = computed(
     () =>
-      this.store.programs().find((item) => item.id === this.programId) ?? null,
+      this.store.programs().find((item) => item.id === this.programId &&
+        this.workspace.contextProgramApiIds(item.canViewWithoutOffering === true ? [item.apiId] : []).has(item.apiId)) ?? null,
   );
   readonly associatedReferentials = computed(() => {
     const id = this.program()?.apiId;
@@ -77,10 +78,11 @@ export class ProgramDetailComponent {
   readonly cohorts = computed(() => {
     const program = this.program();
     if (!program) return [];
+    const allowed = new Set(this.workspace.contextCohorts().map(cohort => cohort.apiId));
     return this.organizationSites().flatMap((site) =>
       this.workspace
         .siteCohorts(site.id)
-        .filter((cohort) => cohort.programId === program.id)
+        .filter((cohort) => cohort.programId === program.id && allowed.has(cohort.apiId))
         .map((cohort) => ({
           ...cohort,
           name: cohort.name ?? "",
@@ -92,7 +94,11 @@ export class ProgramDetailComponent {
     );
   });
 
+  readonly contextualStudentCount = computed(() => this.cohorts().reduce((sum, cohort) => sum + Number(cohort.studentCount ?? 0), 0));
+  readonly contextualActiveCohortCount = computed(() => this.cohorts().filter(cohort => cohort.status === "active").length);
+
   constructor() {
+    effect(() => { this.workspace.selection(); this.drawerOpen.set(false); });
     effect(() => {
       if (this.workspace.remoteWorkspaceError())
         this.notifications.error(
@@ -110,10 +116,12 @@ export class ProgramDetailComponent {
   }
 
   edit(): void {
+    if (!this.program() || !this.access.can("programs.manage")) return;
     this.drawerOpen.set(true);
   }
 
   async save(value: ProgramFormValue): Promise<void> {
+    if (!this.program() || !this.access.can("programs.manage")) return;
     if (await this.store.update(this.programId, value))
       this.drawerOpen.set(false);
   }
@@ -133,6 +141,7 @@ export class ProgramDetailComponent {
   }
 
   async toggleSite(siteId: string): Promise<void> {
+    if (!this.program() || !this.access.can("programs.manage")) return;
     await this.store.toggleSite(this.programId, siteId);
   }
 

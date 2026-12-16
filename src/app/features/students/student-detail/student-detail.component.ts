@@ -1,3 +1,4 @@
+import { inApiScope } from "../../../core/workspace/context-scope";
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { DatePipe } from '@angular/common';
@@ -150,7 +151,7 @@ export class StudentDetailComponent {
   readonly detailLoadState = signal<'loading' | 'ready' | 'unavailable' | 'error'>('loading');
   private detailLoadGeneration = 0;
   private loadedDetailContext = '';
-  readonly detailAvailable = computed(() => this.detailLoadState() === 'ready' && this.detail() !== null && this.loadedDetailContext === this.detailContextKey());
+  readonly detailAvailable = computed(() => this.detailLoadState() === 'ready' && this.detail() !== null && inApiScope(this.detail()?.cohortId, this.workspace.contextCohorts()) && this.loadedDetailContext === this.detailContextKey());
   private detailContextKey(): string {
     const user = this.sessionService.session();
     return JSON.stringify([user?.userId, user?.organizationId, user?.role, this.workspace.organization()?.apiId, this.workspace.selection()]);
@@ -247,6 +248,9 @@ export class StudentDetailComponent {
           ? await firstValueFrom(this.reporting.learnerDetail(this.requestedId))
           : null;
       if (!current()) return;
+      if (result && !inApiScope(result.cohortId, this.workspace.contextCohorts())) {
+        this.clearDetail(); this.detailLoadState.set('unavailable'); return;
+      }
       this.detail.set(result ?? null);
       this.confirmedAttendance.set(null);
       this.detailLoadState.set(result ? 'ready' : 'unavailable');

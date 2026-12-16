@@ -60,7 +60,12 @@ export class SuccessComponent {
     this.route.snapshot.paramMap.get("promotionId"),
   );
   readonly candidateFilter = signal<CandidateFilter>("all");
-  readonly accessibleRecords = computed(() => this.records());
+  private loadGeneration = 0;
+  private contextInitialized = false;
+  readonly accessibleRecords = computed(() => {
+    const ids = new Set(this.workspace.contextCohorts().map(cohort => cohort.apiId));
+    return this.records().filter(record => !!record.cohortApiId && ids.has(record.cohortApiId));
+  });
   readonly organizationRecords = computed(() =>
     this.accessibleRecords().filter(
       (item) =>
@@ -176,8 +181,22 @@ export class SuccessComponent {
   constructor() {
     void this.realtime.start().catch(() => undefined);
     effect(() => {
+      const level = this.workspace.activeLevel();
+      const selection = this.workspace.selection();
+      const ready = this.workspace.remoteWorkspaceLoaded();
+      untracked(() => {
+        if (!ready) return;
+        const initialRoute = !this.contextInitialized && this.route.snapshot.paramMap.get("promotionId");
+        this.contextInitialized = true;
+        this.scope.set(initialRoute ? "cohort" : level);
+        this.selectedRecordId.set(initialRoute || (level === "cohort" ? selection.cohortId : null));
+        this.candidateFilter.set("all");
+      });
+    });
+    effect(() => {
       const ready = this.workspace.remoteWorkspaceLoaded();
       const organizationId = this.workspace.organization()?.apiId ?? "";
+      ++this.loadGeneration;
       this.records.set([]);
       if (ready && organizationId)
         untracked(() => void this.load(organizationId));
@@ -191,12 +210,15 @@ export class SuccessComponent {
   }
 
   private async load(organizationId: string): Promise<void> {
+    const generation = ++this.loadGeneration;
     try {
       const response = await firstValueFrom(
         this.reporting.certificationSuccess(organizationId),
       );
+      if (generation !== this.loadGeneration || organizationId !== this.workspace.organization()?.apiId) return;
       this.records.set((response ?? []).map((row) => this.mapRecord(row)));
     } catch {
+      if (generation !== this.loadGeneration || organizationId !== this.workspace.organization()?.apiId) return;
       this.records.set([]);
       this.notifications.error("success.api.loadFailed", "/reussites");
     }
@@ -317,6 +339,7 @@ export class SuccessComponent {
     const year = this.academicYear(row.cohortStartDate, row.cohortEndDate);
     return {
       id: row.cohortKey ?? row.cohortId ?? "",
+      cohortApiId: row.cohortId ?? "",
       organizationId: organization?.id ?? "",
       siteId,
       programId: program?.id ?? "",

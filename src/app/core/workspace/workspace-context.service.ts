@@ -1,3 +1,4 @@
+import { scopedProgramIds } from "./context-scope";
 import { AuthTokenStore } from "../session/auth-token.store";
 import {
   Injectable,
@@ -191,6 +192,16 @@ export class WorkspaceContextService {
         };
       });
   }
+  /** Shared catalogue scope. Unlinked catalogue entries are organization-only. */
+  contextProgramApiIds(unlinkedIds: readonly string[] = []): Set<string> {
+    if (!this.remoteWorkspaceLoaded() || !this.organization() || this.isLocked()) return new Set();
+    const level = this.activeLevel();
+    const selectedSite = this.site();
+    const sites = level === "organization" ? this.sites() : selectedSite ? [selectedSite] : [];
+    const ids = sites.flatMap(site => this.sitePrograms(site.id).map(program => program.apiId as string).filter(Boolean));
+    return scopedProgramIds(level, ids, this.program()?.apiId, unlinkedIds);
+  }
+
   /** Authorized cohort choices for the current workspace level. Never infer a cohort from a broader scope. */
   contextCohorts(): any[] {
     const level = this.activeLevel();

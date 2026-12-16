@@ -39,7 +39,12 @@ export class SiteDetailComponent {
   readonly programStore = inject(ProgramApiStoreService);
   readonly drawerOpen = signal(false);
   readonly siteId = this.route.snapshot.paramMap.get("id") ?? "";
-  readonly site = computed(() => this.store.byId(this.siteId) ?? null);
+  readonly site = computed(() => {
+    if (!this.workspace.remoteWorkspaceLoaded() || this.workspace.isLocked()) return null;
+    if (this.workspace.activeLevel() !== "organization" && this.workspace.site()?.id !== this.siteId) return null;
+    if (!this.workspace.administrativeSites().some(site => site.id === this.siteId)) return null;
+    return this.store.byId(this.siteId) ?? null;
+  });
   readonly alerts = computed<SiteAlertViewModel[]>(() => []);
 
   readonly programs = computed(() => {
@@ -82,7 +87,7 @@ export class SiteDetailComponent {
   );
 
   constructor() {
-    queueMicrotask(() => this.workspace.selectSite(this.siteId));
+    effect(() => { this.workspace.selection(); this.drawerOpen.set(false); });
     effect(() => {
       if (this.workspace.remoteWorkspaceError())
         this.notifications.error(
@@ -93,13 +98,13 @@ export class SiteDetailComponent {
   }
 
   edit(): void {
-    if (!this.canManageSites()) return;
+    if (!this.site() || !this.canManageSites()) return;
     this.store.saveError.set(null);
     this.drawerOpen.set(true);
   }
 
   async save(value: SiteFormValue): Promise<void> {
-    if (!this.canManageSites()) return;
+    if (!this.site() || !this.canManageSites()) return;
     if (await this.store.update(this.siteId, value)) this.drawerOpen.set(false);
   }
 

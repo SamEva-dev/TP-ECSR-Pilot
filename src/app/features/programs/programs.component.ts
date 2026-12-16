@@ -76,7 +76,8 @@ export class ProgramsComponent {
           .filter((siteId) => allowed.has(siteId))
           .flatMap((siteId) => this.workspace.siteCohorts(siteId))
           .filter((cohort) => {
-            if (cohort.programId !== program.id || seen.has(cohort.id)) return false;
+            if (cohort.programId !== program.id || seen.has(cohort.id) ||
+                (level === "cohort" && cohort.apiId !== this.workspace.cohort()?.apiId)) return false;
             seen.add(cohort.id);
             return true;
           });

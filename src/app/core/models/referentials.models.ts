@@ -36,6 +36,7 @@ export interface ReferentialStageRequirement {
 
 export interface ReferentialLinkedCohort {
   id: string;
+  apiId?: string;
   name: string;
   siteName: string;
   start: string;
