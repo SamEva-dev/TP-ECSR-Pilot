@@ -13,6 +13,7 @@ export type StudentDetailTab =
   | "attendance"
   | "internships"
   | "evaluations"
+  | "performances"
   | "documents"
   | "certification"
   | "history";

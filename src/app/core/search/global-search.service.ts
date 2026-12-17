@@ -148,7 +148,12 @@ export class GlobalSearchService {
 
     if (!normalizedQuery) return navigation.slice(0, limit);
 
+    const commands: GlobalSearchResult[] = [
+      {id: "command:create-student", label: this.i18n.instant("pedagogy.createStudent"), searchText: "ajouter inscrire nouveau stagiaire create add student", metaKey: "pedagogy.action", icon: "ph-user-plus", path: "/stagiaires?action=create", permission: "students.create"},
+      {id: "command:invite-user", label: this.i18n.instant("pedagogy.inviteUser"), searchText: "invitation inviter utilisateur invite user", metaKey: "pedagogy.action", icon: "ph-user-plus", path: "/acces#invite-user", permission: "access.manage"},
+    ].filter(item => this.access.can(item.permission as AppPermission)) as GlobalSearchResult[];
     const results = [
+      ...commands,
       ...students,
       ...users,
       ...cohorts,

@@ -60,6 +60,12 @@ export class DocumentApiService {
     }
   }
 
+  uploadStageAgreement(periodId: string, file: File): Promise<DocumentDto> {
+    const form = new FormData();
+    form.append("file", file);
+    return firstValueFrom(this.http.post<DocumentDto>(`${this.base}/stage-agreements/${encodeURIComponent(periodId)}`, form));
+  }
+
   upload(form: FormData): Promise<DocumentDto> {
     return firstValueFrom(this.http.post<DocumentDto>(this.base, form));
   }

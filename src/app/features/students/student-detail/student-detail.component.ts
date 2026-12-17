@@ -1,3 +1,4 @@
+import { LearnerPerformanceHistoryComponent } from "../../session-execution/learner-performance-history.component";
 import { inApiScope } from "../../../core/workspace/context-scope";
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -55,7 +56,7 @@ interface ExamCandidateView {
 
 @Component({
   selector: 'app-student-detail',
-  imports: [RouterLink, TranslatePipe, DatePipe, ProgressBarComponent, FormsModule],
+  imports: [RouterLink, TranslatePipe, DatePipe, ProgressBarComponent, FormsModule, LearnerPerformanceHistoryComponent],
   templateUrl: './student-detail.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -173,6 +174,7 @@ export class StudentDetailComponent {
     { id: 'attendance', labelKey: 'studentDetail.tabs.attendance' },
     { id: 'internships', labelKey: 'studentDetail.tabs.internships' },
     { id: 'evaluations', labelKey: 'studentDetail.tabs.evaluations' },
+    { id: 'performances', labelKey: 'execution.history' },
     { id: 'documents', labelKey: 'studentDetail.tabs.documents' },
     { id: 'certification', labelKey: 'studentDetail.tabs.certification' },
     { id: 'history', labelKey: 'studentDetail.tabs.history' },
@@ -184,11 +186,33 @@ export class StudentDetailComponent {
   readonly remainingHours = computed(() => Math.max((this.student?.plannedHours ?? 0) - this.completedHours(), 0));
   hoursCompletionPercent(completed: number, planned: number): number { return planned > 0 ? Math.min(100, Math.round(completed / planned * 100)) : 0; }
 
+  canViewPerformanceHistory(): boolean { return this.access.can("sessions.view") && (this.access.can("sessions.manage") || this.access.hasAnyRole("student")); }
   get student(): StudentDetailProfile { return this.mapStudent(this.detail()); }
   get skillDefinitions(): SkillDefinition[] { return this.mapSkills(this.detail()); }
   get drivingCriteria(): DrivingCriterion[] { return this.mapDrivingCriteria(this.detail()); }
   get sheets(): PedagogicalSheet[] { return this.mapSheets(this.detail()); }
   get drivingHistory(): DrivingHistoryItem[] { return this.mapDriving(this.detail()); }
+  readonly uploadingAgreement = signal(false);
+  readonly agreementError = signal(false);
+  canUploadAgreement(): boolean {
+    const permission = new Set((this.sessionService.session()?.permissions ?? []).map(p => p.toLowerCase().replace(/^pedagora\./, "")));
+    return this.isSelfView()
+      ? this.access.hasAnyRole("student") && permission.has("internships.view") && permission.has("documents.view")
+      : permission.has("internships.manage") && permission.has("documents.manage");
+  }
+  async uploadAgreement(periodId: string, event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0]; input.value = "";
+    if (!file || !this.detailAvailable() || this.uploadingAgreement() || !this.canUploadAgreement() || !this.missingStageAgreements.some(p => p.id === periodId)) return;
+    const scope = this.detailContextKey();
+    this.uploadingAgreement.set(true); this.agreementError.set(false);
+    try {
+      await this.documentsApi.uploadStageAgreement(periodId, file);
+      if (scope === this.detailContextKey()) await this.load(this.isSelfView(), this.isSelfView() ? this.workspace.cohort()?.apiId ?? "" : "");
+    } catch { if (scope === this.detailContextKey()) this.agreementError.set(true); }
+    finally { this.uploadingAgreement.set(false); }
+  }
+  readonly stageState = computed(() => this.detail()?.summary?.stageState ?? null);
   get missingStageAgreements() { return (this.detail()?.workplace ?? []).filter(p => p.agreementReceived === false && !["cancelled", "archived", "deleted"].includes(p.status)); }
   get internships(): InternshipPeriod[] { return this.mapInternships(this.detail()); }
   get auditHistory(): AuditViewItem[] { return this.mapAudit(this.detail()); }

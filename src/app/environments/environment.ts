@@ -11,7 +11,7 @@ export const environment = {
     authority: "https://localhost:8081/",
     clientId: "pedagora-pilot-web",
     redirectUri: "http://localhost:5200/auth/callback",
-    scope: "openid profile email",
+    scope: "openid profile email offline_access",
     responseType: "code",
     usePkce: true,
     apiAudience: "api://pedagora-pilot",

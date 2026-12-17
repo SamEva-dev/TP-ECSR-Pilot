@@ -16,6 +16,8 @@
     }
   </div>
 
+  <app-session-execution [drivingOnly]="true" />
+
   @if (draftDiscarded()) {
     <p role="status" class="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">{{ "drivingSession.draft.discarded" | t }}</p>
   }

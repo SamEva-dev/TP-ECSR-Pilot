@@ -127,7 +127,25 @@
               "
               >{{ criterionLabelKey(criterion.level) | t }}</span
             >
+            @if (canEvaluate()) {
+              <button type="button" class="rounded-lg bg-white px-3 py-1 text-xs font-semibold text-[#2a64a2]" [disabled]="evaluating()" (click)="beginEvaluation(criterion.definitionId)">{{ "pedagogy.evaluate" | t }}</button>
+            }
           </li>
+          @if (evaluationCriterion() === criterion.definitionId && canEvaluate()) {
+            <div class="grid gap-2 rounded-xl border border-slate-200 p-3">
+              <select class="rounded-lg border p-2 text-sm" [value]="evaluationLevel()" (change)="evaluationLevel.set($any($event.target).value)" [attr.aria-label]="'pedagogy.evaluate' | t">
+                @for (level of ['not_assessed','rework','in_progress','acquired']; track level) {
+                  <option [value]="level">{{ ('skills.level.' + level) | t }}</option>
+                }
+              </select>
+              <textarea class="rounded-lg border p-2 text-sm" [value]="evaluationComment()" (input)="evaluationComment.set($any($event.target).value)" [placeholder]="'pedagogy.evaluationComment' | t"></textarea>
+              @if (evaluationError()) { <p role="alert" class="text-sm text-red-700">{{ "pedagogy.evaluationError" | t }}</p> }
+              <div class="flex gap-2">
+                <button type="button" class="rounded-lg bg-[#2a64a2] px-3 py-2 text-white" [disabled]="evaluating()" (click)="saveEvaluation()">{{ "pedagogy.saveEvaluation" | t }}</button>
+                <button type="button" class="rounded-lg border px-3 py-2" [disabled]="evaluating()" (click)="evaluationCriterion.set('')">{{ "pedagogy.cancelEvaluation" | t }}</button>
+              </div>
+            </div>
+          }
         }
       </ul>
     </article>

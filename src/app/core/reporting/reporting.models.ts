@@ -105,6 +105,7 @@ export interface CohortLearnerDashboard {
   classroomMinutes: number;
   drivingMinutes: number;
   internshipMinutes: number;
+  stageState?: string | null;
 }
 
 export interface CohortDrivingObservation {

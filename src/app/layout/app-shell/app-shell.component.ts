@@ -183,6 +183,7 @@ export class AppShellComponent {
   }
 
   roleLabelKey(): string {
+    if (this.access.isDedicatedTutor()) return "tutorWorkspace.nav";
     // Use the effective workspace roles for display; UserRole is a legacy UI subset.
     if (this.access.isReadOnly()) {
       return "access.roles.read_only";

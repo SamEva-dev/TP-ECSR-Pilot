@@ -33,6 +33,10 @@ export class ReferentialApiStoreService {
   private generation = 0;
   private request = 0;
   private identity = "";
+  private canRead(): boolean {
+    const permissions = this.session.session()?.permissions ?? [];
+    return permissions.some(p => ["referentials.view", "pedagora.referentials.view"].includes(p.toLowerCase()));
+  }
 
   constructor() {
     void this.realtime.start().catch(() => undefined);
@@ -40,7 +44,8 @@ export class ReferentialApiStoreService {
     effect(() => {
       const user = this.text(this.session.session()?.userId);
       const organization = this.text(this.session.session()?.organizationId);
-      const identity = user ? `${user}:${organization}` : "";
+      const allowed = this.canRead();
+      const identity = user ? `${user}:${organization}:${allowed}` : "";
       if (identity === this.identity) return;
       this.identity = identity;
       const generation = ++this.generation;
@@ -48,7 +53,8 @@ export class ReferentialApiStoreService {
       this.itemsSignal.set([]);
       this.remoteLoaded.set(false);
       this.loadError.set(false);
-      if (user) void this.reload(generation);
+      this.loading.set(false);
+      if (user && allowed) void this.reload(generation);
     });
 
     effect(() => {
@@ -61,13 +67,17 @@ export class ReferentialApiStoreService {
       )
         return;
       untracked(() => {
-        if (this.session.hasValidToken()) void this.reload();
+        if (this.session.hasValidToken() && this.canRead()) void this.reload();
       });
     });
   }
 
   async reload(generation = this.generation): Promise<boolean> {
     const request = ++this.request;
+    if (!this.canRead()) {
+      this.itemsSignal.set([]); this.loading.set(false); this.remoteLoaded.set(false); this.loadError.set(false);
+      return false;
+    }
     this.loading.set(true);
     try {
       const rows = await this.api.list();

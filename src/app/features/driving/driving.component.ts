@@ -1,3 +1,4 @@
+import { SessionExecutionComponent } from "../session-execution/session-execution.component";
 import { ConfirmationService } from "../../core/confirmation/confirmation.service";
 import {
   ChangeDetectionStrategy,
@@ -35,7 +36,7 @@ const EMPTY_HISTORY: DrivingHistoryItem = {
 
 @Component({
   selector: "app-driving",
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, SessionExecutionComponent],
   templateUrl: "./driving.component.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

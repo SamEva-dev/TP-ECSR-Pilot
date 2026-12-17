@@ -8,8 +8,10 @@
     </p>
   </div>
 
+  <app-session-execution #execution />
+
   <div class="mt-6 grid gap-4 xl:grid-cols-[0.88fr_1.12fr]">
-    @if (canManageSessions()) {
+  @if (canManageSessions()) {
     <article
       class="rounded-[17px] border border-[#dfe5ec] bg-white p-5 shadow-sm xl:min-h-[790px]"
     >
@@ -312,6 +314,12 @@
                       : { present: session.present, expected: session.expected }
                 }}</span
               >
+              @if (execution.enabled() && session.type !== "driving") {
+                <button type="button" class="rounded-[10px] border bg-white px-3 py-2 text-xs font-semibold text-[#2a64a2]" (click)="execution.openSession(session.id, executionCohort(session.id))">{{ "execution.open" | t }}</button>
+              }
+              @if (canManageSessions() && session.status === "planned") {
+                <button type="button" (click)="startSession(session)" [disabled]="completing()" class="ecsr-secondary-action">{{ "pedagogy.startSession" | t }}</button>
+              }
               @if (canManageSessions() && session.status !== "completed" && session.status !== "cancelled") {
               <button type="button" (click)="completeSession(session)" [disabled]="completing()" class="ecsr-secondary-action">{{ "qaFix.completeSession" | t }}</button>
               }

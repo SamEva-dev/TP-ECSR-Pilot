@@ -1,5 +1,26 @@
 {
-  "stgFix": {"pendingSignatures": "Signatures en attente", "participants": "Participants à la séance", "wholeCohort": "Toute la promotion", "noParticipants": "Aucun stagiaire actif disponible.", "agreementMissing": "Convention de stage manquante", "workedCompetencies": "Compétences travaillées (référentiel de la promotion)", "competenciesUnavailable": "Impossible de charger le référentiel.", "sessionFilter": {"all": "Toutes", "planned": "Programmées", "inprogress": "En cours", "completed": "Passées", "cancelled": "Annulées"}, "sessionStatus": {"planned": "Planifiée", "inprogress": "En cours", "completed": "Terminée", "cancelled": "Annulée"}},
+  "stgFix": {
+    "pendingSignatures": "Signatures en attente",
+    "participants": "Participants à la séance",
+    "wholeCohort": "Toute la promotion",
+    "noParticipants": "Aucun stagiaire actif disponible.",
+    "agreementMissing": "Convention de stage manquante",
+    "workedCompetencies": "Compétences travaillées (référentiel de la promotion)",
+    "competenciesUnavailable": "Impossible de charger le référentiel.",
+    "sessionFilter": {
+      "all": "Toutes",
+      "planned": "Programmées",
+      "inprogress": "En cours",
+      "completed": "Passées",
+      "cancelled": "Annulées"
+    },
+    "sessionStatus": {
+      "planned": "Planifiée",
+      "inprogress": "En cours",
+      "completed": "Terminée",
+      "cancelled": "Annulée"
+    }
+  },
   "referentialReadiness": {
     "title": "Préparation à la publication",
     "ready": "Contrôles de complétude réussis.",
@@ -852,7 +873,11 @@
     }
   },
   "promotions": {
-    "codeOptions": {"auto": "Générer automatiquement le code unique", "label": "Code unique de la promotion", "hint": "Un nouveau code unique sera généré lors de la création."},
+    "codeOptions": {
+      "auto": "Générer automatiquement le code unique",
+      "label": "Code unique de la promotion",
+      "hint": "Un nouveau code unique sera généré lors de la création."
+    },
     "copy": {
       "action": "Dupliquer",
       "title": "Dupliquer la promotion",
@@ -5583,7 +5608,15 @@
     }
   },
   "globalSearch": {
-    "types": {"navigation": "Navigation", "student": "Stagiaire", "cohort": "Promotion", "site": "Établissement", "program": "Formation", "sheet": "Fiche", "user": "Utilisateur"},
+    "types": {
+      "navigation": "Navigation",
+      "student": "Stagiaire",
+      "cohort": "Promotion",
+      "site": "Établissement",
+      "program": "Formation",
+      "sheet": "Fiche",
+      "user": "Utilisateur"
+    },
     "ariaLabel": "Rechercher dans Pedagora Pilot",
     "empty": "Aucun résultat.",
     "quickAccess": "Accès rapide",
@@ -6320,7 +6353,10 @@
       "UpdateCertificationSchemeCommand": "Modification du schéma de certification",
       "DuplicateCertificationSchemeCommand": "Duplication du schéma de certification",
       "DeleteCertificationSchemeCommand": "Suppression du schéma de certification",
-      "ArchiveCertificationSchemeCommand": "Archivage du schéma de certification"
+      "ArchiveCertificationSchemeCommand": "Archivage du schéma de certification",
+      "BeginSessionPerformanceCommand": "Démarrage d’une prestation",
+      "EndSessionPerformanceCommand": "Fin d’une prestation",
+      "AssessSessionPerformanceCommand": "Évaluation d’une prestation"
     },
     "roles": {
       "organizationadministrator": "Administrateur d’organisation",
@@ -6492,28 +6528,27 @@
     "invalidDocuments": "Corrigez les documents signalés avant d’enregistrer."
   },
   "refReadinessUi": {
-  "declared": "Volume déclaré",
-  "stageCheck": "Contrôle de cohérence des stages",
-  "stageAllocated": "Heures de stage réparties",
-  "stageMandatory": "Exigences obligatoires",
-  "stageOptional": "Exigences facultatives",
-  "stageMissing": "Heures manquantes",
-  "stageUnknown": "Certaines durées ne sont pas renseignées. Vérifiez la configuration.",
-  "stageInsufficient": "Le volume de stage réparti ne couvre pas les exigences obligatoires.",
-  "stageCovered": "Le volume réparti couvre les heures obligatoires configurées.",
-  "stageRule": "Les exigences facultatives ne bloquent pas ce contrôle de couverture.",
-  "periodTypes": "Types de périodes opérationnelles (hors calcul des heures)",
-  "programModules": "Modules de la formation",
-  "versionModules": "Modules du référentiel",
-  "missingModules": "Modules de la formation non sélectionnés"
-},
+    "declared": "Volume déclaré",
+    "stageCheck": "Contrôle de cohérence des stages",
+    "stageAllocated": "Heures de stage réparties",
+    "stageMandatory": "Exigences obligatoires",
+    "stageOptional": "Exigences facultatives",
+    "stageMissing": "Heures manquantes",
+    "stageUnknown": "Certaines durées ne sont pas renseignées. Vérifiez la configuration.",
+    "stageInsufficient": "Le volume de stage réparti ne couvre pas les exigences obligatoires.",
+    "stageCovered": "Le volume réparti couvre les heures obligatoires configurées.",
+    "stageRule": "Les exigences facultatives ne bloquent pas ce contrôle de couverture.",
+    "periodTypes": "Types de périodes opérationnelles (hors calcul des heures)",
+    "programModules": "Modules de la formation",
+    "versionModules": "Modules du référentiel",
+    "missingModules": "Modules de la formation non sélectionnés"
+  },
   "contextGuidance": {
     "noSites": "Aucun établissement accessible. Vérifiez vos affectations.",
     "partialData": "Contexte disponible ; certaines données annexes n’ont pas pu être chargées.",
     "creationHint": "Cette promotion sera créée dans le contexte affiché. Pour le changer, fermez le formulaire et ouvrez le contexte de travail.",
     "adjusted": "Le contexte précédent n’est plus disponible. Votre contexte de travail a été actualisé.",
     "dismiss": "Fermer",
-
     "loadError": "Impossible de charger les données. Réessayez après actualisation.",
     "loading": "Chargement des données…",
     "selectOrganization": "Sélectionnez une organisation dans votre contexte de travail.",
@@ -6590,7 +6625,19 @@
     "assignmentWaiting": "Affectation enregistrée en liste d’attente. Elle sera traitée automatiquement lorsque la capacité le permettra."
   },
   "myOrganizations": {
-    "roles": {"owner": "Administrateur d’organisation", "organization_direction": "Direction", "site_direction": "Responsable de site", "pedagogical_manager": "Responsable pédagogique", "trainer": "Formateur", "student": "Stagiaire", "jury": "Jury", "secretariat": "Secrétariat", "read_only": "Lecture seule", "internship_tutor": "Tuteur de stage", "member": "Membre"},
+    "roles": {
+      "owner": "Administrateur d’organisation",
+      "organization_direction": "Direction",
+      "site_direction": "Responsable de site",
+      "pedagogical_manager": "Responsable pédagogique",
+      "trainer": "Formateur",
+      "student": "Stagiaire",
+      "jury": "Jury",
+      "secretariat": "Secrétariat",
+      "read_only": "Lecture seule",
+      "internship_tutor": "Tuteur de stage",
+      "member": "Membre"
+    },
     "switch": "Changer d’organisation",
     "legacyCreateHint": "La création d’une organisation nécessite une connexion AuthGate. Vérifiez le compte utilisé.",
     "createViaSso": "Créer une organisation via AuthGate",
@@ -6604,5 +6651,80 @@
     "completed": "Organisation créée. Sélectionnez votre espace.",
     "unavailable": "Impossible de terminer cette action. Réessayez.",
     "back": "Retour à mon espace"
+  },
+  "pedagogy": {
+    "agreementUpload": "Joindre la convention de stage",
+    "agreementError": "Le dépôt a échoué. Vérifiez le dossier puis réessayez.",
+    "stageFilter": "Situation du stage",
+    "startSession": "Démarrer la séance",
+    "stage": {
+      "all": "Tous les stages",
+      "missing": "Stage obligatoire non planifié",
+      "agreementMissing": "Convention manquante",
+      "planned": "Stage planifié",
+      "inProgress": "Stage en cours",
+      "completed": "Stage terminé",
+      "unknown": "Situation non confirmée",
+      "incomplete": "Stage incomplet"
+    },
+    "evaluate": "Évaluer",
+    "evaluationComment": "Commentaire de l’évaluation",
+    "saveEvaluation": "Enregistrer",
+    "cancelEvaluation": "Annuler",
+    "evaluationError": "Évaluation non enregistrée. Réessayez.",
+    "createStudent": "Créer un stagiaire",
+    "inviteUser": "Inviter un utilisateur",
+    "action": "Action"
+  },
+  "execution": {
+    "title": "Exécution des séances",
+    "drivingTitle": "Exécution et rotations de conduite",
+    "subtitle": "Suivre les prestations, leur durée réelle et les évaluations individuelles.",
+    "planning": "Planning",
+    "refresh": "Actualiser",
+    "cohort": "Promotion",
+    "chooseCohort": "Sélectionner une promotion",
+    "session": "Séance",
+    "chooseSession": "Sélectionner une séance",
+    "loading": "Chargement…",
+    "error": "Données indisponibles. Actualisez pour continuer.",
+    "actionError": "L’action n’a pas été confirmée. Vérifiez l’état actualisé avant de réessayer.",
+    "emptySessions": "Aucune séance dans cette promotion pour ce menu.",
+    "completeSession": "Terminer la séance",
+    "attendance": "Gérer les présences",
+    "readOnly": "Consultation uniquement — les prestations autorisées sont affichées.",
+    "running": "Prestation en cours",
+    "elapsed": "Durée réelle",
+    "observation": "Observation",
+    "stop": "Arrêter le chronomètre",
+    "newPerformance": "Nouvelle prestation",
+    "kindLabel": "Type de prestation",
+    "kind": {
+      "lecture": "Cours magistral (formateur)",
+      "presentation": "Exposé (stagiaire)",
+      "practice": "Exercice pédagogique",
+      "driving": "Prestation en véhicule"
+    },
+    "learner": "Stagiaire",
+    "chooseLearner": "Sélectionner le stagiaire",
+    "theme": "Thème / sujet",
+    "topic": "Fiche pédagogique",
+    "noTopic": "Aucune fiche sélectionnée",
+    "competencies": "Compétences travaillées",
+    "noCompetencies": "Aucune compétence compatible disponible dans ce référentiel ou cette séance.",
+    "start": "Démarrer la prestation",
+    "history": "Prestations",
+    "learnerHistory": "Historique individuel des prestations",
+    "startedBy": "Démarré par",
+    "level": "Niveau évalué",
+    "emptyHistory": "Aucune prestation enregistrée.",
+    "open": "Ouvrir la séance",
+    "createDriving": "Programmer une séance de conduite",
+    "trainer": "Formateur",
+    "chooseTrainer": "Sélectionner le formateur",
+    "date": "Date",
+    "startTime": "Début prévu",
+    "endTime": "Fin prévue",
+    "wholeCohort": "La séance est programmée pour la promotion. Le formateur identifie ensuite chaque stagiaire lors des rotations."
   }
 }

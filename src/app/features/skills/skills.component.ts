@@ -10,6 +10,9 @@ import {
   SkillsApiStoreService,
   type SkillStudentOption,
 } from "../../core/api-data/skills-api-store.service";
+import { firstValueFrom } from "rxjs";
+import { LearningApiService } from "../../core/learning/learning-api.service";
+import { WorkspaceContextService } from "../../core/workspace/workspace-context.service";
 import { TranslatePipe } from "../../core/i18n/translate.pipe";
 import type {
   SkillCriterionLevel,
@@ -43,6 +46,15 @@ export class SkillsComponent {
   readonly isStudent = computed(
     () => this.sessionService.role() === "stagiaire",
   );
+  private readonly learning = inject(LearningApiService);
+  private readonly workspace = inject(WorkspaceContextService);
+  readonly canEvaluate = computed(() => !this.isStudent() &&
+    (this.sessionService.session()?.permissions ?? []).some(p => ["skills.evaluate", "pedagora.skills.evaluate"].includes(p)));
+  readonly evaluating = signal(false);
+  readonly evaluationError = signal(false);
+  readonly evaluationCriterion = signal("");
+  readonly evaluationLevel = signal<SkillCriterionLevel>("in_progress");
+  readonly evaluationComment = signal("");
   readonly selectedStudentId = signal("");
   readonly selectedSkill = signal("");
 
@@ -61,6 +73,10 @@ export class SkillsComponent {
       this.store.selectStudent(selected);
     });
 
+    effect(() => {
+      this.selectedStudentId(); this.selectedSkill(); this.workspace.selection();
+      this.evaluationCriterion.set(""); this.evaluationError.set(false);
+    });
     effect(() => {
       const definitions = this.definitions();
       if (
@@ -90,12 +106,41 @@ export class SkillsComponent {
     this.store.linkedSessions(this.selectedStudentId(), this.selectedSkill()),
   );
 
+  beginEvaluation(id: string): void {
+    if (!this.canEvaluate() || this.evaluating()) return;
+    this.evaluationCriterion.set(id);
+    this.evaluationLevel.set(this.selectedDefinition().criteria.find(c => c.definitionId === id)?.level ?? "in_progress");
+    this.evaluationComment.set("");
+    this.evaluationError.set(false);
+  }
+
+  async saveEvaluation(): Promise<void> {
+    const enrollment = this.selectedStudentId(), criterion = this.evaluationCriterion();
+    if (!this.canEvaluate() || this.evaluating() || !enrollment ||
+      !this.selectedDefinition().criteria.some(c => c.definitionId === criterion)) return;
+    const context = JSON.stringify([this.workspace.selection(), this.sessionService.session()?.userId]);
+    this.evaluating.set(true);
+    this.evaluationError.set(false);
+    try {
+      await firstValueFrom(this.learning.evaluateCompetency(enrollment, criterion, {
+        level: this.evaluationLevel(), comment: this.evaluationComment().trim() || null
+      }));
+      if (context === JSON.stringify([this.workspace.selection(), this.sessionService.session()?.userId])) {
+        this.evaluationCriterion.set("");
+        this.store.refreshContext();
+      }
+    } catch { if (context === JSON.stringify([this.workspace.selection(), this.sessionService.session()?.userId])) this.evaluationError.set(true); }
+    finally { this.evaluating.set(false); }
+  }
+
   selectSkill(code: string): void {
+    this.evaluationCriterion.set("");
     this.selectedSkill.set(code ?? "");
   }
 
   updateStudent(event: Event): void {
     const value = (event.target as HTMLSelectElement).value ?? "";
+    this.evaluationCriterion.set("");
     this.selectedStudentId.set(value);
     this.store.selectStudent(value);
   }

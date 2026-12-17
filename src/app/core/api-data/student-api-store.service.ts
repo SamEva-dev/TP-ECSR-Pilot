@@ -199,6 +199,7 @@ export class StudentApiStoreService {
       promotionId: this.text(row?.cohortId),
       promotionName: this.text(row?.cohortName),
       metricsAvailable: hasStudentDirectoryMetrics(summary),
+      stageState: summary?.stageState ?? null,
       progress: this.number(summary?.averageCompetencyProgress),
       completedHours, catchupHours,
       preparedSheets: this.number(summary?.preparedTopics), presentedSheets: this.number(summary?.presentedTopics), validatedSheets: this.number(summary?.validatedTopics),

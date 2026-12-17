@@ -92,6 +92,7 @@
         class="inline-flex min-w-max rounded-[13px] border border-[#dfe5ec] bg-white p-1 shadow-sm"
       >
         @for (tab of tabs; track tab.id) {
+          @if (tab.id !== "performances" || canViewPerformanceHistory()) {
           <button
             type="button"
             (click)="selectTab(tab.id)"
@@ -103,11 +104,15 @@
           >
             {{ tab.labelKey | t }}
           </button>
+          }
         }
       </div>
     </div>
 
     @switch (selectedTab()) {
+      @case ("performances") {
+        @if (canViewPerformanceHistory() && s.enrollmentId) { <app-learner-performance-history [enrollmentId]="s.enrollmentId" /> }
+      }
       @case ("overview") {
         <div class="mt-4 space-y-4">
           <div class="grid grid-cols-2 gap-3 xl:grid-cols-4">
@@ -717,8 +722,19 @@
       }
 
       @case ("internships") {
+        @if (stageState(); as stage) {
+          <p role="status" class="mt-3 rounded-lg bg-blue-50 p-3 text-sm font-semibold text-slate-800">{{ ("pedagogy.stage." + stage) | t }}</p>
+        }
         @for (period of missingStageAgreements; track period.id) {
-          <p role="status" class="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900"><i class="ph ph-warning"></i> {{ "stgFix.agreementMissing" | t }} — {{ period.company }}</p>
+          <div class="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+            <p role="status"><i class="ph ph-warning"></i> {{ "stgFix.agreementMissing" | t }} — {{ period.company }}</p>
+            @if (canUploadAgreement()) {
+              <label class="mt-2 block font-semibold">{{ "pedagogy.agreementUpload" | t }}
+                <input type="file" accept=".pdf,.doc,.docx" class="mt-1 block max-w-full" [disabled]="uploadingAgreement()" (change)="uploadAgreement(period.id, $event)" />
+              </label>
+              @if (agreementError()) { <p role="alert">{{ "pedagogy.agreementError" | t }}</p> }
+            }
+          </div>
         }
         <div class="mt-4 space-y-4">
           @if (internships.length) {
@@ -903,7 +919,15 @@
 
       @case ("documents") {
         @for (period of missingStageAgreements; track period.id) {
-          <p role="status" class="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900"><i class="ph ph-warning"></i> {{ "stgFix.agreementMissing" | t }} — {{ period.company }}</p>
+          <div class="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+            <p role="status"><i class="ph ph-warning"></i> {{ "stgFix.agreementMissing" | t }} — {{ period.company }}</p>
+            @if (canUploadAgreement()) {
+              <label class="mt-2 block font-semibold">{{ "pedagogy.agreementUpload" | t }}
+                <input type="file" accept=".pdf,.doc,.docx" class="mt-1 block max-w-full" [disabled]="uploadingAgreement()" (change)="uploadAgreement(period.id, $event)" />
+              </label>
+              @if (agreementError()) { <p role="alert">{{ "pedagogy.agreementError" | t }}</p> }
+            }
+          </div>
         }
         <article
           class="mt-4 rounded-[17px] border border-[#dfe5ec] bg-white p-5 shadow-sm"

@@ -6,7 +6,7 @@ import {
   inject,
   signal,
 } from "@angular/core";
-import { RouterLink } from "@angular/router";
+import { ActivatedRoute, Router, RouterLink } from "@angular/router";
 import { CohortApiStoreService } from "../../core/api-data/cohort-api-store.service";
 import { CohortCapacityQueueComponent } from "../../shared/ui/cohort-capacity-queue.component";
 import { StudentApiStoreService } from "../../core/api-data/student-api-store.service";
@@ -41,6 +41,10 @@ export class StudentsComponent {
   readonly workspace = inject(WorkspaceContextService);
   readonly store = inject(StudentApiStoreService);
   readonly cohortStore = inject(CohortApiStoreService);
+  readonly stageFilter = signal("all");
+  stageState(student: StudentDirectoryItem): string {
+    return this.access.can("internships.view") ? student.stageState ?? "unknown" : "unknown";
+  }
   private readonly contextOverlay = inject(WorkspaceContextOverlayService);
   private readonly session = inject(SessionService);
   readonly access = inject(AccessPolicyService);
@@ -84,18 +88,30 @@ export class StudentsComponent {
       const matchesPromotion =
         promotionId === "all" || (student.promotionId ?? "") === promotionId;
       const matchesStatus = status === "all" || (status === "unavailable" ? student.metricsAvailable === false : student.metricsAvailable !== false && student.status === status);
-      return matchesSearch && matchesPromotion && matchesStatus;
+      return matchesSearch && matchesPromotion && matchesStatus && (this.stageFilter() === "all" || this.stageState(student) === this.stageFilter());
     });
   });
 
   readonly total = computed(() => this.students().length);
 
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly requestedCreate = signal(false);
+
   constructor() {
+    this.route.queryParamMap.subscribe(params => this.requestedCreate.set(params.get("action") === "create"));
+    effect(() => {
+      if (!this.requestedCreate() || !this.workspace.remoteWorkspaceLoaded()) return;
+      this.requestedCreate.set(false);
+      if (this.access.can("students.create")) this.openAddDrawer();
+      void this.router.navigate([], {relativeTo: this.route, queryParams: {action: null}, queryParamsHandling: "merge", replaceUrl: true});
+    });
     effect(() => {
       this.creationScope();
       this.createdStudentName.set("");
       this.createdWaiting.set(false);
       this.promotionId.set("all");
+      this.stageFilter.set("all");
     });
   }
 

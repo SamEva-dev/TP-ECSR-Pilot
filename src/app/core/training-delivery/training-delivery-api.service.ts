@@ -161,6 +161,10 @@ export class TrainingDeliveryApiService {
     );
   }
 
+  start(id: string): Promise<TrainingSessionApi> {
+    return firstValueFrom(this.http.post<TrainingSessionApi>(`${this.baseUrl}/${id}/start`, {}));
+  }
+
   complete(id: string): Promise<TrainingSessionApi> {
     return firstValueFrom(
       this.http.post<TrainingSessionApi>(`${this.baseUrl}/${id}/complete`, {}),

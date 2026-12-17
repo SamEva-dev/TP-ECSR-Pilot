@@ -1,5 +1,26 @@
 {
-  "stgFix": {"pendingSignatures": "Pending signatures", "participants": "Session participants", "wholeCohort": "Entire cohort", "noParticipants": "No active learner available.", "agreementMissing": "Internship agreement missing", "workedCompetencies": "Competencies covered (cohort framework)", "competenciesUnavailable": "Unable to load competencies.", "sessionFilter": {"all": "All", "planned": "Scheduled", "inprogress": "In progress", "completed": "Past", "cancelled": "Cancelled"}, "sessionStatus": {"planned": "Scheduled", "inprogress": "In progress", "completed": "Completed", "cancelled": "Cancelled"}},
+  "stgFix": {
+    "pendingSignatures": "Pending signatures",
+    "participants": "Session participants",
+    "wholeCohort": "Entire cohort",
+    "noParticipants": "No active learner available.",
+    "agreementMissing": "Internship agreement missing",
+    "workedCompetencies": "Competencies covered (cohort framework)",
+    "competenciesUnavailable": "Unable to load competencies.",
+    "sessionFilter": {
+      "all": "All",
+      "planned": "Scheduled",
+      "inprogress": "In progress",
+      "completed": "Past",
+      "cancelled": "Cancelled"
+    },
+    "sessionStatus": {
+      "planned": "Scheduled",
+      "inprogress": "In progress",
+      "completed": "Completed",
+      "cancelled": "Cancelled"
+    }
+  },
   "referentialReadiness": {
     "title": "Publication readiness",
     "ready": "Completeness checks passed.",
@@ -852,7 +873,11 @@
     }
   },
   "promotions": {
-    "codeOptions": {"auto": "Generate the unique code automatically", "label": "Unique cohort code", "hint": "A new unique code will be generated on creation."},
+    "codeOptions": {
+      "auto": "Generate the unique code automatically",
+      "label": "Unique cohort code",
+      "hint": "A new unique code will be generated on creation."
+    },
     "copy": {
       "action": "Duplicate",
       "title": "Duplicate cohort",
@@ -5583,7 +5608,15 @@
     }
   },
   "globalSearch": {
-    "types": {"navigation": "Navigation", "student": "Learner", "cohort": "Cohort", "site": "Site", "program": "Program", "sheet": "Sheet", "user": "User"},
+    "types": {
+      "navigation": "Navigation",
+      "student": "Learner",
+      "cohort": "Cohort",
+      "site": "Site",
+      "program": "Program",
+      "sheet": "Sheet",
+      "user": "User"
+    },
     "ariaLabel": "Search Pedagora Pilot",
     "empty": "No results.",
     "quickAccess": "Quick access",
@@ -6320,7 +6353,10 @@
       "UpdateCertificationSchemeCommand": "Certification scheme updated",
       "DuplicateCertificationSchemeCommand": "Certification scheme duplicated",
       "DeleteCertificationSchemeCommand": "Certification scheme deleted",
-      "ArchiveCertificationSchemeCommand": "Certification scheme archived"
+      "ArchiveCertificationSchemeCommand": "Certification scheme archived",
+      "BeginSessionPerformanceCommand": "Start a performance",
+      "EndSessionPerformanceCommand": "End a performance",
+      "AssessSessionPerformanceCommand": "Assess a performance"
     },
     "roles": {
       "organizationadministrator": "Organization administrator",
@@ -6492,28 +6528,27 @@
     "invalidDocuments": "Correct the highlighted documents before saving."
   },
   "refReadinessUi": {
-  "declared": "Declared hours",
-  "stageCheck": "Placement hours consistency check",
-  "stageAllocated": "Allocated placement hours",
-  "stageMandatory": "Mandatory requirements",
-  "stageOptional": "Optional requirements",
-  "stageMissing": "Missing hours",
-  "stageUnknown": "Some hours are unspecified. Check the configuration.",
-  "stageInsufficient": "Allocated placement hours do not cover mandatory requirements.",
-  "stageCovered": "Allocated hours cover the configured mandatory requirements.",
-  "stageRule": "Optional requirements do not block this coverage check.",
-  "periodTypes": "Operational period types (excluded from hours calculation)",
-  "programModules": "Program modules",
-  "versionModules": "Referential modules",
-  "missingModules": "Program modules not selected"
-},
+    "declared": "Declared hours",
+    "stageCheck": "Placement hours consistency check",
+    "stageAllocated": "Allocated placement hours",
+    "stageMandatory": "Mandatory requirements",
+    "stageOptional": "Optional requirements",
+    "stageMissing": "Missing hours",
+    "stageUnknown": "Some hours are unspecified. Check the configuration.",
+    "stageInsufficient": "Allocated placement hours do not cover mandatory requirements.",
+    "stageCovered": "Allocated hours cover the configured mandatory requirements.",
+    "stageRule": "Optional requirements do not block this coverage check.",
+    "periodTypes": "Operational period types (excluded from hours calculation)",
+    "programModules": "Program modules",
+    "versionModules": "Referential modules",
+    "missingModules": "Program modules not selected"
+  },
   "contextGuidance": {
     "noSites": "No accessible site. Check your assignments.",
     "partialData": "Context available; some secondary data could not be loaded.",
     "creationHint": "This cohort will be created in the displayed context. To change it, close the form and open the workspace context.",
     "adjusted": "The previous context is no longer available. Your workspace context has been updated.",
     "dismiss": "Dismiss",
-
     "loadError": "Unable to load data. Refresh and try again.",
     "loading": "Loading data…",
     "selectOrganization": "Select an organization in your workspace context.",
@@ -6590,7 +6625,19 @@
     "assignmentWaiting": "Assignment added to the waiting list. It will be processed automatically when capacity permits."
   },
   "myOrganizations": {
-    "roles": {"owner": "Organization administrator", "organization_direction": "Management", "site_direction": "Site manager", "pedagogical_manager": "Pedagogical manager", "trainer": "Trainer", "student": "Trainee", "jury": "Examiner", "secretariat": "Secretariat", "read_only": "Read only", "internship_tutor": "Internship tutor", "member": "Member"},
+    "roles": {
+      "owner": "Organization administrator",
+      "organization_direction": "Management",
+      "site_direction": "Site manager",
+      "pedagogical_manager": "Pedagogical manager",
+      "trainer": "Trainer",
+      "student": "Trainee",
+      "jury": "Examiner",
+      "secretariat": "Secretariat",
+      "read_only": "Read only",
+      "internship_tutor": "Internship tutor",
+      "member": "Member"
+    },
     "switch": "Switch organization",
     "legacyCreateHint": "Creating an organization requires AuthGate sign-in. Check which account you use.",
     "createViaSso": "Create an organization via AuthGate",
@@ -6604,5 +6651,80 @@
     "completed": "Organization created. Select your workspace.",
     "unavailable": "Could not complete this action. Please try again.",
     "back": "Back to my workspace"
+  },
+  "pedagogy": {
+    "agreementUpload": "Upload internship agreement",
+    "agreementError": "Upload failed. Check the record and try again.",
+    "stageFilter": "Internship status",
+    "startSession": "Start session",
+    "stage": {
+      "all": "All internships",
+      "missing": "Required internship not scheduled",
+      "agreementMissing": "Agreement missing",
+      "planned": "Internship scheduled",
+      "inProgress": "Internship underway",
+      "completed": "Internship completed",
+      "unknown": "Status not confirmed",
+      "incomplete": "Incomplete placement"
+    },
+    "evaluate": "Evaluate",
+    "evaluationComment": "Evaluation comment",
+    "saveEvaluation": "Save",
+    "cancelEvaluation": "Cancel",
+    "evaluationError": "Evaluation not saved. Try again.",
+    "createStudent": "Create a learner",
+    "inviteUser": "Invite a user",
+    "action": "Action"
+  },
+  "execution": {
+    "title": "Session execution",
+    "drivingTitle": "Driving session execution and rotations",
+    "subtitle": "Track individual performances, actual duration and assessments.",
+    "planning": "Planning",
+    "refresh": "Refresh",
+    "cohort": "Cohort",
+    "chooseCohort": "Select a cohort",
+    "session": "Session",
+    "chooseSession": "Select a session",
+    "loading": "Loading…",
+    "error": "Data unavailable. Refresh to continue.",
+    "actionError": "The action was not confirmed. Check the refreshed status before retrying.",
+    "emptySessions": "No sessions for this cohort and menu.",
+    "completeSession": "Complete session",
+    "attendance": "Manage attendance",
+    "readOnly": "Read-only — authorised performances are displayed.",
+    "running": "Performance in progress",
+    "elapsed": "Actual duration",
+    "observation": "Observation",
+    "stop": "Stop timer",
+    "newPerformance": "New performance",
+    "kindLabel": "Performance type",
+    "kind": {
+      "lecture": "Lecture (trainer)",
+      "presentation": "Presentation (learner)",
+      "practice": "Teaching exercise",
+      "driving": "In-vehicle performance"
+    },
+    "learner": "Learner",
+    "chooseLearner": "Select learner",
+    "theme": "Theme / subject",
+    "topic": "Teaching sheet",
+    "noTopic": "No sheet selected",
+    "competencies": "Competencies practised",
+    "noCompetencies": "No compatible competencies available for this curriculum or session.",
+    "start": "Start performance",
+    "history": "Performances",
+    "learnerHistory": "Individual performance history",
+    "startedBy": "Started by",
+    "level": "Assessment level",
+    "emptyHistory": "No performances recorded.",
+    "open": "Open session",
+    "createDriving": "Schedule a driving session",
+    "trainer": "Trainer",
+    "chooseTrainer": "Select trainer",
+    "date": "Date",
+    "startTime": "Scheduled start",
+    "endTime": "Scheduled end",
+    "wholeCohort": "The session is scheduled for the cohort. The trainer then identifies each learner during rotations."
   }
 }

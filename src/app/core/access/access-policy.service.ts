@@ -339,6 +339,7 @@ export class AccessPolicyService {
       "access.privileged.manage": ["pedagora.access.privileged.manage", "access.privileged.manage"],
       "administration.manage": ["pedagora.organization.manage", "organization.manage"],
     };
+    if (permission === "home.view" && this.isDedicatedTutor()) return false;
     if (permission === "home.view" && session.authMode === "authgate" &&
         !this.tokens.isOidc()) return permissions.size > 0;
     const candidates = [permission, ...(aliases[permission] ?? [])];
@@ -352,6 +353,11 @@ export class AccessPolicyService {
     if (!roles.length) return true;
     const effective = new Set(this.effectiveRoles());
     return roles.some((role) => effective.has(role));
+  }
+
+  isDedicatedTutor(): boolean {
+    const roles = this.sessionService.session()?.roles ?? [];
+    return roles.length === 1 && roles[0].toLowerCase() === "pedagorapilot.internshiptutor";
   }
 
   /** The direction workspace supervises internships via /stages, not tutor-only endpoints. */

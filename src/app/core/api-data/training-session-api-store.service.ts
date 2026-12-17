@@ -95,6 +95,7 @@ export class TrainingSessionApiStoreService {
         supports: source.supports, comments: source.comments,
         audienceMode: source.audienceMode,
         participantEnrollmentIds: source.participantEnrollmentIds,
+        workedCompetencyIds: source.workedCompetencyIds,
       }));
       if (generation !== this.generation || !this.visibleCohortApiIds().includes(updated.cohortId)) return false;
       this.upsert(updated);
@@ -106,6 +107,17 @@ export class TrainingSessionApiStoreService {
       this.notifications.error(conflict ? "planning.real.trainerScheduleConflict" : "planning.drag.saveError", "/planning");
       return false;
     }
+  }
+
+  async start(id: string): Promise<boolean> {
+    const before = this.rowsSignal().find(row => row.id === id);
+    if (!before || before.status !== "planned" || !this.policy.can("sessions.manage")) return false;
+    const generation = this.generation;
+    try {
+      const updated = this.normalize(await this.api.start(id));
+      if (generation !== this.generation) return false;
+      this.upsert(updated); await this.reload(); return true;
+    } catch { this.notifications.error("sessions.real.saveError", "/seances"); return false; }
   }
 
   async complete(id: string): Promise<boolean> {
@@ -157,7 +169,7 @@ export class TrainingSessionApiStoreService {
     });
   }
 
-  private ownOrganizationFeed(): boolean { return this.session.role() === "stagiaire" && this.workspace.activeLevel() === "organization"; }
+  private ownOrganizationFeed(): boolean { return this.policy.hasAnyRole("student") && this.session.role() === "stagiaire" && this.workspace.activeLevel() === "organization"; }
 
   private visibleCohortApiIds(): string[] {
     const level = this.workspace.activeLevel();

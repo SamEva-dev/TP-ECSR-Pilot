@@ -1,3 +1,4 @@
+import { SessionExecutionComponent } from "../session-execution/session-execution.component";
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal } from "@angular/core";
 import { firstValueFrom } from "rxjs";
 import { StudentProfileApiService, type CompetencyDefinitionApi } from "../../core/students/student-profile-api.service";
@@ -18,7 +19,7 @@ import { WorkspaceContextService } from "../../core/workspace/workspace-context.
 
 @Component({
   selector: "app-sessions",
-  imports: [FormsModule, RouterLink, TranslatePipe],
+  imports: [FormsModule, RouterLink, TranslatePipe, SessionExecutionComponent],
   templateUrl: "./sessions.component.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -41,20 +42,9 @@ export class SessionsComponent {
   readonly promotionChoice = signal("");
   readonly selectedParticipants = signal<string[]>([]);
   readonly ownSessionFilter = signal<"all" | "planned" | "inprogress" | "completed" | "cancelled">("all");
-  private readonly now = signal(Date.now());
   readonly visibleSessions = computed(() => {
     const filter = this.canManageSessions() ? "all" : this.ownSessionFilter();
-    const rows = new Map(this.store.apiSessions().map(row => [row.id, row]));
-    const now = this.now();
-    return this.store.sessions().filter(row => {
-      if (filter === "all") return true;
-      if (row.status === "cancelled") return filter === "cancelled";
-      const api = rows.get(row.id);
-      if (!api) return row.status === filter;
-      const start = Date.parse(api.startsAtUtc), end = Date.parse(api.endsAtUtc);
-      const group = row.status === "completed" || now >= end ? "completed" : row.status === "inprogress" || now >= start ? "inprogress" : "planned";
-      return group === filter;
-    });
+    return this.store.sessions().filter(row => filter === "all" || row.status === filter);
   });
   async loadWorked(): Promise<void> {
     const request = ++this.workedRequest;
@@ -88,6 +78,7 @@ export class SessionsComponent {
     "event",
   ];
   readonly sessions = this.store.sessions;
+  executionCohort(id:string):string { return this.store.apiSessions().find(x=>x.id===id)?.cohortId ?? ""; }
   readonly modalities: SessionModality[] = ["onsite", "remote-live", "remote-async", "practical"];
 
   date = this.today();
@@ -113,8 +104,7 @@ export class SessionsComponent {
   }
 
   constructor() {
-    const clock = setInterval(() => this.now.set(Date.now()), 30000);
-    inject(DestroyRef).onDestroy(() => { this.active = false; clearInterval(clock); });
+    inject(DestroyRef).onDestroy(() => { this.active = false; });
     effect(() => { this.promotionChoice(); this.workspace.selection(); this.selectedType(); void this.loadWorked(); });
     effect(() => {
       const options = this.promotions;
@@ -225,6 +215,13 @@ export class SessionsComponent {
       }).catch(() => false);
       if (!navigated && this.active) this.notifications.error("sessions.real.attendanceNavigationError", "/seances");
     }
+  }
+
+  async startSession(session: ProgrammedSession): Promise<void> {
+    if (!this.canManageSessions() || this.completing() || session.status !== "planned") return;
+    this.completing.set(true);
+    try { await this.store.start(session.id); }
+    finally { this.completing.set(false); }
   }
 
   async completeSession(session: ProgrammedSession): Promise<void> {
