@@ -100,6 +100,8 @@ export class AccessComponent {
     // The initial setup wizard and responsibility selectors can deep-link directly to
     // the required product role. Reject arbitrary query-string values.
     this.route.queryParamMap.subscribe(params => {
+      const requestedSearch = params.get("search");
+      if (requestedSearch !== null) this.search.set(requestedSearch);
       const role = params.get("inviteRole");
       if (role === "site_direction" || role === "pedagogical_manager" || role === "trainer") {
         this.inviteRole = role;

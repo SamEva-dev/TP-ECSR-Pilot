@@ -189,6 +189,7 @@ export class StudentDetailComponent {
   get drivingCriteria(): DrivingCriterion[] { return this.mapDrivingCriteria(this.detail()); }
   get sheets(): PedagogicalSheet[] { return this.mapSheets(this.detail()); }
   get drivingHistory(): DrivingHistoryItem[] { return this.mapDriving(this.detail()); }
+  get missingStageAgreements() { return (this.detail()?.workplace ?? []).filter(p => p.agreementReceived === false && !["cancelled", "archived", "deleted"].includes(p.status)); }
   get internships(): InternshipPeriod[] { return this.mapInternships(this.detail()); }
   get auditHistory(): AuditViewItem[] { return this.mapAudit(this.detail()); }
   get certification(): ExamCandidateView | null { return this.mapCertification(this.detail()?.certification ?? null); }

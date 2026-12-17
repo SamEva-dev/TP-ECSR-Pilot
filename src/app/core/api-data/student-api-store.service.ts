@@ -40,7 +40,9 @@ export class StudentApiStoreService {
   private request = 0;
 
   constructor() {
+    void this.realtime.start().catch(() => undefined);
     effect(() => {
+      this.workspace.selection();
       const cohortIds = this.workspace.contextCohorts().map((item) => item.apiId).join("|");
       const ready = this.workspace.remoteWorkspaceLoaded();
       const generation = ++this.generation;
@@ -54,6 +56,7 @@ export class StudentApiStoreService {
       if (!event || !( /^(pedagora\.training\.enrollment\.)/.test(event.typeKey)
         || event.typeKey === "pedagora.learning.person.contact-updated.v1"
         || event.typeKey === "pedagora.access.invitation.accepted.v1"
+        || /^pedagora\.(training\.(attendance|session)\.|learning\.(competency|topic-progress|driving)\.|signature\.|workplace\.)/.test(event.typeKey)
         || event.typeKey.startsWith("pedagora.access.member.") )) return;
       untracked(() => void this.reload());
     });
@@ -192,6 +195,7 @@ export class StudentApiStoreService {
       enrollmentId: this.text(row?.enrollmentId),
       firstName: this.text(row?.firstName),
       lastName: this.text(row?.lastName),
+      email: this.text(row?.email),
       promotionId: this.text(row?.cohortId),
       promotionName: this.text(row?.cohortName),
       progress: this.number(summary?.averageCompetencyProgress),

@@ -32,7 +32,9 @@
           class="flex items-center gap-3 rounded-[13px] px-[13px] py-[11px] text-[14px] font-medium text-white/82 transition hover:bg-[#275989] hover:text-white"
         >
           <i [class]="'ph text-[18px] ' + item.icon"></i>
-          <span>{{ item.labelKey | t }}</span>
+          <span>{{ item.labelKey | t }}</span>@if (item.path === "/signatures/centre" && (pendingSignatures() ?? 0) > 0) {
+            <span class="ml-auto rounded-full bg-red-600 px-2 py-0.5 text-xs font-bold text-white" [attr.aria-label]="'stgFix.pendingSignatures' | t">{{ pendingSignatures() }}</span>
+          }
         </a>
       }
     </nav>
@@ -109,7 +111,9 @@
             class="flex items-center gap-3 rounded-[13px] px-[13px] py-[11px] text-[14px] text-white/82"
           >
             <i [class]="'ph text-[18px] ' + item.icon"></i>
-            {{ item.labelKey | t }}
+            {{ item.labelKey | t }}@if (item.path === "/signatures/centre" && (pendingSignatures() ?? 0) > 0) {
+            <span class="ml-auto rounded-full bg-red-600 px-2 py-0.5 text-xs font-bold text-white" [attr.aria-label]="'stgFix.pendingSignatures' | t">{{ pendingSignatures() }}</span>
+          }
           </a>
         }
       </nav>
@@ -211,6 +215,12 @@
           <app-context-switcher />
         }
 
+        @if (isOidcSession()) {
+          <a routerLink="/mes-organisations" class="grid size-[40px] shrink-0 place-items-center rounded-full border border-[#dfe5ec] bg-white text-[#526176] hover:bg-[#f5f8fc]"
+             [attr.aria-label]="'myOrganizations.title' | t" [title]="'myOrganizations.title' | t">
+            <i class="ph ph-buildings text-[20px]" aria-hidden="true"></i>
+          </a>
+        }
         <div class="relative" data-notification-center>
           <button
             type="button"
@@ -359,7 +369,9 @@
         class="flex flex-1 flex-col items-center gap-1 px-1 py-2.5 text-[10px] font-medium text-[#738095]"
       >
         <i [class]="'ph text-[20px] ' + item.icon"></i>
-        <span>{{ item.labelKey | t }}</span>
+        <span>{{ item.labelKey | t }}</span>@if (item.path === "/signatures/centre" && (pendingSignatures() ?? 0) > 0) {
+            <span class="ml-auto rounded-full bg-red-600 px-2 py-0.5 text-xs font-bold text-white" [attr.aria-label]="'stgFix.pendingSignatures' | t">{{ pendingSignatures() }}</span>
+          }
       </a>
     }
     @if (hasMoreMobileNav()) {

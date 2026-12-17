@@ -1,4 +1,5 @@
 {
+  "stgFix": {"pendingSignatures": "Signatures en attente", "participants": "Participants à la séance", "wholeCohort": "Toute la promotion", "noParticipants": "Aucun stagiaire actif disponible.", "agreementMissing": "Convention de stage manquante", "workedCompetencies": "Compétences travaillées (référentiel de la promotion)", "competenciesUnavailable": "Impossible de charger le référentiel.", "sessionFilter": {"all": "Toutes", "planned": "Programmées", "inprogress": "En cours", "completed": "Passées", "cancelled": "Annulées"}, "sessionStatus": {"planned": "Planifiée", "inprogress": "En cours", "completed": "Terminée", "cancelled": "Annulée"}},
   "referentialReadiness": {
     "title": "Préparation à la publication",
     "ready": "Contrôles de complétude réussis.",
@@ -5579,6 +5580,7 @@
     }
   },
   "globalSearch": {
+    "types": {"navigation": "Navigation", "student": "Stagiaire", "cohort": "Promotion", "site": "Établissement", "program": "Formation", "sheet": "Fiche", "user": "Utilisateur"},
     "ariaLabel": "Rechercher dans Pedagora Pilot",
     "empty": "Aucun résultat.",
     "quickAccess": "Accès rapide",
@@ -6581,5 +6583,17 @@
     "studentWaiting": "{{name}} a été ajouté à la liste d’attente. Aucun email n’est envoyé avant attribution d’une place.",
     "requestRegistered": "Demande enregistrée en liste d’attente. Aucun email envoyé tant qu’une place n’est pas attribuée.",
     "assignmentWaiting": "Affectation enregistrée en liste d’attente. Elle sera traitée automatiquement lorsque la capacité le permettra."
+  },
+  "myOrganizations": {
+    "title": "Mes organisations",
+    "create": "Créer une organisation",
+    "description": "Vous deviendrez Owner de cette nouvelle organisation, sans modifier vos rôles ailleurs.",
+    "loading": "Chargement…",
+    "current": "Espace actuel",
+    "pending": "Création en cours. Les droits seront disponibles après le provisionnement.",
+    "failed": "La création nécessite une vérification administrative.",
+    "completed": "Organisation créée. Sélectionnez votre espace.",
+    "unavailable": "Impossible de terminer cette action. Réessayez.",
+    "back": "Retour à mon espace"
   }
 }

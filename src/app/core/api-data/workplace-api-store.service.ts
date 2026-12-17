@@ -1,3 +1,4 @@
+import { AccessPolicyService } from "../access/access-policy.service";
 import {
   Injectable,
   computed,
@@ -43,6 +44,7 @@ export interface CreateWorkplacePeriodValue {
 
 @Injectable({ providedIn: "root" })
 export class WorkplaceApiStoreService {
+  private readonly workplaceAccess = inject(AccessPolicyService);
   private readonly api = inject(WorkplaceApiService);
   private readonly learnerApi = inject(StudentProfileApiService);
   private readonly workspace = inject(WorkspaceContextService);
@@ -109,6 +111,7 @@ export class WorkplaceApiStoreService {
       this.loadError.set(false);
       this.typesError.set(false);
 
+      if (!this.workplaceAccess.can("internships.view")) { this.loading.set(false); return; }
       if (ready && !cohortApiId && availableCohortIds.length) {
         void this.loadBroadContext(availableCohortIds, role, generation);
       } else if (ready && cohortApiId) {
@@ -124,11 +127,12 @@ export class WorkplaceApiStoreService {
     effect(() => {
       const event = this.realtime.lastEvent();
       if (!event || !/^pedagora\.workplace\./.test(event.typeKey)) return;
-      untracked(() => { if (this.workspace.remoteWorkspaceLoaded()) void this.reload(false); });
+      untracked(() => { if (this.workspace.remoteWorkspaceLoaded() && this.workplaceAccess.can("internships.view")) void this.reload(false); });
     });
   }
 
   async reload(notify = true): Promise<boolean> {
+    if (!this.workplaceAccess.can("internships.view")) return false;
     const cohortApiId = this.text(this.workspace.cohort()?.apiId);
     const referentialVersionId = this.text(
       this.workspace.cohort()?.referentialVersionId,
@@ -457,6 +461,7 @@ export class WorkplaceApiStoreService {
     return {
       id: normalized.id,
       studentId: normalized.enrollmentId,
+      agreementReceived: normalized.agreementReceived,
       studentName: normalized.learnerDisplayName,
       company: normalized.company,
       city: normalized.city,

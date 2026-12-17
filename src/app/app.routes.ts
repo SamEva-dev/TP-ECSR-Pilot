@@ -17,6 +17,7 @@ export const routes: Routes = [
     path: "connexion",
     loadComponent: () => import('./features/auth/auth.component').then(m => m.AuthComponent),
   },
+  { path: "mes-organisations", loadComponent: () => import("./features/auth/my-organizations.component").then(m => m.MyOrganizationsComponent) },
   {
     path: "choisir-espace",
     loadComponent: () =>

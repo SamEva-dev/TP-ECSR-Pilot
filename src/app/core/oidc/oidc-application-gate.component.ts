@@ -59,6 +59,9 @@ import { OidcApplicationSessionService, type OidcBusinessBootstrap } from './oid
                 class="rounded-lg border border-teal-400 text-teal-200 px-4 py-2 font-medium">
           {{ 'oidcGate.retry' | t }}
         </button>
+        <button *ngIf="!busy() && result()" type="button" (click)="manageOrganizations()" class="rounded-lg border border-slate-500 px-4 py-2">
+          {{ 'myOrganizations.title' | t }}
+        </button>
         <button *ngIf="!busy()" type="button" (click)="login()" class="rounded-lg bg-sky-500 text-slate-950 px-4 py-2 font-medium">
           {{ 'oidcGate.back' | t }}
         </button>
@@ -148,6 +151,8 @@ export class OidcApplicationGateComponent implements OnInit {
       this.status.set(this.errorStatus(error instanceof Error ? error.message : 'PEDAGORA_INVITATION_FAILED'));
     } finally { this.busy.set(false); }
   }
+
+  manageOrganizations(): void { void this.router.navigateByUrl("/mes-organisations"); }
 
   login(): void { void this.router.navigateByUrl('/connexion', { replaceUrl: true }); }
 

@@ -1,4 +1,7 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, signal } from "@angular/core";
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal } from "@angular/core";
+import { firstValueFrom } from "rxjs";
+import { StudentProfileApiService, type CompetencyDefinitionApi } from "../../core/students/student-profile-api.service";
+import { StudentApiStoreService } from "../../core/api-data/student-api-store.service";
 import { FormsModule } from "@angular/forms";
 import { Router, RouterLink } from "@angular/router";
 import { TrainingSessionApiStoreService } from "../../core/api-data/training-session-api-store.service";
@@ -29,6 +32,53 @@ export class SessionsComponent {
   private active = true;
   readonly canOpenAttendance = () => this.access.can("attendance.view");
   readonly store = inject(TrainingSessionApiStoreService);
+  private readonly learners = inject(StudentApiStoreService);
+  private readonly profileApi = inject(StudentProfileApiService);
+  readonly workedOptions = signal<CompetencyDefinitionApi[]>([]);
+  readonly workedSelected = signal<string[]>([]);
+  readonly workedLoadError = signal(false);
+  private workedRequest = 0;
+  readonly promotionChoice = signal("");
+  readonly selectedParticipants = signal<string[]>([]);
+  readonly ownSessionFilter = signal<"all" | "planned" | "inprogress" | "completed" | "cancelled">("all");
+  private readonly now = signal(Date.now());
+  readonly visibleSessions = computed(() => {
+    const filter = this.canManageSessions() ? "all" : this.ownSessionFilter();
+    const rows = new Map(this.store.apiSessions().map(row => [row.id, row]));
+    const now = this.now();
+    return this.store.sessions().filter(row => {
+      if (filter === "all") return true;
+      if (row.status === "cancelled") return filter === "cancelled";
+      const api = rows.get(row.id);
+      if (!api) return row.status === filter;
+      const start = Date.parse(api.startsAtUtc), end = Date.parse(api.endsAtUtc);
+      const group = row.status === "completed" || now >= end ? "completed" : row.status === "inprogress" || now >= start ? "inprogress" : "planned";
+      return group === filter;
+    });
+  });
+  async loadWorked(): Promise<void> {
+    const request = ++this.workedRequest;
+    const cohort = this.workspace.contextCohorts().find(c => c.id === this.promotionChoice());
+    this.workedOptions.set([]); this.workedSelected.set([]); this.workedLoadError.set(false);
+    if (!cohort?.referentialVersionId || !this.canManageSessions()) return;
+    try {
+      const rows = await firstValueFrom(this.profileApi.competencyDefinitions(cohort.referentialVersionId));
+      if (request === this.workedRequest && this.active)
+        this.workedOptions.set(rows.filter(x => x.active).sort((a,b) => a.sortOrder-b.sortOrder));
+    } catch { if (request === this.workedRequest && this.active) this.workedLoadError.set(true); }
+  }
+  toggleWorked(id: string, checked: boolean): void {
+    this.workedSelected.update(rows => checked ? [...new Set([...rows,id])] : rows.filter(x => x !== id));
+  }
+  readonly wholeCohort = signal(true);
+  get participantOptions() {
+    const cohort = this.workspace.contextCohorts().find(c => c.id === this.promotionId);
+    return this.learners.students().filter(x => x.promotionId === cohort?.apiId && x.enrollmentStatus === "active" && !!x.enrollmentId);
+  }
+  resetParticipants(): void { this.selectedParticipants.set([]); this.wholeCohort.set(true); this.promotionChoice.set(this.promotionId); }
+  toggleParticipant(id: string, checked: boolean): void {
+    this.selectedParticipants.update(rows => checked ? [...new Set([...rows,id])] : rows.filter(x => x !== id));
+  }
   readonly types: PedagogicalSessionType[] = [
     "classroom",
     "presentation",
@@ -63,12 +113,15 @@ export class SessionsComponent {
   }
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => { this.active = false; });
+    const clock = setInterval(() => this.now.set(Date.now()), 30000);
+    inject(DestroyRef).onDestroy(() => { this.active = false; clearInterval(clock); });
+    effect(() => { this.promotionChoice(); this.workspace.selection(); this.selectedType(); void this.loadWorked(); });
     effect(() => {
       const options = this.promotions;
       if (!options.some((item) => item.id === this.promotionId)) {
         const selected = this.contextData.cohort()?.id ?? "";
         this.promotionId = options.some((item) => item.id === selected) ? selected : "";
+        this.resetParticipants();
       }
       const trainers = this.store.trainers();
       if (!this.trainer || !trainers.some((item) => item.id === this.trainer)) this.trainer = trainers[0]?.id ?? "";
@@ -139,6 +192,8 @@ export class SessionsComponent {
       this.validationError.set("trainer"); return;
     }
     if (this.start >= this.end) { this.validationError.set("time"); return; }
+    const participants = this.selectedParticipants().filter(id => this.participantOptions.some(x => x.enrollmentId === id));
+    if (!this.wholeCohort() && !participants.length) { this.validationError.set("required"); return; }
     this.validationError.set("");
     const created = await this.store.create({
       cohortId: this.promotionId,
@@ -154,12 +209,16 @@ export class SessionsComponent {
       objective: this.objectives.trim(),
       supports: this.supports.trim(),
       comments: this.comments.trim(),
+      participantEnrollmentIds: this.wholeCohort() ? undefined : participants,
+      workedCompetencyIds: this.workedSelected().filter(id => this.workedOptions().some(x => x.id === id)),
     });
     if (!created || !this.active) return;
     this.theme = "";
     this.objectives = "";
     this.supports = "";
     this.comments = "";
+    this.workedSelected.set([]);
+    this.resetParticipants();
     if (openAttendance && this.canOpenAttendance()) {
       const navigated = await this.router.navigate(["/presences"], {
         queryParams: { sessionId: created.id },

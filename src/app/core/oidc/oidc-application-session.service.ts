@@ -212,6 +212,7 @@ export class OidcApplicationSessionService {
 
   async begin(returnUrl = '/', emailHint?: string): Promise<void> {
     this.tokens.selectOidc();
+    this.forgetWorkspace(); // explicit login is a new choice; reload resume does not call begin().
     if (this.shared) {
       this.clearResume();
       this.sharedAccess!.clear();
@@ -396,6 +397,33 @@ export class OidcApplicationSessionService {
     this.context.set(null);
     this.forgetWorkspace();
     return this.bootstrap(user);
+  }
+
+  async additionalOrganizationState(): Promise<{ enabled: boolean; operationId?: string; status?: string; organizationId?: string }> {
+    return this.additionalOrganizationRequest();
+  }
+
+  async createAdditionalOrganization(organizationName: string, requestId: string): Promise<{ operationId: string }> {
+    return this.additionalOrganizationRequest({ organizationName, requestId });
+  }
+
+  private async additionalOrganizationRequest(body?: {organizationName: string; requestId: string}): Promise<any> {
+    const user = await this.verifiedUser();
+    const target = new URL('/api/v1/oidc/registration/organization/additional', this.ownApi.origin);
+    const response = await fetch(target.href, {
+      method: body ? 'POST' : 'GET',
+      headers: { Authorization: `Bearer ${user.access_token}`, 'Content-Type': 'application/json',
+        ...(body ? { 'Idempotency-Key': body.requestId } : {}) },
+      body: body ? JSON.stringify(body) : undefined, credentials: 'omit', cache: 'no-store', redirect: 'error'
+    });
+    this.assertCurrentShared(user);
+    this.invalidateSharedOnUnauthorized(user, response);
+    const value = await response.json().catch(() => null);
+    this.assertCurrentShared(user);
+    if (!response.ok) throw new Error(value?.code ?? `OIDC_REGISTRATION_HTTP_${response.status}`);
+    if (!value || (body ? typeof value.operationId !== 'string' : typeof value.enabled !== 'boolean'))
+      throw new Error('OIDC_REGISTRATION_INVALID');
+    return value;
   }
 
   private organizationRegistrationRequest(user: Pick<User, 'access_token'>, name?: string): Promise<Response> {

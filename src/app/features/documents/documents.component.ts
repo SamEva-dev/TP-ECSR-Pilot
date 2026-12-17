@@ -1,3 +1,5 @@
+import { AccessPolicyService } from "../../core/access/access-policy.service";
+import { WorkplaceApiStoreService } from "../../core/api-data/workplace-api-store.service";
 import {
   ChangeDetectionStrategy,
   Component,
@@ -33,6 +35,11 @@ type PreviewState = { key: string } & (
 export class DocumentsComponent {
   readonly sessionService = inject(SessionService);
   readonly store = inject(DocumentApiStoreService);
+  private readonly workplace = inject(WorkplaceApiStoreService);
+  private readonly policy = inject(AccessPolicyService);
+  readonly missingAgreements = computed(() => this.canView() && this.policy.can("internships.view")
+    ? this.workplace.periods().filter(p => p.agreementReceived === false && !["cancelled","archived","deleted"].includes(p.status))
+    : []);
   private readonly sanitizer = inject(DomSanitizer);
   readonly search = signal("");
   readonly category = signal<"all" | DocumentLibraryCategory>("all");

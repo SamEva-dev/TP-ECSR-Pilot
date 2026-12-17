@@ -7,6 +7,7 @@ import type { StudentStatus } from "./app.models";
 export interface StudentDirectoryItem {
   id: string;
   enrollmentId?: string;
+  email?: string;
   firstName: string;
   lastName: string;
   promotionId: string;

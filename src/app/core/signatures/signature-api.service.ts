@@ -1,5 +1,6 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { tap } from 'rxjs';
 import { environment } from '../../environments/environment';
 
 /** S14: authenticated draft API. No public signature link is emitted by this client. */
@@ -55,6 +56,7 @@ export interface AttendanceHoursSummary {
 @Injectable({ providedIn: 'root' })
 export class SignatureApiService {
   private readonly http = inject(HttpClient);
+  readonly personalQueueRevision = signal(0);
   private readonly base = `${environment.apiBaseUrl}/api/v1/signatures`;
 
   center(params: { page: number; pageSize: number; status?: string; cohortId?: string; team?: boolean }) {
@@ -104,7 +106,7 @@ export class SignatureApiService {
   }
 
   respondObservation(id: string, body: ObservationResponse) {
-    return this.http.post<SignatureEnvelope>(`${this.base}/observations/${encodeURIComponent(id)}/respond`, body);
+    return this.http.post<SignatureEnvelope>(`${this.base}/observations/${encodeURIComponent(id)}/respond`, body).pipe(tap(() => this.personalQueueRevision.update(n => n + 1)));
   }
 
   observationContent(id: string) {
@@ -127,7 +129,7 @@ export class SignatureApiService {
   }
 
   respondAttendance(id: string, body: ObservationResponse) {
-    return this.http.post<SignatureEnvelope>(`${this.base}/attendance/${encodeURIComponent(id)}/respond`, body);
+    return this.http.post<SignatureEnvelope>(`${this.base}/attendance/${encodeURIComponent(id)}/respond`, body).pipe(tap(() => this.personalQueueRevision.update(n => n + 1)));
   }
 
   attendanceContent(id: string) {

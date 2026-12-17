@@ -28,6 +28,7 @@ export interface InternshipEvaluation {
 }
 
 export interface InternshipPeriod {
+  agreementReceived?: boolean | null;
   id: string;
   studentId: string;
   studentName: string;

@@ -42,6 +42,7 @@ export interface TrainingSessionApi {
   status: TrainingSessionStatus;
   audienceMode: SessionAudienceMode;
   participantEnrollmentIds: string[];
+  workedCompetencyIds?: string[] | null;
   plannedMinutes: number;
   expectedLearners: number;
   presentLearners: number;
@@ -64,6 +65,7 @@ export interface CreateTrainingSessionApiRequest {
   comments?: string | null;
   audienceMode: SessionAudienceMode;
   participantEnrollmentIds?: string[] | null;
+  workedCompetencyIds?: string[] | null;
   externalKey?: string | null;
 }
 

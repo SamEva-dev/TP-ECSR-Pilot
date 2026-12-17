@@ -188,6 +188,7 @@ export interface LearnerWorkplaceEvaluationDetail {
 }
 
 export interface LearnerWorkplaceDetail {
+  agreementReceived?: boolean | null;
   id: string;
   company: string;
   city: string;

@@ -78,7 +78,7 @@ export class StudentsComponent {
         `${student.firstName ?? ""} ${student.lastName ?? ""}`.toLocaleLowerCase(
           "fr",
         );
-      const matchesSearch = !query || fullName.includes(query);
+      const matchesSearch = !query || `${fullName} ${student.email ?? ""}`.toLocaleLowerCase("fr").includes(query);
       const matchesPromotion =
         promotionId === "all" || (student.promotionId ?? "") === promotionId;
       const matchesStatus = status === "all" || student.status === status;

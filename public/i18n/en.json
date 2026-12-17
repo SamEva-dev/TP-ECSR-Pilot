@@ -1,4 +1,5 @@
 {
+  "stgFix": {"pendingSignatures": "Pending signatures", "participants": "Session participants", "wholeCohort": "Entire cohort", "noParticipants": "No active learner available.", "agreementMissing": "Internship agreement missing", "workedCompetencies": "Competencies covered (cohort framework)", "competenciesUnavailable": "Unable to load competencies.", "sessionFilter": {"all": "All", "planned": "Scheduled", "inprogress": "In progress", "completed": "Past", "cancelled": "Cancelled"}, "sessionStatus": {"planned": "Scheduled", "inprogress": "In progress", "completed": "Completed", "cancelled": "Cancelled"}},
   "referentialReadiness": {
     "title": "Publication readiness",
     "ready": "Completeness checks passed.",
@@ -5579,6 +5580,7 @@
     }
   },
   "globalSearch": {
+    "types": {"navigation": "Navigation", "student": "Learner", "cohort": "Cohort", "site": "Site", "program": "Program", "sheet": "Sheet", "user": "User"},
     "ariaLabel": "Search Pedagora Pilot",
     "empty": "No results.",
     "quickAccess": "Quick access",
@@ -6581,5 +6583,17 @@
     "studentWaiting": "{{name}} was added to the waiting list. No email will be sent until a seat is allocated.",
     "requestRegistered": "Request recorded on the waiting list. No email is sent until a seat is allocated.",
     "assignmentWaiting": "Assignment added to the waiting list. It will be processed automatically when capacity permits."
+  },
+  "myOrganizations": {
+    "title": "My organizations",
+    "create": "Create an organization",
+    "description": "You will become Owner of this new organization without changing your roles elsewhere.",
+    "loading": "Loading…",
+    "current": "Current workspace",
+    "pending": "Creation in progress. Access will be available after provisioning.",
+    "failed": "Creation requires administrative review.",
+    "completed": "Organization created. Select your workspace.",
+    "unavailable": "Could not complete this action. Please try again.",
+    "back": "Back to my workspace"
   }
 }

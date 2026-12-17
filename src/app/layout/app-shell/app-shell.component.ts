@@ -15,8 +15,11 @@ import {
   RouterLink,
   RouterLinkActive,
   RouterOutlet,
+  NavigationEnd,
 } from "@angular/router";
 import { firstValueFrom } from "rxjs";
+import { RealtimeService } from "../../core/realtime/realtime.service";
+import { SignatureApiService } from "../../core/signatures/signature-api.service";
 import { AccessPolicyService } from "../../core/access/access-policy.service";
 import { AttentionService } from "../../core/attention/attention.service";
 import { TranslatePipe } from "../../core/i18n/translate.pipe";
@@ -72,6 +75,28 @@ export class AppShellComponent {
   readonly attention = inject(AttentionService);
   private readonly globalSearch = inject(GlobalSearchService);
 
+  private readonly signatureApi = inject(SignatureApiService);
+  private readonly signatureRealtime = inject(RealtimeService);
+  readonly pendingSignatures = signal<number | null>(null);
+  private signatureSequence = 0;
+  private signatureKey = "";
+  private async refreshSignatureCount(): Promise<void> {
+    const actor = this.sessionService.session();
+    const key = JSON.stringify([actor?.userId, actor?.organizationId]);
+    const sequence = ++this.signatureSequence;
+    if (key !== this.signatureKey) { this.signatureKey = key; this.pendingSignatures.set(null); }
+    if (!actor || this.sessionService.role() !== "stagiaire" || !this.access.can("signatures.view")) {
+      this.pendingSignatures.set(null); return;
+    }
+    try {
+      const [attendance, observations] = await Promise.all([
+        firstValueFrom(this.signatureApi.myAttendance()), firstValueFrom(this.signatureApi.myPendingObservations())
+      ]);
+      if (sequence !== this.signatureSequence || key !== JSON.stringify([this.sessionService.session()?.userId, this.sessionService.session()?.organizationId])) return;
+      const rows = new Map([...attendance, ...observations].map(x => [x.id, x]));
+      this.pendingSignatures.set([...rows.values()].filter(x => x.status === "pending" || x.status === "viewed").length);
+    } catch { if (sequence === this.signatureSequence) this.pendingSignatures.set(null); }
+  }
   readonly mobileOpen = signal(false);
   readonly notificationsOpen = signal(false);
   readonly notificationFilters = NOTIFICATION_FILTERS;
@@ -122,6 +147,25 @@ export class AppShellComponent {
   );
 
   constructor() {
+    effect(onCleanup => {
+      const query = this.searchOpen() ? this.searchQuery() : "";
+      this.workspace.selection(); this.workspace.remoteWorkspaceLoaded();
+      this.sessionService.session(); this.access.can("access.manage");
+      const timer = setTimeout(() => void this.globalSearch.loadAccounts(query), 250);
+      onCleanup(() => clearTimeout(timer));
+    });
+    effect(() => {
+      this.sessionService.session(); this.access.can("signatures.view"); this.signatureApi.personalQueueRevision();
+      void this.refreshSignatureCount();
+    });
+    effect(() => {
+      const event = this.signatureRealtime.lastEvent();
+      if (event?.typeKey.startsWith("pedagora.signature.")) void this.refreshSignatureCount();
+    });
+    const signatureNavigation = this.router.events.subscribe(event => {
+      if (event instanceof NavigationEnd) void this.refreshSignatureCount();
+    });
+    inject(DestroyRef).onDestroy(() => signatureNavigation.unsubscribe());
     // This timer only displays an advisory; it cannot extend an OIDC session.
     const checkExpiry = () => this.oidcExpiryWarning.set(this.oidcSession.expiryWarning());
     checkExpiry();

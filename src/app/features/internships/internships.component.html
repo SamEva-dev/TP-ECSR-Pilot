@@ -251,6 +251,9 @@
               {{ period.tutorObservationKey }}
             </div>
             <div class="mt-3 flex flex-wrap gap-2">
+              @if (period.agreementReceived === false && period.status !== "cancelled" && period.status !== "archived" && period.status !== "deleted") {
+                <p class="rounded-md bg-amber-50 px-2 py-1 text-xs text-amber-900"><i class="ph ph-warning"></i> {{ "stgFix.agreementMissing" | t }}</p>
+              }
               @for (document of period.documents; track document.labelKey) {
                 <span
                   [class]="

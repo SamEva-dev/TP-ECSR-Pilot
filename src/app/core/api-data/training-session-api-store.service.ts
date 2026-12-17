@@ -34,6 +34,8 @@ export interface CreateSessionValue {
   objective: string;
   supports: string;
   comments: string;
+  participantEnrollmentIds?: string[];
+  workedCompetencyIds?: string[];
 }
 
 @Injectable({ providedIn: "root" })
@@ -127,6 +129,7 @@ export class TrainingSessionApiStoreService {
     void this.realtime.start().catch(() => undefined);
 
     effect(() => {
+      this.session.session(); this.workspace.selection();
       const ready = this.workspace.remoteWorkspaceLoaded();
       const cohortApiIds = this.visibleCohortApiIds();
       const generation = ++this.generation;
@@ -134,7 +137,7 @@ export class TrainingSessionApiStoreService {
       this.rowsSignal.set([]);
       this.trainersSignal.set([]);
       this.loadError.set(false);
-      if (ready && cohortApiIds.length) {
+      if (ready && this.policy.can("sessions.view") && (cohortApiIds.length || this.ownOrganizationFeed())) {
         void this.reload(generation, cohortApiIds);
         if (this.policy.can("sessions.assignTrainer") || this.policy.can("sessions.manage"))
           void this.loadEligibleTrainers(generation);
@@ -149,14 +152,17 @@ export class TrainingSessionApiStoreService {
       const event = this.realtime.lastEvent();
       if (!event || !/^pedagora\.training\.session\./.test(event.typeKey)) return;
       untracked(() => {
-        if (this.visibleCohortApiIds().length) void this.reload();
+        if (this.policy.can("sessions.view") && (this.visibleCohortApiIds().length || this.ownOrganizationFeed())) void this.reload();
       });
     });
   }
 
+  private ownOrganizationFeed(): boolean { return this.session.role() === "stagiaire" && this.workspace.activeLevel() === "organization"; }
+
   private visibleCohortApiIds(): string[] {
     const level = this.workspace.activeLevel();
     const selectedCohort = this.workspace.cohort();
+    if (this.session.role() === "stagiaire") return this.workspace.contextCohorts().map(c => this.text(c.apiId)).filter(Boolean);
     if (level === "cohort") {
       const cohort = this.workspace.cohorts().find((item) => item.id === selectedCohort?.id);
       return cohort?.apiId ? [this.text(cohort.apiId)] : [];
@@ -177,7 +183,8 @@ export class TrainingSessionApiStoreService {
     cohortApiIds: string[] = this.visibleCohortApiIds(),
   ): Promise<boolean> {
     const request = ++this.request;
-    if (!cohortApiIds.length) {
+    const ownFeed = this.ownOrganizationFeed();
+    if (!this.policy.can("sessions.view") || (!cohortApiIds.length && !ownFeed)) {
       this.rowsSignal.set([]);
       this.loading.set(false);
       return true;
@@ -185,7 +192,7 @@ export class TrainingSessionApiStoreService {
 
     this.loading.set(true);
     try {
-      const results = await Promise.allSettled(cohortApiIds.map((id) => this.api.list(id)));
+      const results = await Promise.allSettled(ownFeed ? [this.api.list()] : cohortApiIds.map((id) => this.api.list(id)));
       if (generation !== this.generation || request !== this.request) return false;
       const failedCohortIds = new Set(results.flatMap((result, index) =>
         result.status === "rejected" ? [cohortApiIds[index]] : [],
@@ -257,8 +264,9 @@ export class TrainingSessionApiStoreService {
       objective: this.nullableText(value.objective),
       supports: this.nullableText(value.supports),
       comments: this.nullableText(value.comments),
-      audienceMode: "whole-cohort",
-      participantEnrollmentIds: [],
+      audienceMode: value.participantEnrollmentIds === undefined ? "whole-cohort" : "selected-enrollments",
+      participantEnrollmentIds: value.participantEnrollmentIds ?? [],
+      workedCompetencyIds: value.workedCompetencyIds,
       externalKey: null,
     };
 
@@ -424,6 +432,7 @@ export class TrainingSessionApiStoreService {
       comments: this.nullableText(row?.comments),
       status: row?.status === "inprogress" || row?.status === "completed" || row?.status === "cancelled" ? row.status : "planned",
       audienceMode: row?.audienceMode === "selected-enrollments" ? "selected-enrollments" : "whole-cohort",
+      workedCompetencyIds: Array.isArray(row?.workedCompetencyIds) ? row.workedCompetencyIds.filter((id): id is string => typeof id === "string") : [],
       participantEnrollmentIds: Array.isArray(row?.participantEnrollmentIds) ? row.participantEnrollmentIds.filter((id): id is string => typeof id === "string") : [],
       plannedMinutes: this.number(row?.plannedMinutes),
       expectedLearners: this.number(row?.expectedLearners),
