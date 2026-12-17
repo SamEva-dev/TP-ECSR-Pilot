@@ -6,18 +6,22 @@ import {
   effect,
   signal,
 } from "@angular/core";
+import { RouterLink } from "@angular/router";
+import { AuthTokenStore } from "../../core/session/auth-token.store";
 import { TranslatePipe } from "../../core/i18n/translate.pipe";
 import { WorkspaceContextService } from "../../core/workspace/workspace-context.service";
 import { WorkspaceContextOverlayService } from "../../core/workspace/workspace-context-overlay.service";
 
 @Component({
   selector: "app-context-switcher",
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, RouterLink],
   templateUrl: "./context-switcher.component.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ContextSwitcherComponent {
   readonly workspace = inject(WorkspaceContextService);
+  private readonly tokens = inject(AuthTokenStore);
+  organizationsPath(): string { return this.tokens.isOidc() ? "/mes-organisations" : "/choisir-espace"; }
   private readonly overlay = inject(WorkspaceContextOverlayService);
   readonly open = signal(false);
 

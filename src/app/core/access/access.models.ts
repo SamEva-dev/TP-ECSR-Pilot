@@ -18,6 +18,7 @@ export type AppPermission =
   | "remoteWork.view"
   | "distanceLearning.view"
   | "students.view"
+  | "students.create"
   | "students.update"
   | "studentDetail.view"
   | "promotions.view"

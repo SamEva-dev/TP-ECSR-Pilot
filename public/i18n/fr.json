@@ -657,12 +657,14 @@
       "allStatuses": "Tous les statuts"
     },
     "status": {
+      "metricsUnavailable": "Indicateurs indisponibles",
       "noRecordedActivity": "Aucune activité enregistrée",
       "good": "En bonne progression",
       "warning": "Attention",
       "late": "En retard"
     },
     "card": {
+      "metricsUnavailable": "Les données de suivi n’ont pas pu être chargées.",
       "progress": "Progression",
       "completed": "Réalisées",
       "catchup": "Rattrapage",
@@ -714,6 +716,7 @@
       "invitationRegistered": "Invitation enregistrée pour {{name}}. Le dossier apparaît lorsque l’acceptation et le traitement serveur sont terminés."
     },
     "api": {
+      "loading": "Chargement des stagiaires…",
       "createFailed": "L'inscription n'a pas été enregistrée. Vérifiez les informations et réessayez.",
       "invalidContext": "Sélectionnez une promotion valide avant d'inscrire ce stagiaire.",
       "refreshFailed": "L'inscription est enregistrée, mais la liste n'a pas pu être rechargée. Actualisez la page.",
@@ -6505,6 +6508,8 @@
   "missingModules": "Modules de la formation non sélectionnés"
 },
   "contextGuidance": {
+    "noSites": "Aucun établissement accessible. Vérifiez vos affectations.",
+    "partialData": "Contexte disponible ; certaines données annexes n’ont pas pu être chargées.",
     "creationHint": "Cette promotion sera créée dans le contexte affiché. Pour le changer, fermez le formulaire et ouvrez le contexte de travail.",
     "adjusted": "Le contexte précédent n’est plus disponible. Votre contexte de travail a été actualisé.",
     "dismiss": "Fermer",
@@ -6585,6 +6590,10 @@
     "assignmentWaiting": "Affectation enregistrée en liste d’attente. Elle sera traitée automatiquement lorsque la capacité le permettra."
   },
   "myOrganizations": {
+    "roles": {"owner": "Administrateur d’organisation", "organization_direction": "Direction", "site_direction": "Responsable de site", "pedagogical_manager": "Responsable pédagogique", "trainer": "Formateur", "student": "Stagiaire", "jury": "Jury", "secretariat": "Secrétariat", "read_only": "Lecture seule", "internship_tutor": "Tuteur de stage", "member": "Membre"},
+    "switch": "Changer d’organisation",
+    "legacyCreateHint": "La création d’une organisation nécessite une connexion AuthGate. Vérifiez le compte utilisé.",
+    "createViaSso": "Créer une organisation via AuthGate",
     "title": "Mes organisations",
     "create": "Créer une organisation",
     "description": "Vous deviendrez Owner de cette nouvelle organisation, sans modifier vos rôles ailleurs.",

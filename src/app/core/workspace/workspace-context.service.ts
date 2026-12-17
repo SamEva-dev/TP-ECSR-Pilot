@@ -42,6 +42,7 @@ export class WorkspaceContextService {
   readonly contextAdjusted = signal(false);
   readonly remoteWorkspaceLoaded = signal(false);
   readonly remoteWorkspaceError = signal(false);
+  readonly remoteWorkspaceDataError = signal(false);
   private readonly selectionSignal = signal<WorkspaceSelection>({
     organizationId: "",
     siteId: "",
@@ -337,6 +338,7 @@ export class WorkspaceContextService {
     this.cohortsSignal.set([]);
     this.remoteWorkspaceLoaded.set(false);
     this.remoteWorkspaceError.set(false);
+    this.remoteWorkspaceDataError.set(false);
     this.contextAdjusted.set(false);
     this.selectionSignal.set({organizationId: "", siteId: "", programId: "", cohortId: "", level: "organization"});
   }
@@ -354,7 +356,7 @@ export class WorkspaceContextService {
       const event = this.realtime.lastEvent();
       if (
         !event ||
-        !/^(pedagora\.organization\.training-site\.|pedagora\.catalog\.(program\.|offering\.|referential-version\.)|pedagora\.training\.(cohort\.|enrollment\.|cohort-viewer-assignment\.))/.test(
+        !/^(pedagora\.organization\.training-site\.|pedagora\.catalog\.(program\.|offering\.|referential-version\.)|pedagora\.training\.(cohort\.|enrollment\.|cohort-viewer-assignment\.|cohort-trainer-assignment\.))/.test(
           event.typeKey,
         )
       )
@@ -384,6 +386,7 @@ export class WorkspaceContextService {
     const sequence = ++this.loadSequence;
     const hadSnapshot = this.remoteWorkspaceLoaded();
     this.remoteWorkspaceError.set(false);
+    this.remoteWorkspaceDataError.set(false);
     try {
       const dto = await this.workspaceApi.load();
       if (sequence !== this.loadSequence || key !== this.sessionKey) return;
@@ -481,7 +484,7 @@ export class WorkspaceContextService {
             cohortId:
               dto.cohorts.find((x) => x.id === apiSelection.cohortId)?.key ??
               "",
-            level: "cohort" as const,
+            level: (apiSelection.cohortId ? "cohort" : apiSelection.programId ? "program" : apiSelection.siteId ? "site" : "organization") as WorkspaceSelection["level"],
           }
         : null;
 
@@ -519,7 +522,7 @@ export class WorkspaceContextService {
         // Keep the validated workspace usable; secondary data may be retried
         // on navigation/reload. Do not erase the tenant boundary or selection.
         if (sequence !== this.loadSequence || key !== this.sessionKey) return;
-        this.remoteWorkspaceError.set(true);
+        this.remoteWorkspaceDataError.set(true);
       });
     } catch {
       if (sequence !== this.loadSequence || key !== this.sessionKey) return;

@@ -21,6 +21,7 @@ export interface StudentDirectoryItem {
   status: StudentStatus;
   organizationAccessStatus?: OrganizationAccessStatus;
   activityRecorded?: boolean;
+  metricsAvailable?: boolean;
   enrollmentStatus?:
     | "pending"
     | "active"

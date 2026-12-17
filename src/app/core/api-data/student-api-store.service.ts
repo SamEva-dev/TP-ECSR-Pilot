@@ -3,7 +3,7 @@ import { apiErrorCode } from "../errors/api-error-code";
 import { firstValueFrom } from "rxjs";
 import { AccessPolicyService } from "../access/access-policy.service";
 import type { StudentStatus } from "../models/app.models";
-import { hasRecordedActivity, organizationAccessStatus } from "../models/student-display-state";
+import { hasRecordedActivity, hasStudentDirectoryMetrics, organizationAccessStatus } from "../models/student-display-state";
 import type { StudentDirectoryItem } from "../models/students.models";
 import { ApplicationNotificationService } from "../notifications/application-notification.service";
 import { ReportingApiService } from "../reporting/reporting-api.service";
@@ -67,7 +67,7 @@ export class StudentApiStoreService {
     cohortApiId = this.workspace.contextCohorts().map((item) => item.apiId).join("|"),
   ): Promise<boolean> {
     const request = ++this.request;
-    if (!this.access.can("students.view")) {
+    if (!this.workspace.remoteWorkspaceLoaded() || !this.access.can("students.view")) {
       this.itemsSignal.set([]);
       this.loadError.set(false);
       this.loading.set(false);
@@ -198,6 +198,7 @@ export class StudentApiStoreService {
       email: this.text(row?.email),
       promotionId: this.text(row?.cohortId),
       promotionName: this.text(row?.cohortName),
+      metricsAvailable: hasStudentDirectoryMetrics(summary),
       progress: this.number(summary?.averageCompetencyProgress),
       completedHours, catchupHours,
       preparedSheets: this.number(summary?.preparedTopics), presentedSheets: this.number(summary?.presentedTopics), validatedSheets: this.number(summary?.validatedTopics),

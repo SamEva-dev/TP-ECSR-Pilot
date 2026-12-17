@@ -657,12 +657,14 @@
       "allStatuses": "All statuses"
     },
     "status": {
+      "metricsUnavailable": "Metrics unavailable",
       "noRecordedActivity": "No recorded activity",
       "good": "On track",
       "warning": "Attention",
       "late": "Behind"
     },
     "card": {
+      "metricsUnavailable": "Tracking data could not be loaded.",
       "progress": "Progress",
       "completed": "Completed",
       "catchup": "Catch-up",
@@ -714,6 +716,7 @@
       "invitationRegistered": "Invitation recorded for {{name}}. The record appears when acceptance and server processing are complete."
     },
     "api": {
+      "loading": "Loading trainees…",
       "createFailed": "Enrollment was not saved. Check the details and try again.",
       "invalidContext": "Select a valid cohort before enrolling this student.",
       "refreshFailed": "Enrollment was saved, but the list could not be refreshed. Reload the page.",
@@ -6505,6 +6508,8 @@
   "missingModules": "Program modules not selected"
 },
   "contextGuidance": {
+    "noSites": "No accessible site. Check your assignments.",
+    "partialData": "Context available; some secondary data could not be loaded.",
     "creationHint": "This cohort will be created in the displayed context. To change it, close the form and open the workspace context.",
     "adjusted": "The previous context is no longer available. Your workspace context has been updated.",
     "dismiss": "Dismiss",
@@ -6585,6 +6590,10 @@
     "assignmentWaiting": "Assignment added to the waiting list. It will be processed automatically when capacity permits."
   },
   "myOrganizations": {
+    "roles": {"owner": "Organization administrator", "organization_direction": "Management", "site_direction": "Site manager", "pedagogical_manager": "Pedagogical manager", "trainer": "Trainer", "student": "Trainee", "jury": "Examiner", "secretariat": "Secretariat", "read_only": "Read only", "internship_tutor": "Internship tutor", "member": "Member"},
+    "switch": "Switch organization",
+    "legacyCreateHint": "Creating an organization requires AuthGate sign-in. Check which account you use.",
+    "createViaSso": "Create an organization via AuthGate",
     "title": "My organizations",
     "create": "Create an organization",
     "description": "You will become Owner of this new organization without changing your roles elsewhere.",

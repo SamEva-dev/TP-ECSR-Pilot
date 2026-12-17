@@ -11,6 +11,7 @@
         }}
       </p>
     </div>
+    @if (access.can("students.create")) {
     <button
       type="button"
       (click)="openAddDrawer()"
@@ -20,9 +21,10 @@
       <i class="ph ph-user-plus text-[17px]"></i>
       {{ "students.add" | t }}
     </button>
+    }
   </div>
 
-  @if (!selectedCreationCohort()) {
+  @if (access.can("students.create") && !selectedCreationCohort()) {
     <div class="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-[var(--ecsr-border)] p-3 text-sm">
       <i class="ph ph-info text-lg" aria-hidden="true"></i>
       <span>{{ "students.creationContext.required" | t }}</span>
@@ -94,6 +96,7 @@
           class="h-[40px] w-full appearance-none rounded-[12px] border border-[#dce3eb] bg-white pl-4 pr-10 text-[13px] text-[#475569] outline-none shadow-sm focus:border-[#9ab8d7] focus:ring-2 focus:ring-blue-100"
         >
           <option value="all">{{ "students.filters.allStatuses" | t }}</option>
+          <option value="unavailable">{{ "students.status.metricsUnavailable" | t }}</option>
           <option value="good">{{ "students.status.good" | t }}</option>
           <option value="warning">{{ "students.status.warning" | t }}</option>
           <option value="late">{{ "students.status.late" | t }}</option>
@@ -105,7 +108,16 @@
     </div>
   </article>
 
-  @if (filteredStudents().length) {
+  @if (workspace.remoteWorkspaceError() && !workspace.remoteWorkspaceLoaded()) {
+    <div role="alert" class="mt-4 flex gap-3 rounded-lg border p-4 text-sm">{{ "contextGuidance.loadError" | t }} <button type="button" class="rounded border px-3 py-1" (click)="workspace.reload()">{{ "oidcGate.retry" | t }}</button></div>
+  } @else if (store.loading() || !workspace.remoteWorkspaceLoaded()) {
+    <p role="status" class="mt-4 rounded-lg border p-4 text-sm">{{ "students.api.loading" | t }}</p>
+  } @else if (store.loadError()) {
+    <div role="alert" class="mt-4 flex gap-3 rounded-lg border p-4 text-sm">
+      {{ "students.api.loadFailed" | t }}
+      <button type="button" class="rounded-lg border px-3 py-1" (click)="store.reload()">{{ "oidcGate.retry" | t }}</button>
+    </div>
+  } @else if (filteredStudents().length) {
     <div class="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
       @for (student of filteredStudents(); track student.id) {
         <a
@@ -129,9 +141,9 @@
             <span
               [class]="
                 'inline-flex shrink-0 rounded-full px-3 py-1 text-[11px] font-semibold ' +
-                (student.status === 'good' && student.activityRecorded === false ? 'bg-slate-100 text-slate-700' : statusClasses(student.status))
+                (student.metricsAvailable === false || (student.status === 'good' && student.activityRecorded === false) ? 'bg-slate-100 text-slate-700' : statusClasses(student.status))
               "
-              >{{ (student.status === "good" && student.activityRecorded === false ? "students.status.noRecordedActivity" : statusLabelKey(student.status)) | t }}</span
+              >{{ (student.metricsAvailable === false ? "students.status.metricsUnavailable" : student.status === "good" && student.activityRecorded === false ? "students.status.noRecordedActivity" : statusLabelKey(student.status)) | t }}</span
             >
             <i class="ph ph-caret-right shrink-0 text-[16px] text-[#9aa8b9] transition group-hover:translate-x-0.5 group-hover:text-[#2b66a4]"></i>
           </div>
@@ -145,6 +157,7 @@
             }
           </div>
 
+          @if (student.metricsAvailable !== false) {
           <app-progress-bar
             class="mt-4 block"
             [value]="student.progress"
@@ -193,6 +206,9 @@
                     }
             }}
           </p>
+          } @else {
+            <p class="mt-4 rounded-lg bg-slate-100 p-3 text-xs text-slate-700">{{ "students.card.metricsUnavailable" | t }}</p>
+          }
         </a>
       }
     </div>

@@ -1,5 +1,6 @@
 import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { AuthTokenStore } from "../../core/session/auth-token.store";
 import { Router } from '@angular/router';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { OidcApplicationSessionService, OidcWorkspace } from '../../core/oidc/oidc-application-session.service';
@@ -16,6 +17,9 @@ import { OidcApplicationSessionService, OidcWorkspace } from '../../core/oidc/oi
         @for (workspace of workspaces(); track workspace.id) {
           <button type="button" [disabled]="busy()" (click)="open(workspace.id)" class="block w-full text-left rounded-lg border p-4 hover:bg-blue-50 disabled:opacity-50">
             <span class="font-semibold">{{ workspace.label }}</span>
+            @for (role of workspace.roles ?? []; track role) {
+              <span class="ml-2 inline-flex text-xs text-slate-600">{{ roleKey(role) | t }}</span>
+            }
             @if (workspace.id === current()) { <span class="ml-2 text-sm text-blue-700">{{ 'myOrganizations.current' | t }}</span> }
           </button>
         }
@@ -44,6 +48,7 @@ import { OidcApplicationSessionService, OidcWorkspace } from '../../core/oidc/oi
 })
 export class MyOrganizationsComponent implements OnInit, OnDestroy {
   private readonly session = inject(OidcApplicationSessionService);
+  private readonly tokens = inject(AuthTokenStore);
   private readonly router = inject(Router);
   readonly workspaces = signal<OidcWorkspace[]>([]);
   readonly current = signal('');
@@ -52,19 +57,32 @@ export class MyOrganizationsComponent implements OnInit, OnDestroy {
   readonly status = signal('');
   readonly error = signal('');
   readonly reauth = signal(false);
+  roleKey(role: string): string {
+    const code = role.split('.').pop()?.toLowerCase();
+    const keys: Record<string, string> = {
+      organizationadministrator: "owner", organizationdirection: "organization_direction",
+      sitedirection: "site_direction", pedagogicalmanager: "pedagogical_manager",
+      trainer: "trainer", student: "student", jury: "jury", secretariat: "secretariat",
+      readonly: "read_only", internshiptutor: "internship_tutor"
+    };
+    return "myOrganizations.roles." + (keys[code ?? ""] ?? "member");
+  }
   name = '';
   private requestId = '';
   private requestName = '';
   private timer?: ReturnType<typeof setTimeout>;
   private destroyed = false;
-  ngOnInit(): void { void this.refresh(); }
+  ngOnInit(): void {
+    if (!this.tokens.isOidc()) { void this.router.navigateByUrl('/choisir-espace', {replaceUrl: true}); return; }
+    void this.refresh();
+  }
   ngOnDestroy(): void { this.destroyed = true; clearTimeout(this.timer); }
   private poll(): void {
     clearTimeout(this.timer);
     if (!this.destroyed && this.status() === 'pending') this.timer = setTimeout(() => void this.refresh(), 2500);
   }
   async refresh(): Promise<void> {
-    if (this.busy() || this.destroyed) return;
+    if (!this.tokens.isOidc() || this.busy() || this.destroyed) return;
     this.busy.set(true);
     try {
       const result = await this.session.restore();

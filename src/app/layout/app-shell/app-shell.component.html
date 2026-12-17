@@ -24,6 +24,9 @@
       <app-program-logo />
     </a>
     <nav class="mt-7 flex min-h-0 flex-1 flex-col gap-[3px] overflow-y-auto">
+      <a [routerLink]="organizationsPath()" class="flex items-center gap-3 rounded-[13px] px-[13px] py-[11px] text-[14px] font-medium text-white/85 hover:bg-[#275989] hover:text-white">
+        <i class="ph ph-buildings text-[18px]" aria-hidden="true"></i>{{ "myOrganizations.title" | t }}
+      </a>
       @for (item of navItems(); track item.path) {
         <a
           [routerLink]="item.path"
@@ -53,6 +56,9 @@
             <i class="ph ph-eye"></i>{{ "accessPolicy.readOnly" | t }}
           </p>
         }
+        <a [routerLink]="organizationsPath()" class="mt-3 flex items-center gap-2 text-[12px] font-medium text-white/85 hover:text-white">
+          <i class="ph ph-buildings text-[16px]"></i>{{ "myOrganizations.title" | t }}
+        </a>
         <a routerLink="/mon-compte/securite" class="mt-3 flex items-center gap-2 text-[12px] font-medium text-white/85 hover:text-white">
           <i class="ph ph-key text-[16px]"></i>{{ "accountSecurity.title" | t }}
         </a>
@@ -103,6 +109,9 @@
         </button>
       </div>
       <nav class="mt-7 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto">
+      <a (click)="closeMobile()" [routerLink]="organizationsPath()" class="flex items-center gap-3 rounded-[13px] px-[13px] py-[11px] text-[14px] font-medium text-white/85 hover:bg-[#275989] hover:text-white">
+        <i class="ph ph-buildings text-[18px]" aria-hidden="true"></i>{{ "myOrganizations.title" | t }}
+      </a>
         @for (item of navItems(); track item.path) {
           <a
             [routerLink]="item.path"
@@ -215,12 +224,10 @@
           <app-context-switcher />
         }
 
-        @if (isOidcSession()) {
-          <a routerLink="/mes-organisations" class="grid size-[40px] shrink-0 place-items-center rounded-full border border-[#dfe5ec] bg-white text-[#526176] hover:bg-[#f5f8fc]"
+          <a [routerLink]="organizationsPath()" class="grid size-[40px] shrink-0 place-items-center rounded-full border border-[#dfe5ec] bg-white text-[#526176] hover:bg-[#f5f8fc]"
              [attr.aria-label]="'myOrganizations.title' | t" [title]="'myOrganizations.title' | t">
             <i class="ph ph-buildings text-[20px]" aria-hidden="true"></i>
           </a>
-        }
         <div class="relative" data-notification-center>
           <button
             type="button"

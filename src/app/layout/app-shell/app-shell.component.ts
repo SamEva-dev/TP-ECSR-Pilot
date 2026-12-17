@@ -280,6 +280,7 @@ export class AppShellComponent {
   private readonly hybridTokens = inject(AuthTokenStore);
   private readonly oidcSession = inject(OidcApplicationSessionService);
   readonly isOidcSession = computed(() => this.hybridTokens.isOidc());
+  readonly organizationsPath = computed(() => this.isOidcSession() ? "/mes-organisations" : "/choisir-espace");
   readonly logoutBusy = signal(false);
   readonly oidcExpiryWarning = signal(false);
 

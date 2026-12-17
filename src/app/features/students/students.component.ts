@@ -15,6 +15,7 @@ import type { StudentStatus } from "../../core/models/app.models";
 import type { StudentDirectoryItem } from "../../core/models/students.models";
 import { ContextualTrainingDataService } from "../../core/workspace/contextual-training-data.service";
 import { WorkspaceContextOverlayService } from "../../core/workspace/workspace-context-overlay.service";
+import { AccessPolicyService } from "../../core/access/access-policy.service";
 import { SessionService } from "../../core/session/session.service";
 import { WorkspaceContextService } from "../../core/workspace/workspace-context.service";
 import { ProgressBarComponent } from "../../shared/ui/progress-bar.component";
@@ -37,11 +38,12 @@ import {
 })
 export class StudentsComponent {
   readonly contextData = inject(ContextualTrainingDataService);
-  private readonly workspace = inject(WorkspaceContextService);
+  readonly workspace = inject(WorkspaceContextService);
   readonly store = inject(StudentApiStoreService);
   readonly cohortStore = inject(CohortApiStoreService);
   private readonly contextOverlay = inject(WorkspaceContextOverlayService);
   private readonly session = inject(SessionService);
+  readonly access = inject(AccessPolicyService);
   private readonly drawerScope = signal("");
   private readonly creationScope = computed(() => {
     const s = this.workspace.selection();
@@ -60,7 +62,7 @@ export class StudentsComponent {
   readonly createdWaiting = signal(false);
   readonly search = signal("");
   readonly promotionId = signal("all");
-  readonly status = signal<"all" | StudentStatus>("all");
+  readonly status = signal<"all" | "unavailable" | StudentStatus>("all");
 
   readonly promotions = computed(() => {
     return this.workspace.contextCohorts().filter(cohort => !!cohort.apiId).map((cohort) => ({ id: cohort.apiId ?? "", name: cohort.name ?? "" }));
@@ -81,7 +83,7 @@ export class StudentsComponent {
       const matchesSearch = !query || `${fullName} ${student.email ?? ""}`.toLocaleLowerCase("fr").includes(query);
       const matchesPromotion =
         promotionId === "all" || (student.promotionId ?? "") === promotionId;
-      const matchesStatus = status === "all" || student.status === status;
+      const matchesStatus = status === "all" || (status === "unavailable" ? student.metricsAvailable === false : student.metricsAvailable !== false && student.status === status);
       return matchesSearch && matchesPromotion && matchesStatus;
     });
   });
@@ -93,13 +95,14 @@ export class StudentsComponent {
       this.creationScope();
       this.createdStudentName.set("");
       this.createdWaiting.set(false);
+      this.promotionId.set("all");
     });
   }
 
   openWorkContext(): void { this.contextOverlay.requestOpen(); }
 
   openAddDrawer(): void {
-    if (this.creatingStudent()) return;
+    if (this.creatingStudent() || !this.access.can("students.create")) return;
     if (!this.selectedCreationCohort()) { this.openWorkContext(); return; }
     this.drawerScope.set(this.creationScope());
     this.drawerOpen.set(true);
@@ -111,7 +114,7 @@ export class StudentsComponent {
   }
 
   async createStudent(payload: CreateStudentPayload): Promise<void> {
-    if (this.creatingStudent() || !this.drawerOpen() || this.creationContextChanged() ||
+    if (!this.access.can("students.create") || this.creatingStudent() || !this.drawerOpen() || this.creationContextChanged() ||
         this.selectedCreationCohort()?.id !== payload.promotionId) return;
     const scope = this.creationScope();
     this.creatingStudent.set(true);
@@ -141,7 +144,7 @@ export class StudentsComponent {
   updateStatus(event: Event): void {
     this.status.set(
       ((event.target as HTMLSelectElement).value || "all") as
-        "all" | StudentStatus,
+        "all" | "unavailable" | StudentStatus,
     );
   }
 
