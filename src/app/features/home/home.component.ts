@@ -2,11 +2,12 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
-  inject,
+  inject, DestroyRef, signal,
 } from "@angular/core";
 import { KeyValuePipe } from "@angular/common";
-import { RouterLink } from "@angular/router";
+import { Router, RouterLink } from "@angular/router";
 import { TranslatePipe } from "../../core/i18n/translate.pipe";
+import { TrainingSessionApiStoreService } from "../../core/api-data/training-session-api-store.service";
 import { HomeDashboardApiStoreService } from "../../core/api-data/home-dashboard-api-store.service";
 import { SessionService } from "../../core/session/session.service";
 import { WorkspaceContextService } from "../../core/workspace/workspace-context.service";
@@ -42,6 +43,29 @@ export class HomeComponent {
   private readonly workspace = inject(WorkspaceContextService);
   private readonly dashboard = inject(HomeDashboardApiStoreService);
 
+  private readonly trainingSessions=inject(TrainingSessionApiStoreService);
+  private readonly router=inject(Router);
+  private readonly activeClock=signal(Date.now());
+  readonly activePromotions=computed(()=>{
+    const now=this.activeClock();
+    const ids=new Set(this.trainingSessions.apiSessions().filter(x=>x.status==="inprogress" && x.hasActivePerformance &&
+      !!x.activePerformanceUntilUtc && Date.parse(x.activePerformanceUntilUtc)>now).map(x=>x.cohortId));
+    return this.workspace.contextCohorts().filter(c=>ids.has(c.apiId));
+  });
+  readonly activeFeedError=this.trainingSessions.loadError;
+  readonly activeFeedLoading=this.trainingSessions.loading;
+  constructor(){
+    const timer=setInterval(()=>{this.activeClock.set(Date.now());if(this.sessionService.role()==="direction")void this.trainingSessions.reload();},15000);
+    inject(DestroyRef).onDestroy(()=>clearInterval(timer));
+  }
+  openActivePromotion(id:string):void {
+    if(!this.activePromotions().some(c=>c.id===id))return;
+    const cohort=this.activePromotions().find(c=>c.id===id);
+    const running=this.trainingSessions.apiSessions().filter(x=>x.cohortId===cohort?.apiId && x.status==="inprogress" && x.hasActivePerformance && Date.parse(x.activePerformanceUntilUtc ?? "")>Date.now());
+    this.workspace.selectContextCohort(id);
+    // If only driving is active, open the driving screen; otherwise open the room screen.
+    void this.router.navigate([running.length && running.every(x=>x.type==="driving")?"/conduite":"/seances"]);
+  }
   readonly promotion = computed(() => ({
     name: this.text(this.workspace.cohort()?.name),
     start: this.formatDate(this.workspace.cohort()?.start),

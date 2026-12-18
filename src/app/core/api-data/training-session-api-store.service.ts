@@ -110,6 +110,7 @@ export class TrainingSessionApiStoreService {
     }
   }
 
+  readonly lastCreateErrorKey = signal("");
   async start(id: string): Promise<boolean> {
     const before = this.rowsSignal().find(row => row.id === id);
     if (!before || before.status !== "planned" || !this.policy.can("sessions.manage")) return false;
@@ -121,12 +122,12 @@ export class TrainingSessionApiStoreService {
     } catch (error) { this.notifications.error(sessionErrorKey(error,"sessions.real.saveError"), "/seances"); return false; }
   }
 
-  async complete(id: string): Promise<boolean> {
+  async complete(id: string, reason: string): Promise<boolean> {
     try {
       const before = this.rowsSignal().find(row => row.id === id);
       if (!before || before.status === "completed" || before.status === "cancelled") return false;
       const generation = this.generation;
-      const completed = this.normalize(await this.api.complete(id));
+      const completed = this.normalize(await this.api.complete(id, reason));
       if (generation === this.generation && this.visibleCohortApiIds().includes(completed.cohortId)) {
         this.upsert(completed);
         await this.reload();
@@ -240,6 +241,7 @@ export class TrainingSessionApiStoreService {
   }
 
   async create(value: CreateSessionValue, errorPath = "/seances"): Promise<TrainingSessionApi | null> {
+    this.lastCreateErrorKey.set("");
     if (this.creating() || !this.policy.can("sessions.manage")) return null;
     const createdInGeneration = this.generation;
     const selection = JSON.stringify(this.workspace.selection());
@@ -339,7 +341,10 @@ export class TrainingSessionApiStoreService {
       }
       return currentScope() && this.visibleCohortApiIds().includes(created.cohortId) ? created : null;
     } catch (error: unknown) {
-      if (currentScope()) this.notifications.error(sessionErrorKey(error,"sessions.real.saveError"), errorPath);
+      if (currentScope()) {
+        const key=sessionErrorKey(error,"sessions.real.saveError");
+        this.lastCreateErrorKey.set(key);this.notifications.error(key, errorPath);
+      }
       return null;
     } finally { this.creating.set(false); }
   }
@@ -461,6 +466,11 @@ export class TrainingSessionApiStoreService {
       expectedLearners: this.number(row?.expectedLearners),
       presentLearners: this.number(row?.presentLearners),
       externalKey: this.nullableText(row?.externalKey),
+      hasActivePerformance: row.hasActivePerformance === true,
+      activePerformanceUntilUtc: this.nullableText(row.activePerformanceUntilUtc),
+      actualEndedAtUtc: this.nullableText(row.actualEndedAtUtc),
+      overtimeSeconds: row.overtimeSeconds ?? null,
+      lifecycleReason: this.nullableText(row.lifecycleReason),
     };
   }
 

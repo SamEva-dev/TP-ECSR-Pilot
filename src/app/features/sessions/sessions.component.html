@@ -186,15 +186,6 @@
       </div>
 
       <fieldset class="mt-4 rounded-lg border p-3">
-        <legend class="text-sm font-semibold">{{ "stgFix.workedCompetencies" | t }}</legend>
-        @if (workedLoadError()) { <p role="alert" class="text-sm text-red-700">{{ "stgFix.competenciesUnavailable" | t }}</p> }
-        <div class="max-h-56 overflow-y-auto">
-          @for (skill of workedOptions(); track skill.id) {
-            <label class="mt-2 flex items-center gap-2 text-sm"><input type="checkbox" [checked]="workedSelected().includes(skill.id)" (change)="toggleWorked(skill.id, $any($event.target).checked)" />{{ skill.code }} — {{ skill.title }}</label>
-          }
-        </div>
-      </fieldset>
-      <fieldset class="mt-4 rounded-lg border p-3">
         <legend class="text-sm font-semibold">{{ "stgFix.participants" | t }}</legend>
         <label class="flex items-center gap-2"><input type="checkbox" [checked]="wholeCohort()" (change)="wholeCohort.set($any($event.target).checked)" />{{ "stgFix.wholeCohort" | t }}</label>
         <p class="mt-1 text-xs text-slate-600">{{ "execution.parallelAudienceHint" | t }}</p>
@@ -327,9 +318,6 @@
               @if (canManageSessions() && session.status === "planned") {
                 <button type="button" (click)="startSession(session)" [disabled]="completing() || !!startBlocker(session)" class="ecsr-secondary-action">{{ "pedagogy.startSession" | t }}</button>
                 @if (startBlocker(session)) { <span class="text-xs text-amber-800">{{ startBlocker(session) | t }}</span> }
-              }
-              @if (canManageSessions() && session.status !== "completed" && session.status !== "cancelled") {
-              <button type="button" (click)="completeSession(session)" [disabled]="completing()" class="ecsr-secondary-action">{{ "qaFix.completeSession" | t }}</button>
               }
               <a
                 routerLink="/presences"

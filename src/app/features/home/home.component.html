@@ -35,6 +35,19 @@
         </div>
       </div>
 
+      @if (sessionService.role()==="direction") {
+        <section class="mt-4 rounded-xl border bg-white p-3">
+          <h2 class="text-sm font-semibold">{{ "execution.activePromotions" | t }}</h2>
+          @if (activeFeedError()) { <p class="text-xs text-amber-800">{{ "execution.error" | t }}</p> }
+          @else { <div class="mt-2 flex flex-wrap gap-2">
+            @for (c of activePromotions(); track c.id) {
+              <button type="button" class="flex items-center gap-2 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm font-semibold text-green-800" (click)="openActivePromotion(c.id)">
+                <span class="relative flex size-3" aria-hidden="true"><span class="absolute inline-flex size-full animate-ping rounded-full bg-green-400 opacity-75 motion-reduce:animate-none"></span><span class="relative size-3 rounded-full bg-green-600"></span></span>{{ c.name }}
+              </button>
+            } @empty { <p class="text-xs text-slate-600">{{ (activeFeedLoading() ? "execution.loading" : "execution.noActivePromotion") | t }}</p> }
+          </div> }
+        </section>
+      }
       <div class="mt-6 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
         <article
           class="relative min-h-[104px] rounded-[17px] border border-[#dfe5ec] bg-white px-4 py-4 shadow-sm"

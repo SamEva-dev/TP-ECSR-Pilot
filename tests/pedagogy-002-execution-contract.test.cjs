@@ -101,18 +101,14 @@ test('R2: trainer assigned to cohort can execute a peer session without scheduli
  assert.match(handler,/CanOpenAttendance = canManage && SessionExecutionAccess\.CanOpenAttendance/);
  assert.match(web('features/session-execution/session-execution.component.html'),/data\.canManage && data\.canOpenAttendance && canAttendance\(\)/);
 });
-test('R2: start and complete may use shared execution rights, not update or cancel',()=>{
+test('R5: shared execution remains allowed but closing, cancellation and release require ownership or direction',()=>{
  const delivery=api('PedagoraPilot.Application/Training/Delivery/TrainingDeliveryHandlers.cs');
- for(const name of ['StartTrainingSessionCommandHandler','CompleteTrainingSessionCommandHandler']){
+ for(const name of ['StartTrainingSessionCommandHandler','CompleteTrainingSessionCommandHandler','CancelTrainingSessionCommandHandler','ReleaseSessionParticipantCommandHandler']){
    const section=delivery.split('public sealed class '+name)[1].split('public sealed class ')[0];
    assert.match(section,/TrainingSessionContextualAccess\.EnsureAsync/);
    assert.match(section,/EnsureTrainerAssignmentAsync/);
-   assert.match(section,/SessionExecutionAccess\.EnsureCanExecuteAsync/);
- }
- for(const name of ['UpdateTrainingSessionCommandHandler','CancelTrainingSessionCommandHandler']){
-   const section=delivery.split('public sealed class '+name)[1].split('public sealed class ')[0];
-   assert.match(section,/EnsureTrainerCanManage/);
-   assert.doesNotMatch(section,/SessionExecutionAccess\.EnsureCanExecuteAsync/);
+   if(name.startsWith('Start')) assert.match(section,/SessionExecutionAccess\.EnsureCanExecuteAsync/);
+   else {assert.match(section,/SessionExecutionAccess\.EnsureCanEndLifecycleAsync/);assert.doesNotMatch(section,/SessionExecutionAccess\.EnsureCanExecuteAsync/);}
  }
 });
 test('R4: active reservations by learner and trainer, not cohort, for both mutations',()=>{
@@ -135,7 +131,7 @@ test('R3A: deterministic timer cap and trace, expiry applied before commands',()
  assert.match(handler,/EffectivePerformances\(DateTimeOffset.UtcNow\)/);
  assert.match(handler,/s.ExpirePerformances\(DateTimeOffset.UtcNow\)/);
  const delivery=api('PedagoraPilot.Application/Training/Delivery/TrainingDeliveryHandlers.cs');
- assert.match(delivery,/entity.ExpirePerformances\(DateTimeOffset.UtcNow\);\s*entity.Complete\(\)/);
+ assert.match(delivery,/entity.ExpirePerformances\(DateTimeOffset.UtcNow\);[\s\S]*?entity.RecordEnd\(false/);
 });
 test('R3A: trainer identity derives from connected session, status filter applies to all',()=>{
  const ts=web('features/sessions/sessions.component.ts');
@@ -257,11 +253,41 @@ test('R4: time windows checked on API start, begin and planning writes',()=>{
 test('R4: strict status filter and explicit driving participants',()=>{
  const ts=web('features/session-execution/session-execution.component.ts');
  const html=web('features/session-execution/session-execution.component.html');
- assert.match(ts,/this.sessions\(\).filter\(x=>x.status===this.drivingStatus\(\)\)/);
+ assert.match(ts,/this.sessions\(\).filter\(x=>status==="active"/);
  assert.doesNotMatch(ts,/x.status===this.drivingStatus\(\) \|\|/);
  assert.match(ts,/participantEnrollmentIds:this.driveWholeCohort\(\)\?undefined:this.driveParticipants\(\)/);
  assert.match(html,/changeStatusFilter\(\$event,filterSelect\)/);
  assert.match(html,/driveLearners\(\)/);
  assert.match(html,/!driveAudienceValid\(\)/);
  assert.match(web('features/sessions/sessions.component.ts'),/participantEnrollmentIds: this.wholeCohort\(\) \? undefined : participants/);
+});
+test('R5: lifecycle reasons are persisted with actor and actual end, including overtime',()=>{
+ const domain=api('PedagoraPilot.Domain/Training/Delivery/TrainingSession.cs');
+ const controller=api('PedagoraPilot.Api/Controllers/TrainingSessionsController.cs');
+ const delivery=api('PedagoraPilot.Application/Training/Delivery/TrainingDeliveryHandlers.cs');
+ assert.match(domain,/NormalizeRequired\(reason \?\? "", "SESSION_REASON_REQUIRED"/);
+ assert.match(domain,/OvertimeSeconds = wasRunning \?/);
+ assert.match(domain,/EndedBy = actor/);
+ assert.match(controller,/request.Reason/);
+ assert.match(delivery,/RecordEnd\(false, request.Reason/);
+ assert.match(delivery,/RecordEnd\(true, request.Reason/);
+});
+test('R5: release preserves attendance and history and uses a scoped transactional command',()=>{
+ const domain=api('PedagoraPilot.Domain/Training/Delivery/TrainingSession.cs');
+ const commands=api('PedagoraPilot.Application/Training/Delivery/TrainingSessionCommands.cs');
+ const attendance=api('PedagoraPilot.Domain/Training/Delivery/AttendanceSheet.cs');
+ assert.match(domain,/ReadPerformances\(\).Any\(p => p.EnrollmentId == enrollment.Value/);
+ assert.match(domain,/SetParticipants\(AudienceMode, eligible.Where/);
+ assert.match(commands,/ReleaseSessionParticipantCommand.*ISerializableTransactionalRequest/);
+ assert.match(attendance,/entry.Status != AttendanceStatus.Pending/);
+});
+test('R5: dashboard exposes cohort activity only and opens corresponding context',()=>{
+ const home=web('features/home/home.component.ts');
+ const html=web('features/home/home.component.html');
+ assert.match(home,/x.hasActivePerformance/);
+ assert.match(home,/selectContextCohort\(id\)/);
+ assert.match(html,/activePromotions\(\)/);
+ assert.match(html,/animate-ping/);
+ const sessions=web('features/sessions/sessions.component.html');
+ assert.doesNotMatch(sessions,/stgFix.workedCompetencies/);
 });

@@ -10,6 +10,10 @@ export function sessionErrorKey(error:unknown, fallback:string):string {
     case "PERFORMANCE_TRAINER_BUSY": return "execution.trainerBusy";
     case "PERFORMANCE_LEARNER_BUSY": return "execution.learnerBusy";
     case "PERFORMANCE_ALREADY_RUNNING": return "execution.performanceBusy";
+    case "SESSION_CANCEL_WITH_HISTORY": return "execution.cancelWithHistory";
+    case "SESSION_REASON_REQUIRED": return "execution.reasonRequired";
+    case "SESSION_PARTICIPANT_HISTORY": return "execution.participantHistory";
+    case "SESSION_PARTICIPANTS_REQUIRED": return "execution.participantRequired";
     case "COMMON_CONCURRENCY_CONFLICT": return "execution.concurrentRefresh";
     default: return fallback;
   }

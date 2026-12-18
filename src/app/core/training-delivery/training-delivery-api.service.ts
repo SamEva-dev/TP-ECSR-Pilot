@@ -47,6 +47,11 @@ export interface TrainingSessionApi {
   expectedLearners: number;
   presentLearners: number;
   externalKey?: string | null;
+  hasActivePerformance?: boolean;
+  activePerformanceUntilUtc?: string | null;
+  actualEndedAtUtc?: string | null;
+  overtimeSeconds?: number | null;
+  lifecycleReason?: string | null;
 }
 
 export interface CreateTrainingSessionApiRequest {
@@ -158,9 +163,9 @@ export class TrainingDeliveryApiService {
     );
   }
 
-  cancel(id: string): Promise<TrainingSessionApi> {
+  cancel(id: string, reason: string): Promise<TrainingSessionApi> {
     return firstValueFrom(
-      this.http.post<TrainingSessionApi>(`${this.baseUrl}/${id}/cancel`, {}),
+      this.http.post<TrainingSessionApi>(`${this.baseUrl}/${id}/cancel`, {reason}),
     );
   }
 
@@ -168,10 +173,14 @@ export class TrainingDeliveryApiService {
     return firstValueFrom(this.http.post<TrainingSessionApi>(`${this.baseUrl}/${id}/start`, {}));
   }
 
-  complete(id: string): Promise<TrainingSessionApi> {
+  complete(id: string, reason: string): Promise<TrainingSessionApi> {
     return firstValueFrom(
-      this.http.post<TrainingSessionApi>(`${this.baseUrl}/${id}/complete`, {}),
+      this.http.post<TrainingSessionApi>(`${this.baseUrl}/${id}/complete`, {reason}),
     );
+  }
+
+  releaseParticipant(id: string, enrollmentId: string): Promise<TrainingSessionApi> {
+    return firstValueFrom(this.http.delete<TrainingSessionApi>(`${this.baseUrl}/${encodeURIComponent(id)}/participants/${encodeURIComponent(enrollmentId)}`));
   }
 
   getAttendance(id: string): Promise<AttendanceSheetApi> {

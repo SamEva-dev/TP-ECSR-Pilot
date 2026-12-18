@@ -5,7 +5,7 @@ import { environment } from "../../environments/environment";
 
 export type PerformanceLevel = "rework" | "in_progress" | "acquired";
 export type PerformanceKind = "lecture" | "presentation" | "practice" | "driving";
-export interface ExecutionSessionChoice { id: string; cohortId: string; title: string; type: string; status: string; startsAtUtc: string; endsAtUtc: string; trainerDisplayName?: string | null; }
+export interface ExecutionSessionChoice { id: string; cohortId: string; title: string; type: string; status: string; startsAtUtc: string; endsAtUtc: string; trainerDisplayName?: string | null; startedByName?: string | null; actualStartedAtUtc?: string | null; actualEndedAtUtc?: string | null; endedByName?: string | null; lifecycleReason?: string | null; overtimeSeconds?: number | null; }
 export interface ExecutionCatalogChoice { id: string; code: string; title: string; }
 export interface ExecutionAssessment { id: string; competencyId: string; level: PerformanceLevel; comment?: string | null; positive?: string | null; difficulty?: string | null; nextGoal?: string | null; evaluatorName: string; evaluatedAtUtc: string; }
 export interface SessionPerformance {
@@ -14,7 +14,7 @@ export interface SessionPerformance {
   startedByName: string; startedAtUtc: string; endedAtUtc?: string | null; endedByName?: string | null; endedAutomatically?: boolean; observation?: string | null; assessments: ExecutionAssessment[];
 }
 export interface SessionExecution {
-  session: ExecutionSessionChoice; canManage: boolean; canEvaluate: boolean; canStop: boolean; canOpenAttendance?: boolean;
+  session: ExecutionSessionChoice; canManage: boolean; canEvaluate: boolean; canStop: boolean; canOpenAttendance?: boolean; canEndLifecycle?: boolean;
   learners: { id: string; name: string }[]; competencies: ExecutionCatalogChoice[]; topics: ExecutionCatalogChoice[];
   performances: SessionPerformance[]; serverNowUtc: string;
 }

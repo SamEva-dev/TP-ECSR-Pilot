@@ -16,13 +16,21 @@
     <label class="text-sm font-semibold">{{ "execution.session" | t }}
       <select class="mt-1 block w-full rounded-lg border p-2" [ngModel]="selectedId()"  #sessionSelect (ngModelChange)="changeSession($event,sessionSelect)" [disabled]="saving() || !displayedSessions().length">
         <option value="" disabled>{{ "execution.chooseSession" | t }}</option>
-        @for (s of displayedSessions(); track s.id) { <option [value]="s.id">{{ s.startsAtUtc.slice(0,10) }} — {{ s.title }} — {{ ("stgFix.sessionStatus."+s.status) | t }}</option> }
+        @for (s of displayedSessions(); track s.id) { <option [value]="s.id">{{ s.status==="inprogress" ? "🟢" : s.status==="planned" ? "🔵" : "⚪" }} {{ s.startsAtUtc.slice(0,10) }} — {{ s.title }} — {{ ("stgFix.sessionStatus."+s.status) | t }}</option> }
       </select>
     </label>
   </div>
+  @if (drivingStatus()==="active" && displayedSessions().length) {
+    <div class="mt-2 flex flex-wrap gap-2">
+      @for (row of displayedSessions(); track row.id) {
+        <button type="button" class="rounded-full border px-3 py-1 text-xs font-medium" [class]="row.status==='inprogress' ? 'bg-green-100 text-green-800' : 'bg-blue-100 text-blue-800'" [disabled]="saving()" (click)="selectReadySession(row.id)">{{ row.title }} · {{ (row.status==="inprogress" ? "stgFix.sessionStatus.inprogress" : "execution.ready") | t }}</button>
+      }
+    </div>
+  }
   @if (activeCohort()) {
     <label class="mt-3 block text-sm font-medium">{{ "execution.drivingStatusFilter" | t }}
       <select class="mt-1 rounded-lg border p-2" [ngModel]="drivingStatus()" #filterSelect (ngModelChange)="changeStatusFilter($event,filterSelect)" [disabled]="saving()">
+        <option value="active">{{ "execution.readyOrRunning" | t }}</option>
         <option value="all">{{ "execution.allStatuses" | t }}</option>
         @for (status of ["planned","inprogress","completed","cancelled"]; track status) {
           <option [value]="status">{{ ("stgFix.sessionStatus."+status) | t }}</option>
@@ -82,23 +90,35 @@
   @if (detail(); as data) {
     <div class="mt-5 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50 p-3">
       <div><p class="font-bold">{{ data.session.title }}</p>
-        @if (drivingOnly()) {
-          <p class="mt-1 text-sm text-slate-600">{{ data.session.startsAtUtc | date:"dd/MM/yyyy HH:mm" }} — {{ data.session.endsAtUtc | date:"HH:mm" }}</p>
-          @if (data.session.trainerDisplayName) { <p class="text-sm text-slate-600">{{ "execution.trainer" | t }} : {{ data.session.trainerDisplayName }}</p> }
-        }
-        <p class="text-xs text-slate-600">{{ ("stgFix.sessionStatus."+data.session.status) | t }}</p></div>
+        <p class="mt-1 text-sm text-slate-600">{{ data.session.startsAtUtc | date:"dd/MM/yyyy HH:mm" }} — {{ data.session.endsAtUtc | date:"HH:mm" }}</p>
+        @if (data.session.trainerDisplayName) { <p class="text-sm text-slate-600">{{ "execution.trainer" | t }} : {{ data.session.trainerDisplayName }}</p> }
+        <span class="inline-flex rounded-full px-2 py-1 text-xs font-semibold" [class]="data.session.status==='inprogress' ? 'bg-green-100 text-green-800' : data.session.status==='planned' ? 'bg-blue-100 text-blue-800' : 'bg-slate-200 text-slate-700'">{{ ("stgFix.sessionStatus."+data.session.status) | t }}</span>
+        @if (overtimeSeconds()>0) { <span class="ml-2 rounded-full bg-amber-100 px-2 py-1 text-xs font-semibold text-amber-900">{{ "execution.overtime" | t }} +{{ overtimeLabel() }}</span> }</div>
       <div class="flex flex-wrap gap-2">
         @if (data.canManage && data.session.status === "planned") {
           <button type="button" class="rounded-lg bg-[#2a64a2] px-3 py-2 text-sm font-semibold text-white" [disabled]="saving() || stale() || !!startWindowBlocker()" (click)="transition('start')">{{ "pedagogy.startSession" | t }}</button>
         }
-        @if (data.canManage && data.session.status === "inprogress") {
-          <button type="button" class="rounded-lg border bg-white px-3 py-2 text-sm font-semibold" [disabled]="saving() || stale() || !!running()" (click)="transition('complete')">{{ "execution.completeSession" | t }}</button>
+        @if (data.canEndLifecycle && data.session.status === "inprogress") {
+          <button type="button" class="rounded-lg border bg-white px-3 py-2 text-sm font-semibold" [disabled]="saving() || stale() || !!running()" (click)="beginLifecycle('complete')">{{ "execution.completeSession" | t }}</button>
+        }
+        @if (data.canEndLifecycle && !data.performances.length && (data.session.status==="planned" || data.session.status==="inprogress")) {
+          <button type="button" class="rounded-lg border border-red-200 px-3 py-2 text-sm font-semibold text-red-700" [disabled]="saving() || stale() || !!running()" (click)="beginLifecycle('cancel')">{{ "execution.cancelSession" | t }}</button>
         }
         @if (data.canManage && data.canOpenAttendance && canAttendance()) {
           <a routerLink="/presences" [queryParams]="{sessionId: data.session.id}" class="rounded-lg border bg-white px-3 py-2 text-sm text-[#2a64a2]">{{ "execution.attendance" | t }}</a>
         }
       </div>
     </div>
+    @if (data.canEndLifecycle && lifecycleAction()) {
+      <div class="mt-3 rounded-xl border p-3">
+        <label class="block text-sm font-semibold">{{ (lifecycleAction()==="cancel" ? "execution.cancelReason" : "execution.completeReason") | t }}
+          <textarea class="mt-1 block w-full rounded-lg border p-2" [ngModel]="lifecycleReason()" (ngModelChange)="lifecycleReason.set($event)" maxlength="1000" required></textarea>
+        </label>
+        <div class="mt-2 flex gap-2"><button type="button" class="rounded-lg bg-[#2a64a2] px-3 py-2 text-sm text-white disabled:opacity-50" [disabled]="saving() || stale() || !lifecycleReason().trim() || !!running()" (click)="submitLifecycle()">{{ "execution.confirmLifecycle" | t }}</button>
+          <button type="button" class="rounded-lg border px-3 py-2 text-sm" (click)="lifecycleAction.set(null)" [disabled]="saving()">{{ "execution.dismissLifecycle" | t }}</button></div>
+      </div>
+    }
+    @if (data.session.lifecycleReason) { <p class="mt-2 whitespace-pre-wrap text-sm">{{ "execution.lifecycleReason" | t }} : {{ data.session.lifecycleReason }} · {{ data.session.endedByName }}</p> }
     @if (data.canManage && data.session.status==="planned" && startWindowBlocker()) { <p role="status" class="mt-2 text-sm text-amber-800">{{ startWindowBlocker() | t }}</p> }
     @if (data.canManage && running()) { <p role="status" class="mt-2 text-sm text-amber-800">{{ "execution.completeBlocked" | t }}</p> }
     @if (!data.canManage && !data.canStop) { <p class="mt-3 text-sm text-slate-600">{{ "execution.readOnly" | t }}</p> }
@@ -107,7 +127,9 @@
         <h3 class="font-semibold">{{ "execution.roster" | t }} ({{ data.learners.length }})</h3>
         <div class="mt-2 flex flex-wrap gap-2">
           @for (learner of data.learners; track learner.id) {
-            <span class="rounded-md bg-slate-100 px-2 py-1 text-sm">{{ learner.name }}</span>
+            <span class="inline-flex items-center gap-2 rounded-md bg-slate-100 px-2 py-1 text-sm">{{ learner.name }}
+              @if (canRelease(learner.id)) { <button type="button" class="rounded border bg-white px-1 text-red-700" [disabled]="saving() || stale()" [attr.aria-label]="'execution.releaseParticipant' | t" (click)="releaseParticipant(learner.id)"><i class="ph ph-x" aria-hidden="true"></i></button> }
+            </span>
           } @empty { <p class="text-sm text-amber-800">{{ "execution.noLearners" | t }}</p> }
         </div>
       </div>
@@ -169,6 +191,7 @@
       </div>
     }
     <h3 class="mt-5 font-semibold">{{ (drivingOnly() ? "execution.rotationHistory" : "execution.history") | t }}</h3>
+    <p class="mt-1 text-sm text-slate-700"><strong>{{ "execution.trainer" | t }} :</strong> {{ data.session.trainerDisplayName || ("execution.unknownActor" | t) }} · <strong>{{ "execution.sessionInitiator" | t }} :</strong> {{ data.session.startedByName || ("execution.unknownActor" | t) }}</p>
     <div class="mt-2 space-y-2">
       @for (row of data.performances; track row.id) {
         <article class="rounded-xl border p-3">

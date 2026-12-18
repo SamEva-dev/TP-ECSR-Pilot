@@ -113,7 +113,7 @@ export class SessionExecutionComponent {
         trainerDisplayName:trainer.name,location:"",objective:"",supports:"",comments:"",
         participantEnrollmentIds:this.driveWholeCohort()?undefined:this.driveParticipants()},"/conduite");
       if(key===this.contextKey()&&!this.destroyed){
-        if(!created){this.actionError.set(true);return;}
+        if(!created){this.actionErrorKey.set(this.sessionStore.lastCreateErrorKey() || "execution.actionError");this.actionError.set(true);return;}
         this.showDrivingCreation.set(false);this.driveTitle.set("");
         this.saving.set(false);await this.chooseCohort(c.apiId,created.id);
       }
@@ -191,14 +191,56 @@ export class SessionExecutionComponent {
     if(id===this.selectedId() || !this.sessions().some(x=>x.id===id))return;
     if(await this.confirmAssessmentChange())await this.selectSession(id);
   }
-  readonly drivingStatus = signal("all");
-  readonly displayedSessions = computed(()=>this.drivingStatus()==="all"
-    ? this.sessions() : this.sessions().filter(x=>x.status===this.drivingStatus()));
+  async selectReadySession(id:string):Promise<void>{
+    if(id===this.selectedId() || !this.displayedSessions().some(x=>x.id===id))return;
+    if(await this.confirmAssessmentChange())await this.selectSession(id);
+  }
+  readonly drivingStatus = signal("active");
+  readonly displayedSessions = computed(()=>{
+    const status=this.drivingStatus(), now=this.clock()+this.offset();
+    return this.sessions().filter(x=>status==="active" ? x.status==="inprogress" ||
+      (x.status==="planned" && !sessionStartBlocker(x.startsAtUtc,x.endsAtUtc,now)) :
+      status==="all" || x.status===status);
+  });
+  readonly lifecycleAction = signal<"complete"|"cancel"|null>(null);
+  readonly lifecycleReason = signal("");
+  readonly overtimeSeconds = computed(()=>{
+    const row=this.detail()?.session;
+    if(!row)return 0;
+    return row.status==="inprogress" ? Math.max(0,Math.floor((this.clock()+this.offset()-Date.parse(row.endsAtUtc))/1000)) : row.overtimeSeconds ?? 0;
+  });
+  overtimeLabel():string {
+    const n=this.overtimeSeconds();
+    return [Math.floor(n/3600),Math.floor(n/60)%60,n%60].map(x=>String(x).padStart(2,"0")).join(":");
+  }
+  beginLifecycle(action:"complete"|"cancel"):void {
+    this.lifecycleReason.set("");this.lifecycleAction.set(action);
+  }
+  async submitLifecycle():Promise<void>{
+    const row=this.detail(), action=this.lifecycleAction(), reason=this.lifecycleReason().trim(), key=this.contextKey();
+    if(!row?.canEndLifecycle || !action || !reason || reason.length>1000 || this.running() || this.saving() ||
+      (action==="complete" ? row.session.status!=="inprogress" : !["planned","inprogress"].includes(row.session.status)))return;
+    if(!await this.confirmAssessmentChange() || key!==this.contextKey())return;
+    await this.mutate(async()=>{if(action==="complete")await this.delivery.complete(row.session.id,reason);else await this.delivery.cancel(row.session.id,reason);return this.api.get(row.session.id);},()=>{this.lifecycleAction.set(null);this.lifecycleReason.set("");});
+  }
+  async releaseParticipant(id:string):Promise<void>{
+    const d=this.detail(), key=this.contextKey();
+    if(!d?.canEndLifecycle || !["planned","inprogress"].includes(d.session.status) || d.learners.length<=1 ||
+      !d.learners.some(x=>x.id===id) || d.performances.some(p=>!p.enrollmentId || p.enrollmentId===id))return;
+    if(!await this.confirmAssessmentChange() || key!==this.contextKey() ||
+      !await this.confirmation.ask({message:"execution.releaseConfirm",tone:"warning",subject:d.learners.find(x=>x.id===id)?.name}) || key!==this.contextKey())return;
+    await this.mutate(async()=>{await this.delivery.releaseParticipant(d.session.id,id);return this.api.get(d.session.id);},()=>{if(this.enrollment()===id)this.enrollment.set("");});
+  }
+  canRelease(id:string):boolean {
+    const d=this.detail();
+    return !!d?.canEndLifecycle && ["planned","inprogress"].includes(d.session.status) && d.learners.length>1 &&
+      !d.performances.some(p=>!p.enrollmentId || p.enrollmentId===id);
+  }
   async changeStatusFilter(status:string, control:HTMLSelectElement):Promise<void>{
     control.value=this.drivingStatus();
-    if(!["all","planned","inprogress","completed","cancelled"].includes(status)||this.saving())return;
+    if(!["active","all","planned","inprogress","completed","cancelled"].includes(status)||this.saving())return;
     const selected=this.sessions().find(x=>x.id===this.selectedId());
-    if(status!=="all" && selected && selected.status!==status){
+    if(status!=="all" && selected && (status==="active" ? !(selected.status==="inprogress" || selected.status==="planned" && !sessionStartBlocker(selected.startsAtUtc,selected.endsAtUtc,this.clock()+this.offset())) : selected.status!==status)){
       if(!await this.confirmAssessmentChange())return;
       ++this.detailGeneration;this.resetDraft();this.selectedId.set("");this.detail.set(null);
       this.loading.set(false);this.error.set(false);this.stale.set(false);this.actionError.set(false);
@@ -253,6 +295,7 @@ export class SessionExecutionComponent {
     return JSON.stringify([this.scope,this.session.session()?.userId,this.session.session()?.organizationId,this.activeCohort(),this.selectedId(),this.workspace.selection(),this.enabled()]);
   }
   private resetDraft(session?:ExecutionSessionChoice): void {
+    this.lifecycleAction.set(null);this.lifecycleReason.set("");
     this.draftSessionId=session?.id ?? "";
     this.kind.set(session?.type==="driving" || this.drivingOnly() ? "driving" :
       session?.type==="presentation" ? "presentation" : session?.type==="evaluation" ? "practice" : "lecture");
@@ -261,14 +304,18 @@ export class SessionExecutionComponent {
   }
   async chooseCohort(id:string, preferredSession=""): Promise<void> {
     if (this.destroyed || !this.enabled() || !this.cohorts().some(c=>c.apiId===id)) return;
-    this.activeCohort.set(id);if(this.drivingOnly())this.cohortSelected.emit(id);this.showDrivingCreation.set(false);++this.driveRosterGeneration;this.driveLearners.set([]);this.driveParticipants.set([]);this.driveTitle.set("");this.driveTrainer.set("");this.selectedId.set("");this.detail.set(null);this.choices.set([]);this.drivingStatus.set("all");
+    this.activeCohort.set(id);if(this.drivingOnly())this.cohortSelected.emit(id);this.showDrivingCreation.set(false);++this.driveRosterGeneration;this.driveLearners.set([]);this.driveParticipants.set([]);this.driveTitle.set("");this.driveTrainer.set("");this.selectedId.set("");this.detail.set(null);this.choices.set([]);this.drivingStatus.set("active");
     ++this.detailGeneration;this.resetDraft();this.error.set(false);this.stale.set(false);this.loading.set(true);
     const sequence=++this.listGeneration, scope=this.scope;
     try {
       const rows=await this.api.list(id);
       if (this.destroyed || sequence!==this.listGeneration || scope!==this.scope || id!==this.activeCohort() || !this.cohorts().some(c=>c.apiId===id)) return;
       this.choices.set(rows.filter(x=>x.cohortId===id));
-      if (preferredSession && this.sessions().some(x=>x.id===preferredSession)) await this.selectSession(preferredSession);
+      if (preferredSession && this.sessions().some(x=>x.id===preferredSession)) {
+        const preferred=this.sessions().find(x=>x.id===preferredSession)!;
+        if(!this.displayedSessions().some(x=>x.id===preferredSession))this.drivingStatus.set(preferred.status);
+        await this.selectSession(preferredSession);
+      }
     } catch { if(sequence===this.listGeneration && scope===this.scope) this.error.set(true); }
     finally {if(sequence===this.listGeneration) this.loading.set(false);}
   }
@@ -301,7 +348,9 @@ export class SessionExecutionComponent {
     if(initial)this.resetDraft(row.session);
     if(row.session.type==="driving")this.kind.set("driving");
     this.choices.update(rows=>rows.map(x=>x.id===row.session.id?row.session:x));
-    if(this.drivingStatus()!=="all"&&this.drivingStatus()!==row.session.status)this.drivingStatus.set(row.session.status);
+    if(this.drivingStatus()==="active" && (row.session.status==="completed" || row.session.status==="cancelled"))
+      this.drivingStatus.set(row.session.status);
+    else if(this.drivingStatus()!=="all"&&this.drivingStatus()!=="active"&&this.drivingStatus()!==row.session.status)this.drivingStatus.set(row.session.status);
   }
   private async loadDetail(showLoading:boolean): Promise<void> {
     const id=this.selectedId(); if(!id)return;
@@ -360,10 +409,10 @@ export class SessionExecutionComponent {
       if(row.kind==="driving" && row.enrollmentId)this.drivingAssessmentSaved.emit(row.enrollmentId);
     });
   }
-  async transition(action:"start"|"complete"):Promise<void>{
-    if(!this.detail()?.canManage || (action==="start"?this.detail()?.session.status!=="planned"||!!this.startWindowBlocker():this.detail()?.session.status!=="inprogress"||!!this.running()))return;
+  async transition(action:"start"):Promise<void>{
+    if(action!=="start" || !this.detail()?.canManage || this.detail()?.session.status!=="planned" || this.startWindowBlocker())return;
     const id=this.selectedId();
-    await this.mutate(async()=>{if(action==="start")await this.delivery.start(id);else await this.delivery.complete(id);return this.api.get(id);},()=>undefined);
+    await this.mutate(async()=>{await this.delivery.start(id);return this.api.get(id);},()=>undefined);
   }
   private async mutate(action:()=>Promise<SessionExecution>,done:()=>void):Promise<void>{
     if(this.saving()||this.stale()||!this.selectedId())return;

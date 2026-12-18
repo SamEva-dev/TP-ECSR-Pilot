@@ -2,7 +2,7 @@ import { SessionService } from "../../core/session/session.service";
 import { SessionExecutionComponent } from "../session-execution/session-execution.component";
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal } from "@angular/core";
 import { firstValueFrom } from "rxjs";
-import { StudentProfileApiService, type CompetencyDefinitionApi } from "../../core/students/student-profile-api.service";
+import { StudentProfileApiService } from "../../core/students/student-profile-api.service";
 import { currentSessionDefaults, parisClock, parisInstant, isPastSessionStart, sessionStartBlocker } from "../../core/training-delivery/paris-time";
 import type { LearnerProfileApi } from "../../core/students/student-profile-api.service";
 import { FormsModule } from "@angular/forms";
@@ -42,10 +42,6 @@ export class SessionsComponent {
   readonly canOpenAttendance = () => this.access.can("attendance.view");
   readonly store = inject(TrainingSessionApiStoreService);
   private readonly profileApi = inject(StudentProfileApiService);
-  readonly workedOptions = signal<CompetencyDefinitionApi[]>([]);
-  readonly workedSelected = signal<string[]>([]);
-  readonly workedLoadError = signal(false);
-  private workedRequest = 0;
   readonly promotionChoice = signal("");
   readonly selectedParticipants = signal<string[]>([]);
   readonly ownSessionFilter = signal<"all" | "planned" | "inprogress" | "completed" | "cancelled">("all");
@@ -53,20 +49,6 @@ export class SessionsComponent {
     const filter = this.ownSessionFilter();
     return this.store.sessions().filter(row => filter === "all" || row.status === filter);
   });
-  async loadWorked(): Promise<void> {
-    const request = ++this.workedRequest;
-    const cohort = this.workspace.contextCohorts().find(c => c.id === this.promotionChoice());
-    this.workedOptions.set([]); this.workedSelected.set([]); this.workedLoadError.set(false);
-    if (!cohort?.referentialVersionId || !this.canManageSessions()) return;
-    try {
-      const rows = await firstValueFrom(this.profileApi.competencyDefinitions(cohort.referentialVersionId));
-      if (request === this.workedRequest && this.active)
-        this.workedOptions.set(rows.filter(x => x.active).sort((a,b) => a.sortOrder-b.sortOrder));
-    } catch { if (request === this.workedRequest && this.active) this.workedLoadError.set(true); }
-  }
-  toggleWorked(id: string, checked: boolean): void {
-    this.workedSelected.update(rows => checked ? [...new Set([...rows,id])] : rows.filter(x => x !== id));
-  }
   readonly wholeCohort = signal(true);
   readonly participantsSignal=signal<LearnerProfileApi[]>([]);
   readonly participantLoading=signal(false);
@@ -146,7 +128,6 @@ export class SessionsComponent {
     },1000);
     inject(DestroyRef).onDestroy(() => { this.active = false; ++this.participantGeneration;clearInterval(timer); });
     effect(()=>{this.workspace.selection();this.actorSession.session();const id=this.promotionChoice();void this.loadParticipants(id);});
-    effect(() => { this.promotionChoice(); this.workspace.selection(); this.selectedType(); void this.loadWorked(); });
     effect(() => {
       const options = this.promotions;
       if (!options.some((item) => item.id === this.promotionId)) {
@@ -245,14 +226,12 @@ export class SessionsComponent {
       supports: this.supports.trim(),
       comments: this.comments.trim(),
       participantEnrollmentIds: this.wholeCohort() ? undefined : participants,
-      workedCompetencyIds: this.workedSelected().filter(id => this.workedOptions().some(x => x.id === id)),
     });
     if (!created || !this.active) return;
     this.theme = "";
     this.objectives = "";
     this.supports = "";
     this.comments = "";
-    this.workedSelected.set([]);
     this.resetParticipants();
     if (openAttendance && this.canOpenAttendance()) {
       const navigated = await this.router.navigate(["/presences"], {
@@ -266,13 +245,6 @@ export class SessionsComponent {
     if (!this.canManageSessions() || this.completing() || session.status !== "planned" || this.startBlocker(session)) return;
     this.completing.set(true);
     try { await this.store.start(session.id); }
-    finally { this.completing.set(false); }
-  }
-
-  async completeSession(session: ProgrammedSession): Promise<void> {
-    if (!this.canManageSessions() || this.completing() || session.status === "completed" || session.status === "cancelled") return;
-    this.completing.set(true);
-    try { await this.store.complete(session.id); }
     finally { this.completing.set(false); }
   }
 
