@@ -1,41 +1,99 @@
 @if (summary(); as row) {
-  <section class="grid gap-3 md:grid-cols-2" [attr.aria-label]="'learnerDashboard.title' | t">
-    <article class="rounded-[17px] border border-[#dfe5ec] bg-white p-4">
-      <h2 class="flex items-center gap-2 text-[15px] font-bold"><i class="ph ph-clock text-xl text-[#2a64a2]" aria-hidden="true"></i>{{ "learnerDashboard.training" | t }}</h2>
-      <dl class="mt-3 grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
-        <div><dt class="text-[#637083]">{{ "learnerDashboard.completed" | t }}</dt><dd class="mt-1 text-xl font-bold">{{ minutes(row.completedMinutes) }}</dd></div>
-        <div><dt class="text-[#637083]">{{ "learnerDashboard.planned" | t }}</dt><dd class="mt-1 text-xl font-bold">{{ minutes(row.plannedMinutes) }}</dd></div>
-        <div><dt class="text-[#637083]">{{ "learnerDashboard.catchup" | t }}</dt><dd class="mt-1 text-xl font-bold">{{ minutes(row.catchupMinutes) }}</dd></div>
-        <div class="border-t border-[#e7ecf1] pt-3"><dt class="text-[#637083]">{{ "studentDetail.hours.categories.classroom" | t }}</dt><dd class="font-semibold">{{ minutes(row.classroomMinutes) }}</dd></div>
-        <div class="border-t border-[#e7ecf1] pt-3"><dt class="text-[#637083]">{{ "studentDetail.hours.categories.driving" | t }}</dt><dd class="font-semibold">{{ minutes(row.drivingMinutes) }}</dd></div>
-        <div class="border-t border-[#e7ecf1] pt-3"><dt class="text-[#637083]">{{ "studentDetail.hours.categories.internship" | t }}</dt><dd class="font-semibold">{{ minutes(row.internshipMinutes) }}</dd></div>
+  <section class="grid min-w-0 gap-4 lg:grid-cols-2" [attr.aria-label]="'learnerDashboard.title' | t">
+    <!-- Training volume: exact reporting minutes, not a local estimate. -->
+    <article class="min-w-0 overflow-hidden rounded-[20px] border border-blue-100 bg-white shadow-sm">
+      <div class="bg-gradient-to-br from-[#1c4879] to-[#3079be] p-5 text-white">
+        <h2 class="flex items-center gap-3 text-[15px] font-semibold text-blue-50">
+          <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-white/15"><i class="ph ph-clock text-[23px]" aria-hidden="true"></i></span>
+          {{ "learnerDashboard.training" | t }}
+        </h2>
+        <dl class="mt-4 grid grid-cols-2 gap-3">
+          <div class="col-span-2">
+            <dt class="text-sm text-blue-100">{{ "learnerDashboard.completed" | t }}</dt>
+            <dd class="mt-1 break-words text-[33px] leading-tight font-extrabold tabular-nums tracking-tight sm:text-[38px]">{{ minutes(row.completedMinutes) }}</dd>
+          </div>
+          <div class="rounded-xl bg-white/10 p-3">
+            <dt class="text-xs text-blue-100">{{ "learnerDashboard.planned" | t }}</dt>
+            <dd class="mt-1 font-bold tabular-nums sm:text-lg">{{ minutes(row.plannedMinutes) }}</dd>
+          </div>
+          <div class="rounded-xl bg-[#ffedc5] p-3 text-[#754a05]">
+            <dt class="flex items-center gap-1 text-xs"><i class="ph ph-hourglass" aria-hidden="true"></i>{{ "learnerDashboard.catchup" | t }}</dt>
+            <dd class="mt-1 font-bold tabular-nums sm:text-lg">{{ minutes(row.catchupMinutes) }}</dd>
+          </div>
+        </dl>
+      </div>
+      <dl class="grid grid-cols-1 gap-2 p-4 sm:grid-cols-3">
+        <div class="flex min-w-0 items-center gap-2 rounded-xl bg-blue-50 p-3 sm:flex-col sm:items-start">
+          <i class="ph ph-chalkboard-teacher text-xl text-blue-700" aria-hidden="true"></i>
+          <div class="min-w-0"><dt class="text-xs text-slate-600">{{ "studentDetail.hours.categories.classroom" | t }}</dt><dd class="mt-1 font-bold text-blue-900 tabular-nums">{{ minutes(row.classroomMinutes) }}</dd></div>
+        </div>
+        <div class="flex min-w-0 items-center gap-2 rounded-xl bg-violet-50 p-3 sm:flex-col sm:items-start">
+          <i class="ph ph-car text-xl text-violet-700" aria-hidden="true"></i>
+          <div class="min-w-0"><dt class="text-xs text-slate-600">{{ "studentDetail.hours.categories.driving" | t }}</dt><dd class="mt-1 font-bold text-violet-900 tabular-nums">{{ minutes(row.drivingMinutes) }}</dd></div>
+        </div>
+        <div class="flex min-w-0 items-center gap-2 rounded-xl bg-teal-50 p-3 sm:flex-col sm:items-start">
+          <i class="ph ph-briefcase text-xl text-teal-700" aria-hidden="true"></i>
+          <div class="min-w-0"><dt class="text-xs text-slate-600">{{ "studentDetail.hours.categories.internship" | t }}</dt><dd class="mt-1 font-bold text-teal-900 tabular-nums">{{ minutes(row.internshipMinutes) }}</dd></div>
+        </div>
       </dl>
     </article>
-    <article class="rounded-[17px] border border-[#dfe5ec] bg-white p-4">
-      <h2 class="flex items-center gap-2 text-[15px] font-bold"><i class="ph ph-clipboard-text text-xl text-[#2a64a2]" aria-hidden="true"></i>{{ "learnerDashboard.attendance" | t }}</h2>
-      <dl class="mt-3 grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
-        <div><dt class="text-[#637083]">{{ "learnerDashboard.attendanceRate" | t }}</dt><dd class="mt-1 text-xl font-bold">{{ attendance(row.attendanceExpectedMinutes, row.attendanceRate) }}</dd></div>
-        <div><dt class="text-[#637083]">{{ "learnerDashboard.attended" | t }}</dt><dd class="mt-1 text-xl font-bold">{{ minutes(row.attendancePresentMinutes) }}</dd></div>
-        <div><dt class="text-[#637083]">{{ "learnerDashboard.expected" | t }}</dt><dd class="mt-1 text-xl font-bold">{{ minutes(row.attendanceExpectedMinutes) }}</dd></div>
-      </dl>
-      <dl class="mt-3 grid grid-cols-2 gap-2 border-t border-[#e7ecf1] pt-3 text-sm sm:grid-cols-4">
-        <div><dt class="text-[#637083]">{{ "learnerDashboard.present" | t }}</dt><dd class="font-semibold">{{ count(row.presentCount) }}</dd></div>
-        <div><dt class="text-[#637083]">{{ "learnerDashboard.late" | t }}</dt><dd class="font-semibold">{{ count(row.lateCount) }}</dd></div>
-        <div><dt class="text-[#637083]">{{ "learnerDashboard.absent" | t }}</dt><dd class="font-semibold">{{ count(row.absentCount) }}</dd></div>
-        <div><dt class="text-[#637083]">{{ "learnerDashboard.excused" | t }}</dt><dd class="font-semibold">{{ count(row.excusedCount) }}</dd></div>
+
+    <!-- Attendance: an unavailable rate remains a dash; color identifies the category, not a judgment. -->
+    <article class="min-w-0 overflow-hidden rounded-[20px] border border-teal-100 bg-white shadow-sm">
+      <div class="bg-gradient-to-br from-[#115e59] to-[#0d8079] p-5 text-white">
+        <h2 class="flex items-center gap-3 text-[15px] font-semibold text-teal-50">
+          <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-white/15"><i class="ph ph-clipboard-text text-[23px]" aria-hidden="true"></i></span>
+          {{ "learnerDashboard.attendance" | t }}
+        </h2>
+        <dl class="mt-4 grid grid-cols-2 gap-3">
+          <div class="col-span-2">
+            <dt class="text-sm text-teal-100">{{ "learnerDashboard.attendanceRate" | t }}</dt>
+            <dd class="mt-1 text-[33px] leading-tight font-extrabold tabular-nums tracking-tight sm:text-[38px]">{{ attendance(row.attendanceExpectedMinutes, row.attendanceRate) }}</dd>
+          </div>
+          <div class="rounded-xl bg-white/10 p-3">
+            <dt class="text-xs text-teal-100">{{ "learnerDashboard.attended" | t }}</dt>
+            <dd class="mt-1 font-bold tabular-nums sm:text-lg">{{ minutes(row.attendancePresentMinutes) }}</dd>
+          </div>
+          <div class="rounded-xl bg-white/10 p-3">
+            <dt class="text-xs text-teal-100">{{ "learnerDashboard.expected" | t }}</dt>
+            <dd class="mt-1 font-bold tabular-nums sm:text-lg">{{ minutes(row.attendanceExpectedMinutes) }}</dd>
+          </div>
+        </dl>
+      </div>
+      <dl class="grid grid-cols-2 gap-2 p-4 sm:grid-cols-4">
+        <div class="min-w-0 rounded-xl bg-emerald-50 p-3">
+          <dt class="flex flex-wrap items-center gap-1 text-xs text-emerald-800"><i class="ph ph-check-circle text-base" aria-hidden="true"></i>{{ "learnerDashboard.present" | t }}</dt>
+          <dd class="mt-2 text-xl font-extrabold text-emerald-900 tabular-nums">{{ count(row.presentCount) }}</dd>
+        </div>
+        <div class="min-w-0 rounded-xl bg-amber-50 p-3">
+          <dt class="flex flex-wrap items-center gap-1 text-xs text-amber-900"><i class="ph ph-clock-countdown text-base" aria-hidden="true"></i>{{ "learnerDashboard.late" | t }}</dt>
+          <dd class="mt-2 text-xl font-extrabold text-amber-900 tabular-nums">{{ count(row.lateCount) }}</dd>
+        </div>
+        <div class="min-w-0 rounded-xl bg-rose-50 p-3">
+          <dt class="flex flex-wrap items-center gap-1 text-xs text-rose-800"><i class="ph ph-x-circle text-base" aria-hidden="true"></i>{{ "learnerDashboard.absent" | t }}</dt>
+          <dd class="mt-2 text-xl font-extrabold text-rose-900 tabular-nums">{{ count(row.absentCount) }}</dd>
+        </div>
+        <div class="min-w-0 rounded-xl bg-slate-100 p-3">
+          <dt class="flex flex-wrap items-center gap-1 text-xs text-slate-700"><i class="ph ph-note-pencil text-base" aria-hidden="true"></i>{{ "learnerDashboard.excused" | t }}</dt>
+          <dd class="mt-2 text-xl font-extrabold text-slate-800 tabular-nums">{{ count(row.excusedCount) }}</dd>
+        </div>
       </dl>
     </article>
-    <article class="rounded-[17px] border border-[#dfe5ec] bg-white p-4 md:col-span-2">
-      <h2 class="flex items-center gap-2 text-[15px] font-bold"><i class="ph ph-presentation-chart text-xl text-[#2a64a2]" aria-hidden="true"></i>{{ "studentDetail.overview.sheetsTitle" | t }}</h2>
-      <dl class="mt-3 grid grid-cols-2 gap-3 text-sm sm:grid-cols-3 xl:grid-cols-5">
-        <div><dt class="text-[#637083]">{{ "learnerDashboard.totalTopics" | t }}</dt><dd class="mt-1 text-xl font-bold">{{ count(row.totalTopics) }}</dd></div>
-        <div><dt class="text-[#637083]">{{ "studentDetail.overview.prepared" | t }}</dt><dd class="mt-1 text-xl font-bold">{{ count(row.preparedTopics) }}</dd></div>
-        <div><dt class="text-[#637083]">{{ "studentDetail.overview.presented" | t }}</dt><dd class="mt-1 text-xl font-bold">{{ count(row.presentedTopics) }}</dd></div>
-        <div><dt class="text-[#637083]">{{ "studentDetail.overview.validated" | t }}</dt><dd class="mt-1 text-xl font-bold">{{ count(row.validatedTopics) }}</dd></div>
-        <div><dt class="text-[#637083]">{{ "studentDetail.overview.rework" | t }}</dt><dd class="mt-1 text-xl font-bold">{{ count(row.reworkTopics) }}</dd></div>
+
+    <article class="min-w-0 rounded-[20px] border border-violet-100 bg-white p-5 shadow-sm lg:col-span-2">
+      <h2 class="flex items-center gap-3 text-[15px] font-bold text-slate-900">
+        <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-violet-100 text-violet-700"><i class="ph ph-presentation-chart text-[23px]" aria-hidden="true"></i></span>
+        {{ "studentDetail.overview.sheetsTitle" | t }}
+      </h2>
+      <dl class="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">
+        <div class="min-w-0 rounded-xl bg-slate-100 p-3"><dt class="text-xs text-slate-700">{{ "learnerDashboard.totalTopics" | t }}</dt><dd class="mt-2 text-2xl font-extrabold text-slate-900 tabular-nums">{{ count(row.totalTopics) }}</dd></div>
+        <div class="min-w-0 rounded-xl bg-blue-50 p-3"><dt class="text-xs text-blue-800">{{ "studentDetail.overview.prepared" | t }}</dt><dd class="mt-2 text-2xl font-extrabold text-blue-900 tabular-nums">{{ count(row.preparedTopics) }}</dd></div>
+        <div class="min-w-0 rounded-xl bg-violet-50 p-3"><dt class="text-xs text-violet-800">{{ "studentDetail.overview.presented" | t }}</dt><dd class="mt-2 text-2xl font-extrabold text-violet-900 tabular-nums">{{ count(row.presentedTopics) }}</dd></div>
+        <div class="min-w-0 rounded-xl bg-emerald-50 p-3"><dt class="text-xs text-emerald-800">{{ "studentDetail.overview.validated" | t }}</dt><dd class="mt-2 text-2xl font-extrabold text-emerald-900 tabular-nums">{{ count(row.validatedTopics) }}</dd></div>
+        <div class="min-w-0 rounded-xl bg-amber-50 p-3"><dt class="text-xs text-amber-900">{{ "studentDetail.overview.rework" | t }}</dt><dd class="mt-2 text-2xl font-extrabold text-amber-900 tabular-nums">{{ count(row.reworkTopics) }}</dd></div>
       </dl>
     </article>
   </section>
 } @else {
-  <p role="status" class="rounded-[17px] border border-[#dfe5ec] bg-white p-4 text-sm text-[#637083]">{{ "learnerDashboard.unavailable" | t }}</p>
+  <p role="status" class="rounded-[20px] border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700"><i class="ph ph-info mr-2" aria-hidden="true"></i>{{ "learnerDashboard.unavailable" | t }}</p>
 }
