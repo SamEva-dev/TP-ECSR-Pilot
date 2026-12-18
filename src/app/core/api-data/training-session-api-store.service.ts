@@ -15,7 +15,8 @@ import {
   type TrainingSessionModality,
   type TrainingSessionType,
 } from "../training-delivery/training-delivery-api.service";
-import { PARIS_ZONE, parisInstant } from "../training-delivery/paris-time";
+import { PARIS_ZONE, parisInstant, isPastSessionStart } from "../training-delivery/paris-time";
+import { sessionErrorKey } from "../training-delivery/session-error-key";
 import { WorkspaceContextService } from "../workspace/workspace-context.service";
 
 export interface TrainerOption { id: string; name: string; }
@@ -83,6 +84,7 @@ export class TrainingSessionApiStoreService {
     const targetStart = parisInstant(targetDate, `${parts["hour"]}:${parts["minute"]}`);
     // An ambiguous or nonexistent local time (DST transition) must be resolved explicitly.
     if (!targetStart) { this.notifications.error("planning.drag.invalidTime", "/planning"); return false; }
+    if(isPastSessionStart(targetStart)){this.notifications.error("execution.dateInPast","/planning");return false;}
     const targetEnd = new Date(new Date(targetStart).getTime() + duration).toISOString();
     const generation = this.generation;
     try {
@@ -103,8 +105,7 @@ export class TrainingSessionApiStoreService {
       if (generation === this.generation && this.visibleCohortApiIds().includes(updated.cohortId)) this.upsert(updated);
       return true;
     } catch (error: unknown) {
-      const conflict = (error as { status?: number } | null)?.status === 409 && apiErrorCode(error) === "SESSION_TRAINER_SCHEDULE_CONFLICT";
-      this.notifications.error(apiErrorCode(error) === "SESSION_COHORT_SCHEDULE_CONFLICT" ? "planning.real.cohortScheduleConflict" : conflict ? "planning.real.trainerScheduleConflict" : "planning.drag.saveError", "/planning");
+      this.notifications.error(sessionErrorKey(error,"planning.drag.saveError"), "/planning");
       return false;
     }
   }
@@ -117,7 +118,7 @@ export class TrainingSessionApiStoreService {
       const updated = this.normalize(await this.api.start(id));
       if (generation !== this.generation) return false;
       this.upsert(updated); await this.reload(); return true;
-    } catch { this.notifications.error("sessions.real.saveError", "/seances"); return false; }
+    } catch (error) { this.notifications.error(sessionErrorKey(error,"sessions.real.saveError"), "/seances"); return false; }
   }
 
   async complete(id: string): Promise<boolean> {
@@ -262,6 +263,9 @@ export class TrainingSessionApiStoreService {
       return null;
     }
 
+    if(isPastSessionStart(startsAtUtc) || Date.parse(endsAtUtc)<=Date.now()){
+      this.notifications.error("execution.dateInPast",errorPath);return null;
+    }
     const request: CreateTrainingSessionApiRequest = {
       cohortId: cohortApiId,
       type: this.type(value.type),
@@ -335,9 +339,7 @@ export class TrainingSessionApiStoreService {
       }
       return currentScope() && this.visibleCohortApiIds().includes(created.cohortId) ? created : null;
     } catch (error: unknown) {
-      const conflict = (error as { status?: number } | null)?.status === 409
-        && apiErrorCode(error) === "SESSION_TRAINER_SCHEDULE_CONFLICT";
-      if (currentScope()) this.notifications.error(apiErrorCode(error) === "SESSION_COHORT_SCHEDULE_CONFLICT" ? "planning.real.cohortScheduleConflict" : conflict ? "planning.real.trainerScheduleConflict" : "sessions.real.saveError", errorPath);
+      if (currentScope()) this.notifications.error(sessionErrorKey(error,"sessions.real.saveError"), errorPath);
       return null;
     } finally { this.creating.set(false); }
   }

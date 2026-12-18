@@ -3,7 +3,8 @@ import { SessionExecutionComponent } from "../session-execution/session-executio
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal } from "@angular/core";
 import { firstValueFrom } from "rxjs";
 import { StudentProfileApiService, type CompetencyDefinitionApi } from "../../core/students/student-profile-api.service";
-import { StudentApiStoreService } from "../../core/api-data/student-api-store.service";
+import { currentSessionDefaults, parisClock, parisInstant, isPastSessionStart, sessionStartBlocker } from "../../core/training-delivery/paris-time";
+import type { LearnerProfileApi } from "../../core/students/student-profile-api.service";
 import { FormsModule } from "@angular/forms";
 import { Router, RouterLink } from "@angular/router";
 import { TrainingSessionApiStoreService } from "../../core/api-data/training-session-api-store.service";
@@ -40,7 +41,6 @@ export class SessionsComponent {
   private active = true;
   readonly canOpenAttendance = () => this.access.can("attendance.view");
   readonly store = inject(TrainingSessionApiStoreService);
-  private readonly learners = inject(StudentApiStoreService);
   private readonly profileApi = inject(StudentProfileApiService);
   readonly workedOptions = signal<CompetencyDefinitionApi[]>([]);
   readonly workedSelected = signal<string[]>([]);
@@ -68,9 +68,24 @@ export class SessionsComponent {
     this.workedSelected.update(rows => checked ? [...new Set([...rows,id])] : rows.filter(x => x !== id));
   }
   readonly wholeCohort = signal(true);
-  get participantOptions() {
-    const cohort = this.workspace.contextCohorts().find(c => c.id === this.promotionId);
-    return this.learners.students().filter(x => x.promotionId === cohort?.apiId && x.enrollmentStatus === "active" && !!x.enrollmentId);
+  readonly participantsSignal=signal<LearnerProfileApi[]>([]);
+  readonly participantLoading=signal(false);
+  readonly participantError=signal(false);
+  private participantGeneration=0;
+  get participantOptions(){return this.participantsSignal();}
+  reloadParticipants():void{void this.loadParticipants(this.promotionChoice());}
+  private async loadParticipants(id:string):Promise<void>{
+    const generation=++this.participantGeneration;
+    const cohort=this.workspace.contextCohorts().find(c=>c.id===id);
+    this.participantsSignal.set([]);this.selectedParticipants.set([]);this.participantError.set(false);
+    if(!cohort?.apiId||!this.canManageSessions()){this.participantLoading.set(false);return;}
+    this.participantLoading.set(true);
+    try{
+      const rows=await firstValueFrom(this.profileApi.cohortLearners(cohort.apiId));
+      if(generation===this.participantGeneration&&this.active)
+        this.participantsSignal.set(rows.filter(x=>x.cohortId===cohort.apiId&&x.enrollmentStatus.toLowerCase()==="active"&&!!x.enrollmentId));
+    }catch{if(generation===this.participantGeneration&&this.active)this.participantError.set(true);}
+    finally{if(generation===this.participantGeneration)this.participantLoading.set(false);}
   }
   resetParticipants(): void { this.selectedParticipants.set([]); this.wholeCohort.set(true); this.promotionChoice.set(this.promotionId); }
   toggleParticipant(id: string, checked: boolean): void {
@@ -88,9 +103,20 @@ export class SessionsComponent {
   executionCohort(id:string):string { return this.store.apiSessions().find(x=>x.id===id)?.cohortId ?? ""; }
   readonly modalities: SessionModality[] = ["onsite", "remote-live", "remote-async", "practical"];
 
-  date = this.today();
-  start = "08:00";
-  end = "12:00";
+  private initialTimes=currentSessionDefaults(Date.now(),240);
+  readonly clock=signal(Date.now());
+  readonly minDate=computed(()=>parisClock(this.clock()).date);
+  get minimumStart():string{return this.date===this.minDate()?parisClock(this.clock()).time:"00:00";}
+  private timeTouched=false;
+  private endTouched=false;
+  date=this.initialTimes.date;
+  start=this.initialTimes.start;
+  end=this.initialTimes.end;
+  markTimeEdited(field:"date"|"start"|"end"):void{if(field==="end")this.endTouched=true;else this.timeTouched=true;}
+  startBlocker(session:ProgrammedSession):string{
+    const row=this.store.apiSessions().find(x=>x.id===session.id);
+    return row?sessionStartBlocker(row.startsAtUtc,row.endsAtUtc,this.clock()):"";
+  }
   trainer = "";
   promotionId = "";
   selectedType = signal<PedagogicalSessionType>("classroom");
@@ -100,7 +126,7 @@ export class SessionsComponent {
   supports = "";
   comments = "";
   readonly completing = signal(false);
-  readonly validationError = signal<"" | "required" | "trainer" | "trainerUnavailable" | "time">("");
+  readonly validationError = signal<"" | "required" | "trainer" | "trainerUnavailable" | "time" | "past">("");
 
   get trainers() { return this.store.trainers(); }
 
@@ -111,7 +137,15 @@ export class SessionsComponent {
   }
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => { this.active = false; });
+    const timer=setInterval(()=>{
+      this.clock.set(Date.now());
+      if(!this.timeTouched&&!this.store.creating()){
+        const times=currentSessionDefaults(Date.now(),240);
+        this.date=times.date;this.start=times.start;if(!this.endTouched)this.end=times.end;
+      }
+    },1000);
+    inject(DestroyRef).onDestroy(() => { this.active = false; ++this.participantGeneration;clearInterval(timer); });
+    effect(()=>{this.workspace.selection();this.actorSession.session();const id=this.promotionChoice();void this.loadParticipants(id);});
     effect(() => { this.promotionChoice(); this.workspace.selection(); this.selectedType(); void this.loadWorked(); });
     effect(() => {
       const options = this.promotions;
@@ -190,9 +224,11 @@ export class SessionsComponent {
     if (!trainerId || (this.canAssignTrainer() && !this.trainers.some((item) => item.id === trainerId))) {
       this.validationError.set("trainer"); return;
     }
-    if (this.start >= this.end) { this.validationError.set("time"); return; }
+    const start=parisInstant(this.date,this.start),end=parisInstant(this.date,this.end);
+    if (!start||!end||start>=end) { this.validationError.set("time"); return; }
+    if(isPastSessionStart(start)||Date.parse(end)<=Date.now()){this.validationError.set("past");return;}
     const participants = this.selectedParticipants().filter(id => this.participantOptions.some(x => x.enrollmentId === id));
-    if (!this.wholeCohort() && !participants.length) { this.validationError.set("required"); return; }
+    if (!this.wholeCohort() && (this.participantLoading()||this.participantError()||!participants.length)) { this.validationError.set("required"); return; }
     this.validationError.set("");
     const created = await this.store.create({
       cohortId: this.promotionId,
@@ -227,7 +263,7 @@ export class SessionsComponent {
   }
 
   async startSession(session: ProgrammedSession): Promise<void> {
-    if (!this.canManageSessions() || this.completing() || session.status !== "planned") return;
+    if (!this.canManageSessions() || this.completing() || session.status !== "planned" || this.startBlocker(session)) return;
     this.completing.set(true);
     try { await this.store.start(session.id); }
     finally { this.completing.set(false); }
@@ -258,14 +294,4 @@ export class SessionsComponent {
       : null;
   }
 
-  private today(): string {
-    const parts = new Intl.DateTimeFormat("en-CA", {
-      timeZone: "Europe/Paris",
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-    }).formatToParts(new Date());
-    const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
-    return `${values["year"] ?? ""}-${values["month"] ?? ""}-${values["day"] ?? ""}`;
-  }
 }

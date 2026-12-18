@@ -6678,6 +6678,17 @@
     "action": "Action"
   },
   "execution": {
+    "concurrentRefresh": "Another action changed the session at the same time. Refresh and retry.",
+    "learnerScheduleConflict": "A selected learner is already booked in another planned or active session during this slot.",
+    "dateInPast": "Start cannot be before the current minute and end must be in the future.",
+    "startTooEarly": "The session cannot start before its scheduled start.",
+    "startTooLate": "The scheduled slot has ended. Reschedule the session or close it if already in progress.",
+    "trainerBusy": "An involved trainer is already running a performance in another session.",
+    "learnerBusy": "An involved learner is already taking part in another session's performance.",
+    "performanceBusy": "A performance is already running. Stop it first.",
+    "parallelAudienceHint": "Select distinct groups to schedule parallel sessions. Whole cohort reserves every active enrolment.",
+    "emptyFilteredSessions": "No sessions match this status.",
+
     "drivingUnifiedHint": "Schedule a session, run learner rotations and assess each learner from the same session.",
     "drivingHistoryOnly": "You can view authorized observations. Managing sessions requires the relevant permissions.",
     "drivingStatusFilter": "Filter sessions",

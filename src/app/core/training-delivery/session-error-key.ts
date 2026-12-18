@@ -1,0 +1,16 @@
+import { apiErrorCode } from "../errors/api-error-code";
+
+export function sessionErrorKey(error:unknown, fallback:string):string {
+  switch(apiErrorCode(error)){
+    case "SESSION_TRAINER_SCHEDULE_CONFLICT": return "planning.real.trainerScheduleConflict";
+    case "SESSION_LEARNER_SCHEDULE_CONFLICT": return "execution.learnerScheduleConflict";
+    case "SESSION_DATE_IN_PAST": return "execution.dateInPast";
+    case "SESSION_START_TOO_EARLY": return "execution.startTooEarly";
+    case "SESSION_START_TOO_LATE": return "execution.startTooLate";
+    case "PERFORMANCE_TRAINER_BUSY": return "execution.trainerBusy";
+    case "PERFORMANCE_LEARNER_BUSY": return "execution.learnerBusy";
+    case "PERFORMANCE_ALREADY_RUNNING": return "execution.performanceBusy";
+    case "COMMON_CONCURRENCY_CONFLICT": return "execution.concurrentRefresh";
+    default: return fallback;
+  }
+}

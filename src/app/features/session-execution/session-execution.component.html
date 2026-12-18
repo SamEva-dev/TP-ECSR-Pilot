@@ -14,15 +14,15 @@
       </select>
     </label>
     <label class="text-sm font-semibold">{{ "execution.session" | t }}
-      <select class="mt-1 block w-full rounded-lg border p-2" [ngModel]="selectedId()"  #sessionSelect (ngModelChange)="changeSession($event,sessionSelect)" [disabled]="saving() || !sessions().length">
+      <select class="mt-1 block w-full rounded-lg border p-2" [ngModel]="selectedId()"  #sessionSelect (ngModelChange)="changeSession($event,sessionSelect)" [disabled]="saving() || !displayedSessions().length">
         <option value="" disabled>{{ "execution.chooseSession" | t }}</option>
         @for (s of displayedSessions(); track s.id) { <option [value]="s.id">{{ s.startsAtUtc.slice(0,10) }} — {{ s.title }} — {{ ("stgFix.sessionStatus."+s.status) | t }}</option> }
       </select>
     </label>
   </div>
-  @if (drivingOnly() && activeCohort()) {
+  @if (activeCohort()) {
     <label class="mt-3 block text-sm font-medium">{{ "execution.drivingStatusFilter" | t }}
-      <select class="mt-1 rounded-lg border p-2" [ngModel]="drivingStatus()" (ngModelChange)="drivingStatus.set($event)" [disabled]="saving()">
+      <select class="mt-1 rounded-lg border p-2" [ngModel]="drivingStatus()" #filterSelect (ngModelChange)="changeStatusFilter($event,filterSelect)" [disabled]="saving()">
         <option value="all">{{ "execution.allStatuses" | t }}</option>
         @for (status of ["planned","inprogress","completed","cancelled"]; track status) {
           <option [value]="status">{{ ("stgFix.sessionStatus."+status) | t }}</option>
@@ -34,7 +34,7 @@
     <p role="status" class="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">{{ "drivingSession.draft.discarded" | t }}</p>
   }
   @if (canCreateDriving() && activeCohort()) {
-    <button type="button" class="mt-3 rounded-lg border px-3 py-2 text-sm font-semibold text-[#2a64a2]" [disabled]="saving()" (click)="showDrivingCreation.set(!showDrivingCreation())">{{ "execution.createDriving" | t }}</button>
+    <button type="button" class="mt-3 rounded-lg border px-3 py-2 text-sm font-semibold text-[#2a64a2]" [disabled]="saving()" (click)="toggleDrivingCreation()">{{ "execution.createDriving" | t }}</button>
     @if (showDrivingCreation()) {
       <div class="mt-3 grid gap-3 rounded-xl border p-3 sm:grid-cols-2">
         <label class="text-sm">{{ "execution.theme" | t }}<input class="block w-full rounded border p-2" [ngModel]="driveTitle()" (ngModelChange)="driveTitle.set($event)" maxlength="240" /></label>
@@ -48,18 +48,36 @@
             <input class="block w-full rounded border bg-slate-50 p-2" readonly [value]="connectedTrainerName()" />
           }
         </label>
-        <label class="text-sm">{{ "execution.date" | t }}<input type="date" class="block w-full rounded border p-2" [ngModel]="driveDate()" (ngModelChange)="driveDate.set($event)" /></label>
-        <div class="grid grid-cols-2 gap-2"><label class="text-sm">{{ "execution.startTime" | t }}<input type="time" class="block w-full rounded border p-2" [ngModel]="driveStart()" (ngModelChange)="driveStart.set($event)" /></label>
-        <label class="text-sm">{{ "execution.endTime" | t }}<input type="time" class="block w-full rounded border p-2" [ngModel]="driveEnd()" (ngModelChange)="driveEnd.set($event)" /></label></div>
-        <p class="text-xs text-slate-600">{{ "execution.wholeCohort" | t }}</p>
-        <button type="button" class="rounded-lg bg-[#2a64a2] px-3 py-2 text-sm font-semibold text-white" [disabled]="saving() || !driveTitle().trim() || !selectedDrivingTrainer()?.id || !driveDate() || driveEnd()<=driveStart()" (click)="createDriving()">{{ "execution.createDriving" | t }}</button>
+        <label class="text-sm">{{ "execution.date" | t }}<input type="date" class="block w-full rounded border p-2" [min]="minDate()" [ngModel]="driveDate()" (ngModelChange)="changeDrivingTime('date',$event)" /></label>
+        <div class="grid grid-cols-2 gap-2"><label class="text-sm">{{ "execution.startTime" | t }}<input type="time" class="block w-full rounded border p-2" [min]="minDriveStart()" [ngModel]="driveStart()" (ngModelChange)="changeDrivingTime('start',$event)" /></label>
+        <label class="text-sm">{{ "execution.endTime" | t }}<input type="time" class="block w-full rounded border p-2" [ngModel]="driveEnd()" (ngModelChange)="changeDrivingTime('end',$event)" /></label></div>
+        <fieldset class="sm:col-span-2 rounded-lg border p-3">
+          <legend class="text-sm font-semibold">{{ "stgFix.participants" | t }}</legend>
+          <label class="flex items-center gap-2 text-sm"><input type="checkbox" [checked]="driveWholeCohort()" (change)="driveWholeCohort.set($any($event.target).checked)" [disabled]="saving()" />{{ "stgFix.wholeCohort" | t }}</label>
+          <p class="mt-1 text-xs text-slate-600">{{ "execution.parallelAudienceHint" | t }}</p>
+          @if (!driveWholeCohort()) {
+            @if (driveRosterLoading()) { <p class="mt-2 text-sm">{{ "execution.loading" | t }}</p> }
+            @else if (driveRosterError()) {
+              <p class="mt-2 text-sm text-amber-800">{{ "productionQa.rosterUnavailable" | t }}</p>
+              <button type="button" class="rounded border px-2 py-1 text-xs" (click)="loadDrivingLearners()">{{ "productionQa.retry" | t }}</button>
+            } @else {
+              <div class="mt-2 grid gap-2 sm:grid-cols-2">
+                @for (learner of driveLearners(); track learner.enrollmentId) {
+                  <label class="flex items-center gap-2 text-sm"><input type="checkbox" [checked]="driveParticipants().includes(learner.enrollmentId)" [disabled]="saving()" (change)="toggleDrivingParticipant(learner.enrollmentId,$any($event.target).checked)" />{{ learner.firstName }} {{ learner.lastName }}</label>
+                } @empty { <p class="text-sm">{{ "stgFix.noParticipants" | t }}</p> }
+              </div>
+            }
+          }
+        </fieldset>
+        @if (driveDateBlocker()) { <p role="status" class="text-sm text-amber-800">{{ driveDateBlocker() | t }}</p> }
+        <button type="button" class="rounded-lg bg-[#2a64a2] px-3 py-2 text-sm font-semibold text-white" [disabled]="saving() || !driveTitle().trim() || !selectedDrivingTrainer()?.id || !driveDate() || !!driveDateBlocker() || !driveAudienceValid()" (click)="createDriving()">{{ "execution.createDriving" | t }}</button>
       </div>
     }
   }
   @if (loading()) { <p role="status" class="mt-3 text-sm text-slate-600">{{ "execution.loading" | t }}</p> }
   @if (error() || stale()) { <p role="alert" class="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">{{ "execution.error" | t }}</p> }
-  @if (actionError()) { <p role="alert" class="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-800">{{ "execution.actionError" | t }}</p> }
-  @if (activeCohort() && !sessions().length && !loading() && !error()) { <p class="mt-3 text-sm text-slate-600">{{ "execution.emptySessions" | t }}</p> }
+  @if (actionError()) { <p role="alert" class="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-800">{{ actionErrorKey() | t }}</p> }
+  @if (activeCohort() && !displayedSessions().length && !loading() && !error()) { <p class="mt-3 text-sm text-slate-600">{{ (drivingStatus()==="all" ? "execution.emptySessions" : "execution.emptyFilteredSessions") | t }}</p> }
 
   @if (detail(); as data) {
     <div class="mt-5 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50 p-3">
@@ -71,7 +89,7 @@
         <p class="text-xs text-slate-600">{{ ("stgFix.sessionStatus."+data.session.status) | t }}</p></div>
       <div class="flex flex-wrap gap-2">
         @if (data.canManage && data.session.status === "planned") {
-          <button type="button" class="rounded-lg bg-[#2a64a2] px-3 py-2 text-sm font-semibold text-white" [disabled]="saving() || stale()" (click)="transition('start')">{{ "pedagogy.startSession" | t }}</button>
+          <button type="button" class="rounded-lg bg-[#2a64a2] px-3 py-2 text-sm font-semibold text-white" [disabled]="saving() || stale() || !!startWindowBlocker()" (click)="transition('start')">{{ "pedagogy.startSession" | t }}</button>
         }
         @if (data.canManage && data.session.status === "inprogress") {
           <button type="button" class="rounded-lg border bg-white px-3 py-2 text-sm font-semibold" [disabled]="saving() || stale() || !!running()" (click)="transition('complete')">{{ "execution.completeSession" | t }}</button>
@@ -81,6 +99,7 @@
         }
       </div>
     </div>
+    @if (data.canManage && data.session.status==="planned" && startWindowBlocker()) { <p role="status" class="mt-2 text-sm text-amber-800">{{ startWindowBlocker() | t }}</p> }
     @if (data.canManage && running()) { <p role="status" class="mt-2 text-sm text-amber-800">{{ "execution.completeBlocked" | t }}</p> }
     @if (!data.canManage && !data.canStop) { <p class="mt-3 text-sm text-slate-600">{{ "execution.readOnly" | t }}</p> }
     @if (data.canManage) {

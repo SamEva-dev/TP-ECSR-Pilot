@@ -1,4 +1,8 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, effect, inject, input, output, signal, untracked } from "@angular/core";
+import { firstValueFrom } from "rxjs";
+import { StudentProfileApiService, type LearnerProfileApi } from "../../core/students/student-profile-api.service";
+import { currentSessionDefaults, parisClock, parisInstant, isPastSessionStart, sessionStartBlocker } from "../../core/training-delivery/paris-time";
+import { sessionErrorKey } from "../../core/training-delivery/session-error-key";
 import { ConfirmationService } from "../../core/confirmation/confirmation.service";
 import { DatePipe } from "@angular/common";
 import { FormsModule } from "@angular/forms";
@@ -40,7 +44,56 @@ export class SessionExecutionComponent {
   readonly selectedDrivingTrainer = computed(()=>this.canAssignDrivingTrainer()
     ? this.drivingTrainers().find(x=>x.id===this.driveTrainer())
     : this.session.session()?.userId ? {id:this.session.session()!.userId,name:this.connectedTrainerName()} : undefined);
+  private readonly profileApi=inject(StudentProfileApiService);
   readonly showDrivingCreation=signal(false);
+  readonly driveWholeCohort=signal(true);
+  readonly driveParticipants=signal<string[]>([]);
+  readonly driveLearners=signal<LearnerProfileApi[]>([]);
+  readonly driveRosterLoading=signal(false);
+  readonly driveRosterError=signal(false);
+  private driveRosterGeneration=0;
+  private driveTimeTouched=false;
+  private driveEndTouched=false;
+  readonly minDate=computed(()=>parisClock(this.clock()).date);
+  readonly minDriveStart=computed(()=>this.driveDate()===this.minDate()?parisClock(this.clock()).time: "00:00");
+  private resetDrivingTimes():void{
+    const times=currentSessionDefaults();
+    this.driveDate.set(times.date);this.driveStart.set(times.start);this.driveEnd.set(times.end);
+  }
+  changeDrivingTime(field:"date"|"start"|"end",value:string):void {
+    if(field==="end")this.driveEndTouched=true;else this.driveTimeTouched=true;
+    (field==="date"?this.driveDate:field==="start"?this.driveStart:this.driveEnd).set(value);
+  }
+  async toggleDrivingCreation():Promise<void>{
+    if(this.saving())return;
+    if(this.showDrivingCreation()){this.showDrivingCreation.set(false);++this.driveRosterGeneration;return;}
+    this.driveTimeTouched=false;this.driveEndTouched=false;this.resetDrivingTimes();this.driveWholeCohort.set(true);this.driveParticipants.set([]);
+    this.showDrivingCreation.set(true);await this.loadDrivingLearners();
+  }
+  async loadDrivingLearners():Promise<void>{
+    const generation=++this.driveRosterGeneration, cohort=this.activeCohort();
+    const scope=JSON.stringify([this.scope,cohort]);this.driveLearners.set([]);this.driveRosterError.set(false);
+    this.driveRosterLoading.set(true);
+    try{
+      const rows=await firstValueFrom(this.profileApi.cohortLearners(cohort));
+      if(generation===this.driveRosterGeneration && scope===JSON.stringify([this.scope,this.activeCohort()]) && this.showDrivingCreation())
+        this.driveLearners.set(rows.filter(x=>x.cohortId===cohort && x.enrollmentStatus.toLowerCase()==="active" && !!x.enrollmentId));
+    }catch{if(generation===this.driveRosterGeneration && scope===JSON.stringify([this.scope,this.activeCohort()]))this.driveRosterError.set(true);}
+    finally{if(generation===this.driveRosterGeneration)this.driveRosterLoading.set(false);}
+  }
+  toggleDrivingParticipant(id:string,checked:boolean):void{
+    if(!this.driveLearners().some(x=>x.enrollmentId===id))return;
+    this.driveParticipants.update(rows=>checked?[...new Set([...rows,id])]:rows.filter(x=>x!==id));
+  }
+  readonly driveDateBlocker=computed(()=>{
+    this.clock();
+    const start=parisInstant(this.driveDate(),this.driveStart()), end=parisInstant(this.driveDate(),this.driveEnd());
+    if(!start||!end||end<=start)return "qaFix.sessionTime";
+    return isPastSessionStart(start)||Date.parse(end)<=Date.now()?"execution.dateInPast":"";
+  });
+  readonly driveAudienceValid=computed(()=>this.driveWholeCohort() ||
+    (!this.driveRosterLoading()&&!this.driveRosterError()&&this.driveParticipants().length>0 &&
+      this.driveParticipants().every(id=>this.driveLearners().some(x=>x.enrollmentId===id))));
   readonly driveTitle=signal("");
   readonly driveDate=signal("");
   readonly driveStart=signal("08:00");
@@ -50,14 +103,15 @@ export class SessionExecutionComponent {
     const c=this.cohorts().find(x=>x.apiId===this.activeCohort());
     const trainer=this.selectedDrivingTrainer();
     if(!this.canCreateDriving()||this.saving()||!c||!trainer?.id||!this.driveTitle().trim()||!this.driveDate()||
-       !this.driveStart()||!this.driveEnd()||this.driveEnd()<=this.driveStart())return;
+       !this.driveStart()||!this.driveEnd()||this.driveDateBlocker()||!this.driveAudienceValid())return;
     const key=this.contextKey();
-    if(!await this.confirmAssessmentChange() || key!==this.contextKey() || !this.canCreateDriving())return;
-    this.saving.set(true);this.actionError.set(false);
+    if(!await this.confirmAssessmentChange() || key!==this.contextKey() || !this.canCreateDriving() || this.driveDateBlocker() || !this.driveAudienceValid())return;
+    this.saving.set(true);this.actionError.set(false);this.actionErrorKey.set("execution.actionError");
     try{
       const created=await this.sessionStore.create({cohortId:c.id,date:this.driveDate(),startTime:this.driveStart(),endTime:this.driveEnd(),
         type:"driving",modality:"practical",title:this.driveTitle().trim(),trainerAuthGateUserId:trainer.id,
-        trainerDisplayName:trainer.name,location:"",objective:"",supports:"",comments:""},"/conduite");
+        trainerDisplayName:trainer.name,location:"",objective:"",supports:"",comments:"",
+        participantEnrollmentIds:this.driveWholeCohort()?undefined:this.driveParticipants()},"/conduite");
       if(key===this.contextKey()&&!this.destroyed){
         if(!created){this.actionError.set(true);return;}
         this.showDrivingCreation.set(false);this.driveTitle.set("");
@@ -90,6 +144,7 @@ export class SessionExecutionComponent {
   readonly error = signal(false);
   readonly stale = signal(false);
   readonly actionError = signal(false);
+  readonly actionErrorKey = signal("execution.actionError");
   readonly saving = signal(false);
   readonly kind = signal<PerformanceKind>("lecture");
   readonly enrollment = signal("");
@@ -137,8 +192,23 @@ export class SessionExecutionComponent {
     if(await this.confirmAssessmentChange())await this.selectSession(id);
   }
   readonly drivingStatus = signal("all");
-  readonly displayedSessions = computed(()=>!this.drivingOnly() || this.drivingStatus()==="all"
-    ? this.sessions() : this.sessions().filter(x=>x.status===this.drivingStatus() || x.id===this.selectedId()));
+  readonly displayedSessions = computed(()=>this.drivingStatus()==="all"
+    ? this.sessions() : this.sessions().filter(x=>x.status===this.drivingStatus()));
+  async changeStatusFilter(status:string, control:HTMLSelectElement):Promise<void>{
+    control.value=this.drivingStatus();
+    if(!["all","planned","inprogress","completed","cancelled"].includes(status)||this.saving())return;
+    const selected=this.sessions().find(x=>x.id===this.selectedId());
+    if(status!=="all" && selected && selected.status!==status){
+      if(!await this.confirmAssessmentChange())return;
+      ++this.detailGeneration;this.resetDraft();this.selectedId.set("");this.detail.set(null);
+      this.loading.set(false);this.error.set(false);this.stale.set(false);this.actionError.set(false);
+    }
+    this.drivingStatus.set(status);
+  }
+  readonly startWindowBlocker=computed(()=>{
+    const row=this.detail()?.session;
+    return row?sessionStartBlocker(row.startsAtUtc,row.endsAtUtc,this.clock()+this.offset()):"";
+  });
   readonly clock = signal(Date.now());
   private readonly offset = signal(0);
   private listGeneration = 0;
@@ -160,7 +230,7 @@ export class SessionExecutionComponent {
         ++this.listGeneration; ++this.detailGeneration;
         this.clearAssessment(true);
         this.activeCohort.set(""); if(this.drivingOnly())this.cohortSelected.emit(""); this.selectedId.set(""); this.choices.set([]);this.detail.set(null);
-        this.loading.set(false);this.error.set(false);this.stale.set(false);this.actionError.set(false);this.resetDraft();this.showDrivingCreation.set(false);this.driveTitle.set("");this.driveTrainer.set("");
+        this.loading.set(false);this.error.set(false);this.stale.set(false);this.actionError.set(false);this.resetDraft();this.showDrivingCreation.set(false);++this.driveRosterGeneration;this.driveLearners.set([]);this.driveParticipants.set([]);this.driveTitle.set("");this.driveTrainer.set("");
         if (!this.enabled() || !this.workspace.remoteWorkspaceLoaded()) return;
         const requested = this.cohorts().find(c=>c.apiId===this.requestedCohortId());
         const preferred = requested?.apiId ?? this.workspace.cohort()?.apiId;
@@ -173,7 +243,7 @@ export class SessionExecutionComponent {
       if (!event || !/^pedagora\.training\.session\./.test(event.typeKey)) return;
       untracked(()=>{ if(!this.saving() && this.activeCohort()) void this.refresh(); });
     });
-    const timer=setInterval(()=>this.clock.set(Date.now()),1000);
+    const timer=setInterval(()=>{this.clock.set(Date.now());if(this.showDrivingCreation()&&!this.driveTimeTouched&&!this.saving()){const times=currentSessionDefaults();this.driveDate.set(times.date);this.driveStart.set(times.start);if(!this.driveEndTouched)this.driveEnd.set(times.end);}},1000);
     // Fallback when another tab/trainer's realtime message is delayed or unavailable.
     const poll=setInterval(()=>{if(!this.saving() && this.activeCohort()) void this.refresh();},10000);
     inject(DestroyRef).onDestroy(()=>{this.destroyed=true;++this.detailGeneration;++this.listGeneration;clearInterval(timer);clearInterval(poll);});
@@ -191,7 +261,7 @@ export class SessionExecutionComponent {
   }
   async chooseCohort(id:string, preferredSession=""): Promise<void> {
     if (this.destroyed || !this.enabled() || !this.cohorts().some(c=>c.apiId===id)) return;
-    this.activeCohort.set(id);if(this.drivingOnly())this.cohortSelected.emit(id);this.showDrivingCreation.set(false);this.driveTitle.set("");this.driveTrainer.set("");this.selectedId.set("");this.detail.set(null);this.choices.set([]);this.drivingStatus.set("all");
+    this.activeCohort.set(id);if(this.drivingOnly())this.cohortSelected.emit(id);this.showDrivingCreation.set(false);++this.driveRosterGeneration;this.driveLearners.set([]);this.driveParticipants.set([]);this.driveTitle.set("");this.driveTrainer.set("");this.selectedId.set("");this.detail.set(null);this.choices.set([]);this.drivingStatus.set("all");
     ++this.detailGeneration;this.resetDraft();this.error.set(false);this.stale.set(false);this.loading.set(true);
     const sequence=++this.listGeneration, scope=this.scope;
     try {
@@ -209,7 +279,7 @@ export class SessionExecutionComponent {
   }
   async selectSession(id:string): Promise<void> {
     if (this.saving() || !this.sessions().some(x=>x.id===id)) return;
-    this.selectedId.set(id);this.detail.set(null);this.resetDraft();this.error.set(false);this.stale.set(false);
+    this.selectedId.set(id);this.detail.set(null);this.resetDraft();this.error.set(false);this.stale.set(false);this.actionError.set(false);
     await this.loadDetail(true);
   }
   async refresh(): Promise<void> {
@@ -231,6 +301,7 @@ export class SessionExecutionComponent {
     if(initial)this.resetDraft(row.session);
     if(row.session.type==="driving")this.kind.set("driving");
     this.choices.update(rows=>rows.map(x=>x.id===row.session.id?row.session:x));
+    if(this.drivingStatus()!=="all"&&this.drivingStatus()!==row.session.status)this.drivingStatus.set(row.session.status);
   }
   private async loadDetail(showLoading:boolean): Promise<void> {
     const id=this.selectedId(); if(!id)return;
@@ -249,6 +320,7 @@ export class SessionExecutionComponent {
   readonly beginBlocker=computed(()=> {
     const data=this.detail();
     if(!data?.canManage || data.session.status!=="inprogress" || this.running())return "execution.startUnavailable";
+    if(this.startWindowBlocker())return this.startWindowBlocker();
     if(!this.theme().trim())return "execution.themeRequired";
     if(this.kind()!=="lecture"){
       if(!data.learners.length)return "execution.noLearners";
@@ -289,7 +361,7 @@ export class SessionExecutionComponent {
     });
   }
   async transition(action:"start"|"complete"):Promise<void>{
-    if(!this.detail()?.canManage || (action==="start"?this.detail()?.session.status!=="planned":this.detail()?.session.status!=="inprogress"||!!this.running()))return;
+    if(!this.detail()?.canManage || (action==="start"?this.detail()?.session.status!=="planned"||!!this.startWindowBlocker():this.detail()?.session.status!=="inprogress"||!!this.running()))return;
     const id=this.selectedId();
     await this.mutate(async()=>{if(action==="start")await this.delivery.start(id);else await this.delivery.complete(id);return this.api.get(id);},()=>undefined);
   }
@@ -299,7 +371,7 @@ export class SessionExecutionComponent {
     try{
       const row=await action();
       if(key===this.contextKey()&&!this.destroyed&&row.session.id===this.selectedId()&&row.session.cohortId===this.activeCohort()){this.accept(row);done();}
-    }catch{if(key===this.contextKey()){this.error.set(true);this.stale.set(true);this.actionError.set(true);}}
+    }catch(error){if(key===this.contextKey()){this.error.set(true);this.stale.set(true);this.actionErrorKey.set(sessionErrorKey(error,"execution.actionError"));this.actionError.set(true);}}
     finally{this.saving.set(false);if(this.stale()&&key===this.contextKey()&&!this.destroyed)void this.loadDetail(false);}
   }
   elapsed(row:SessionPerformance):string{

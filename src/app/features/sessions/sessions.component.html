@@ -28,7 +28,7 @@
             "sessions.form.date" | t
           }}</span>
           <input
-            [(ngModel)]="date"
+            [(ngModel)]="date" [min]="minDate()" (ngModelChange)="markTimeEdited('date')"
             type="date"
             class="h-[40px] w-full rounded-[11px] border border-[#dce3eb] bg-white px-3 text-[13px] text-[#475569] outline-none shadow-sm focus:border-[#9ab8d7] focus:ring-2 focus:ring-blue-100"
           />
@@ -38,7 +38,7 @@
             "sessions.form.start" | t
           }}</span>
           <input
-            [(ngModel)]="start"
+            [(ngModel)]="start" [min]="minimumStart" (ngModelChange)="markTimeEdited('start')"
             type="time"
             class="h-[40px] w-full rounded-[11px] border border-[#dce3eb] bg-white px-3 text-[13px] text-[#475569] outline-none shadow-sm focus:border-[#9ab8d7] focus:ring-2 focus:ring-blue-100"
           />
@@ -48,7 +48,7 @@
             "sessions.form.end" | t
           }}</span>
           <input
-            [(ngModel)]="end"
+            [(ngModel)]="end" (ngModelChange)="markTimeEdited('end')"
             type="time"
             class="h-[40px] w-full rounded-[11px] border border-[#dce3eb] bg-white px-3 text-[13px] text-[#475569] outline-none shadow-sm focus:border-[#9ab8d7] focus:ring-2 focus:ring-blue-100"
           />
@@ -197,17 +197,22 @@
       <fieldset class="mt-4 rounded-lg border p-3">
         <legend class="text-sm font-semibold">{{ "stgFix.participants" | t }}</legend>
         <label class="flex items-center gap-2"><input type="checkbox" [checked]="wholeCohort()" (change)="wholeCohort.set($any($event.target).checked)" />{{ "stgFix.wholeCohort" | t }}</label>
+        <p class="mt-1 text-xs text-slate-600">{{ "execution.parallelAudienceHint" | t }}</p>
         @if (!wholeCohort()) {
+          @if (participantLoading()) { <p class="mt-2 text-sm">{{ "execution.loading" | t }}</p> }
+          @else if (participantError()) { <p class="mt-2 text-sm text-amber-800">{{ "productionQa.rosterUnavailable" | t }}</p><button type="button" class="rounded border px-2 py-1 text-xs" (click)="reloadParticipants()">{{ "productionQa.retry" | t }}</button> }
+          @else {
           @for (learner of participantOptions; track learner.enrollmentId) {
             <label class="mt-2 flex items-center gap-2 text-sm"><input type="checkbox" [checked]="selectedParticipants().includes(learner.enrollmentId!)" (change)="toggleParticipant(learner.enrollmentId!, $any($event.target).checked)" />{{ learner.firstName }} {{ learner.lastName }}</label>
           } @empty { <p class="text-sm text-slate-500">{{ "stgFix.noParticipants" | t }}</p> }
+          }
         }
       </fieldset>
       @if (canAssignTrainer() && !trainers.length) {
         <p id="session-no-trainer" class="mt-3 text-xs font-medium text-[#b66d08]">{{ "qaFix.sessionNoEligibleTrainer" | t }}</p>
       }
       @if (validationError(); as validation) {
-        <p role="alert" class="mt-3 rounded-lg bg-red-50 p-3 text-xs font-medium text-red-700">{{ (validation === "trainerUnavailable" ? "qaFix.sessionNoEligibleTrainer" : validation === "trainer" ? "qaFix.sessionTrainer" : validation === "time" ? "qaFix.sessionTime" : "qaFix.sessionRequired") | t }}</p>
+        <p role="alert" class="mt-3 rounded-lg bg-red-50 p-3 text-xs font-medium text-red-700">{{ (validation === "trainerUnavailable" ? "qaFix.sessionNoEligibleTrainer" : validation === "trainer" ? "qaFix.sessionTrainer" : validation === "time" ? "qaFix.sessionTime" : validation === "past" ? "execution.dateInPast" : "qaFix.sessionRequired") | t }}</p>
       }
       <div class="mt-4 flex flex-wrap gap-2">
         <button
@@ -320,7 +325,8 @@
                 <button type="button" class="rounded-[10px] border bg-white px-3 py-2 text-xs font-semibold text-[#2a64a2]" (click)="execution.openSession(session.id, executionCohort(session.id))">{{ "execution.open" | t }}</button>
               }
               @if (canManageSessions() && session.status === "planned") {
-                <button type="button" (click)="startSession(session)" [disabled]="completing()" class="ecsr-secondary-action">{{ "pedagogy.startSession" | t }}</button>
+                <button type="button" (click)="startSession(session)" [disabled]="completing() || !!startBlocker(session)" class="ecsr-secondary-action">{{ "pedagogy.startSession" | t }}</button>
+                @if (startBlocker(session)) { <span class="text-xs text-amber-800">{{ startBlocker(session) | t }}</span> }
               }
               @if (canManageSessions() && session.status !== "completed" && session.status !== "cancelled") {
               <button type="button" (click)="completeSession(session)" [disabled]="completing()" class="ecsr-secondary-action">{{ "qaFix.completeSession" | t }}</button>

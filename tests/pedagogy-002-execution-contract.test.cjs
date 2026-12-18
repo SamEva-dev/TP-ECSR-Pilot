@@ -115,15 +115,18 @@ test('R2: start and complete may use shared execution rights, not update or canc
    assert.doesNotMatch(section,/SessionExecutionAccess\.EnsureCanExecuteAsync/);
  }
 });
-test('R3A: active reservations only, cohort overlap guard for both mutations',()=>{
+test('R4: active reservations by learner and trainer, not cohort, for both mutations',()=>{
  const guard=api('PedagoraPilot.Application/Training/Delivery/TrainingSessionScheduleGuard.cs');
- assert.match(guard,/session.CohortId == cohortId/);
+ assert.match(guard,/e.LearnerProfileId/);
  assert.equal((guard.match(/session.Status == TrainingSessionStatus.Planned \|\| session.Status == TrainingSessionStatus.InProgress/g)||[]).length,2);
- assert.match(guard,/SESSION_COHORT_SCHEDULE_CONFLICT/);
+ assert.match(guard,/SESSION_LEARNER_SCHEDULE_CONFLICT/);
+ assert.doesNotMatch(guard,/SESSION_COHORT_SCHEDULE_CONFLICT/);
  const delivery=api('PedagoraPilot.Application/Training/Delivery/TrainingDeliveryHandlers.cs');
- assert.equal((delivery.match(/TrainingSessionScheduleGuard.EnsureCohortAvailableAsync/g)||[]).length,2);
+ assert.equal((delivery.match(/TrainingSessionScheduleGuard.EnsureParticipantsAvailableAsync/g)||[]).length,2);
  const commands=api('PedagoraPilot.Application/Training/Delivery/TrainingSessionCommands.cs');
- assert.equal((commands.match(/ISerializableTransactionalRequest/g)||[]).length,3);
+ assert.match(commands,/StartTrainingSessionCommand\(TrainingSessionId Id\) : ICommand<TrainingSessionDto>, ISerializableTransactionalRequest/);
+ assert.match(commands,/CreateTrainingSessionCommand[^\n]*ISerializableTransactionalRequest/);
+ assert.match(commands,/UpdateTrainingSessionCommand[^\n]*ISerializableTransactionalRequest/);
 });
 test('R3A: deterministic timer cap and trace, expiry applied before commands',()=>{
  assert.match(domain,/PerformanceLimit = TimeSpan.FromHours\(3\)/);
@@ -142,7 +145,8 @@ test('R3A: trainer identity derives from connected session, status filter applie
  assert.match(ts,/this.canAssignTrainer\(\) \? this.trainer : this.actorSession.session\(\)\?\.userId/);
  assert.match(html,/readonly \[value\]="connectedTrainerName\(\)"/);
  assert.match(store,/assignTrainer \? request.trainerAuthGateUserId : user/);
- assert.match(store,/SESSION_COHORT_SCHEDULE_CONFLICT/);
+ assert.match(store,/sessionErrorKey/);
+ assert.match(web("core/training-delivery/session-error-key.ts"),/SESSION_LEARNER_SCHEDULE_CONFLICT/);
 });
 test('R3A: authenticated shell changes locale without reauthentication',()=>{
  const ts=web('layout/app-shell/app-shell.component.ts');
@@ -226,4 +230,38 @@ test('R3C: all new translation keys are present in both locales',()=>{
   for(const key of ['drivingUnifiedHint','drivingHistoryOnly','drivingStatusFilter','allStatuses','newRotation','startRotation','rotationHistory','drivingFeedback','drivingIndividualHistory','drivingHistoryHint','emptyDrivingHistory'])
    assert.ok(d.execution[key],lang+': '+key);
  }
+});
+
+test('R4: runtime checks actual learner and teacher across sessions in a serializable command',()=>{
+ const guard=api('PedagoraPilot.Application/Training/Delivery/TrainingSessionScheduleGuard.cs');
+ assert.match(handler,/BeginSessionPerformanceCommand[^\n]*ISerializableTransactionalRequest/);
+ assert.match(handler,/TrainingSessionScheduleGuard.EnsurePerformanceAvailableAsync/);
+ assert.match(guard,/s.OrganizationId == current.OrganizationId/);
+ assert.match(guard,/s.Id != current.Id && s.Status == TrainingSessionStatus.InProgress/);
+ assert.match(guard,/s.EffectivePerformances\(now\)/);
+ assert.match(guard,/x.Performance.StartedBy == actor/);
+ assert.match(guard,/PERFORMANCE_LEARNER_BUSY/);
+ assert.match(guard,/PERFORMANCE_TRAINER_BUSY/);
+ assert.match(guard,/requested.Overlaps\(PerformanceAudience/);
+});
+test('R4: time windows checked on API start, begin and planning writes',()=>{
+ const guard=api('PedagoraPilot.Application/Training/Delivery/TrainingSessionScheduleGuard.cs');
+ assert.match(guard,/start <= now && now < end/);
+ assert.match(guard,/start < CurrentMinute\(now\)/);
+ assert.match(handler,/EnsureStartWindow\(s, now\)/);
+ const delivery=api('PedagoraPilot.Application/Training/Delivery/TrainingDeliveryHandlers.cs');
+ assert.match(delivery,/EnsureStartWindow\(entity, DateTimeOffset.UtcNow\)/);
+ assert.match(delivery,/EnsureActiveSessionAvailableAsync/);
+ assert.equal((delivery.match(/EnsureCreationWindow/g)||[]).length,2);
+});
+test('R4: strict status filter and explicit driving participants',()=>{
+ const ts=web('features/session-execution/session-execution.component.ts');
+ const html=web('features/session-execution/session-execution.component.html');
+ assert.match(ts,/this.sessions\(\).filter\(x=>x.status===this.drivingStatus\(\)\)/);
+ assert.doesNotMatch(ts,/x.status===this.drivingStatus\(\) \|\|/);
+ assert.match(ts,/participantEnrollmentIds:this.driveWholeCohort\(\)\?undefined:this.driveParticipants\(\)/);
+ assert.match(html,/changeStatusFilter\(\$event,filterSelect\)/);
+ assert.match(html,/driveLearners\(\)/);
+ assert.match(html,/!driveAudienceValid\(\)/);
+ assert.match(web('features/sessions/sessions.component.ts'),/participantEnrollmentIds: this.wholeCohort\(\) \? undefined : participants/);
 });

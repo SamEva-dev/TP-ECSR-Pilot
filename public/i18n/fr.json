@@ -6678,6 +6678,17 @@
     "action": "Action"
   },
   "execution": {
+    "concurrentRefresh": "Une autre action a modifié la séance au même moment. Actualisez puis réessayez.",
+    "learnerScheduleConflict": "Un stagiaire sélectionné est déjà réservé dans une autre séance active ou programmée sur ce créneau.",
+    "dateInPast": "Le début ne peut pas être antérieur à la minute courante et la fin doit être future.",
+    "startTooEarly": "La séance ne peut pas démarrer avant son horaire prévu.",
+    "startTooLate": "Le créneau prévu est terminé. Reprogrammez la séance ou clôturez-la si elle est en cours.",
+    "trainerBusy": "Un formateur concerné assure déjà une prestation dans une autre séance.",
+    "learnerBusy": "Un stagiaire concerné effectue déjà une prestation dans une autre séance.",
+    "performanceBusy": "Une prestation est déjà en cours. Arrêtez-la d'abord.",
+    "parallelAudienceHint": "Pour programmer des séances parallèles, sélectionnez des groupes distincts. « Toute la promotion » réserve tous les inscrits actifs.",
+    "emptyFilteredSessions": "Aucune séance ne correspond à ce statut.",
+
     "drivingUnifiedHint": "Programmez une séance, enchaînez les rotations et évaluez chaque stagiaire depuis la même séance.",
     "drivingHistoryOnly": "Vous pouvez consulter les observations autorisées. La gestion des séances nécessite les droits correspondants.",
     "drivingStatusFilter": "Filtrer les séances",
