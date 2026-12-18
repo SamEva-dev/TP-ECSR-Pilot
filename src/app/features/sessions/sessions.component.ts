@@ -107,7 +107,6 @@ export class SessionsComponent {
   objectives = "";
   supports = "";
   comments = "";
-  readonly completing = signal(false);
   readonly validationError = signal<"" | "required" | "trainer" | "trainerUnavailable" | "time" | "past">("");
 
   get trainers() { return this.store.trainers(); }
@@ -239,13 +238,6 @@ export class SessionsComponent {
       }).catch(() => false);
       if (!navigated && this.active) this.notifications.error("sessions.real.attendanceNavigationError", "/seances");
     }
-  }
-
-  async startSession(session: ProgrammedSession): Promise<void> {
-    if (!this.canManageSessions() || this.completing() || session.status !== "planned" || this.startBlocker(session)) return;
-    this.completing.set(true);
-    try { await this.store.start(session.id); }
-    finally { this.completing.set(false); }
   }
 
   sessionTitle(session: ProgrammedSession): string | null {

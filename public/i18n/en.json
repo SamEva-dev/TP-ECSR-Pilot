@@ -6678,6 +6678,15 @@
     "action": "Action"
   },
   "execution": {
+    "unknownLearner": "Reserved learner",
+    "otherReservation": "Other reservation (details outside scope)",
+    "reservedLearners": "Learners already reserved",
+    "stopOwnerOnly": "Only the trainer who started this performance can stop its timer.",
+    "noPerformanceStarted": "The session is open but no performance has started.",
+    "startSessionAndPerformance": "Start session and performance",
+    "oneStepStartHint": "Choose the performance: the start button opens the session and starts the timer in a single action.",
+    "prepareFirstPerformance": "Prepare first performance",
+    "prepareSession": "Prepare session",
     "ready": "Ready to start",
     "cancelWithHistory": "A session with history cannot be cancelled. Complete it with a reason.",
     "noActivePromotion": "No active performance",

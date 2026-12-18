@@ -1,3 +1,4 @@
+import { parseReservationConflicts } from "./reservation-conflicts";
 import { apiErrorCode } from "../errors/api-error-code";
 
 export function sessionErrorKey(error:unknown, fallback:string):string {
@@ -11,10 +12,16 @@ export function sessionErrorKey(error:unknown, fallback:string):string {
     case "PERFORMANCE_LEARNER_BUSY": return "execution.learnerBusy";
     case "PERFORMANCE_ALREADY_RUNNING": return "execution.performanceBusy";
     case "SESSION_CANCEL_WITH_HISTORY": return "execution.cancelWithHistory";
+    case "PERFORMANCE_STOP_OWNER_ONLY": return "execution.stopOwnerOnly";
     case "SESSION_REASON_REQUIRED": return "execution.reasonRequired";
     case "SESSION_PARTICIPANT_HISTORY": return "execution.participantHistory";
     case "SESSION_PARTICIPANTS_REQUIRED": return "execution.participantRequired";
     case "COMMON_CONCURRENCY_CONFLICT": return "execution.concurrentRefresh";
     default: return fallback;
   }
+}
+
+export type { ReservationConflict } from "./reservation-conflicts";
+export function sessionReservationConflicts(error:unknown) {
+  return parseReservationConflicts(error,apiErrorCode(error));
 }

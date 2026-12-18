@@ -84,7 +84,30 @@
   }
   @if (loading()) { <p role="status" class="mt-3 text-sm text-slate-600">{{ "execution.loading" | t }}</p> }
   @if (error() || stale()) { <p role="alert" class="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">{{ "execution.error" | t }}</p> }
-  @if (actionError()) { <p role="alert" class="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-800">{{ actionErrorKey() | t }}</p> }
+  @if (actionError()) {
+    <div role="alert" class="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-800">
+      <p>{{ actionErrorKey() | t }}</p>
+      @if (conflictLearners().length) {
+        <p class="mt-2 font-semibold">{{ "execution.reservedLearners" | t }}</p>
+        <div class="mt-2 flex flex-wrap gap-2">
+          @for (learner of conflictLearners(); track learner.id) {
+            <button type="button" class="rounded-full border border-red-300 bg-white px-3 py-1 font-semibold text-red-800" [attr.aria-expanded]="selectedConflict()===learner.id" (click)="toggleReservation(learner.id)">{{ learner.name || ("execution.unknownLearner" | t) }} <i class="ph ph-info" aria-hidden="true"></i></button>
+          }
+        </div>
+        @if (selectedConflict()) {
+          <div class="mt-3 space-y-2 rounded-lg border border-red-200 bg-white p-3">
+            @for (reservation of selectedReservations(); track $index) {
+              <div>
+                <p class="font-semibold">{{ reservation.title || ("execution.otherReservation" | t) }}</p>
+                <p>{{ reservation.startsAtUtc | date:"dd/MM/yyyy HH:mm" }} — {{ reservation.endsAtUtc | date:"dd/MM/yyyy HH:mm" }} · {{ ("stgFix.sessionStatus."+reservation.status) | t }}</p>
+                @if (reservation.trainerName) { <p>{{ "execution.trainer" | t }} : {{ reservation.trainerName }}</p> }
+              </div>
+            }
+          </div>
+        }
+      }
+    </div>
+  }
   @if (activeCohort() && !displayedSessions().length && !loading() && !error()) { <p class="mt-3 text-sm text-slate-600">{{ (drivingStatus()==="all" ? "execution.emptySessions" : "execution.emptyFilteredSessions") | t }}</p> }
 
   @if (detail(); as data) {
@@ -95,9 +118,6 @@
         <span class="inline-flex rounded-full px-2 py-1 text-xs font-semibold" [class]="data.session.status==='inprogress' ? 'bg-green-100 text-green-800' : data.session.status==='planned' ? 'bg-blue-100 text-blue-800' : 'bg-slate-200 text-slate-700'">{{ ("stgFix.sessionStatus."+data.session.status) | t }}</span>
         @if (overtimeSeconds()>0) { <span class="ml-2 rounded-full bg-amber-100 px-2 py-1 text-xs font-semibold text-amber-900">{{ "execution.overtime" | t }} +{{ overtimeLabel() }}</span> }</div>
       <div class="flex flex-wrap gap-2">
-        @if (data.canManage && data.session.status === "planned") {
-          <button type="button" class="rounded-lg bg-[#2a64a2] px-3 py-2 text-sm font-semibold text-white" [disabled]="saving() || stale() || !!startWindowBlocker()" (click)="transition('start')">{{ "pedagogy.startSession" | t }}</button>
-        }
         @if (data.canEndLifecycle && data.session.status === "inprogress") {
           <button type="button" class="rounded-lg border bg-white px-3 py-2 text-sm font-semibold" [disabled]="saving() || stale() || !!running()" (click)="beginLifecycle('complete')">{{ "execution.completeSession" | t }}</button>
         }
@@ -127,7 +147,10 @@
         <h3 class="font-semibold">{{ "execution.roster" | t }} ({{ data.learners.length }})</h3>
         <div class="mt-2 flex flex-wrap gap-2">
           @for (learner of data.learners; track learner.id) {
-            <span class="inline-flex items-center gap-2 rounded-md bg-slate-100 px-2 py-1 text-sm">{{ learner.name }}
+            <span class="inline-flex items-center gap-2 rounded-md bg-slate-100 px-2 py-1 text-sm">
+              @if (hasReservationConflict(learner.id)) {
+                <button type="button" class="font-semibold text-red-800 underline" [attr.aria-expanded]="selectedConflict()===learner.id" (click)="toggleReservation(learner.id)">{{ learner.name }} <i class="ph ph-info" aria-hidden="true"></i></button>
+              } @else { {{ learner.name }} }
               @if (canRelease(learner.id)) { <button type="button" class="rounded border bg-white px-1 text-red-700" [disabled]="saving() || stale()" [attr.aria-label]="'execution.releaseParticipant' | t" (click)="releaseParticipant(learner.id)"><i class="ph ph-x" aria-hidden="true"></i></button> }
             </span>
           } @empty { <p class="text-sm text-amber-800">{{ "execution.noLearners" | t }}</p> }
@@ -141,15 +164,19 @@
           <div class="text-3xl font-bold tabular-nums text-[#1e486e]" [attr.aria-label]="'execution.elapsed' | t">{{ elapsed(active) }}</div>
         </div>
         <p class="mt-2 text-xs text-slate-600">{{ "execution.timerLimit" | t }}</p>
+        <p class="mt-1 text-sm text-slate-700">{{ "execution.startedBy" | t }} {{ active.startedByName }}</p>
+        @if (!data.canStop && data.canManage) { <p class="mt-2 text-sm text-slate-700">{{ "execution.stopOwnerOnly" | t }}</p> }
         @if (data.canStop) {
           <label class="mt-3 block text-sm font-medium">{{ "execution.observation" | t }}<textarea class="mt-1 block w-full rounded-lg border bg-white p-2" [ngModel]="observation()" (ngModelChange)="observation.set($event)" maxlength="2000"></textarea></label>
           <button type="button" class="mt-2 rounded-lg bg-[#2a64a2] px-4 py-2 text-sm font-bold text-white" [disabled]="saving() || stale()" (click)="end(active)"><i class="ph ph-stop" aria-hidden="true"></i> {{ "execution.stop" | t }}</button>
         }
       </div>
     }
-    @if (data.canManage && data.session.status === "inprogress" && !running()) {
+    @if (data.canManage && (data.session.status === "planned" || data.session.status === "inprogress") && !running()) {
       <div class="mt-4 rounded-xl border p-4">
-        <h3 class="font-semibold">{{ (drivingOnly() ? "execution.newRotation" : "execution.newPerformance") | t }}</h3>
+        <h3 class="font-semibold">{{ (data.session.status==="planned" ? "execution.prepareFirstPerformance" : drivingOnly() ? "execution.newRotation" : "execution.newPerformance") | t }}</h3>
+        @if (data.session.status==="planned") { <p class="mt-1 text-sm text-slate-600">{{ "execution.oneStepStartHint" | t }}</p> }
+        @else if (!data.performances.length) { <p class="mt-1 text-sm text-amber-800">{{ "execution.noPerformanceStarted" | t }}</p> }
         <div class="mt-3 grid gap-3 sm:grid-cols-2">
           <label class="text-sm font-medium">{{ "execution.kindLabel" | t }}
             <select class="mt-1 block w-full rounded-lg border p-2" [ngModel]="kind()" (ngModelChange)="updateKind($event)" [disabled]="saving()">
@@ -187,7 +214,7 @@
           </div>
         </fieldset>
         @if (beginBlocker()) { <p role="status" class="mt-3 text-sm text-amber-800">{{ beginBlocker() | t }}</p> }
-        <button type="button" class="mt-3 rounded-lg bg-[#2a64a2] px-4 py-2 text-sm font-bold text-white disabled:opacity-50" [disabled]="!canBegin() || saving() || stale()" (click)="begin()"><i class="ph ph-play" aria-hidden="true"></i> {{ (drivingOnly() ? "execution.startRotation" : "execution.start") | t }}</button>
+        <button type="button" class="mt-3 rounded-lg bg-[#2a64a2] px-4 py-2 text-sm font-bold text-white disabled:opacity-50" [disabled]="!canBegin() || saving() || stale()" (click)="begin()"><i class="ph ph-play" aria-hidden="true"></i> {{ (data.session.status==="planned" ? "execution.startSessionAndPerformance" : drivingOnly() ? "execution.startRotation" : "execution.start") | t }}</button>
       </div>
     }
     <h3 class="mt-5 font-semibold">{{ (drivingOnly() ? "execution.rotationHistory" : "execution.history") | t }}</h3>

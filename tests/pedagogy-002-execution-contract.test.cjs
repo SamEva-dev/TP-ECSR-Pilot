@@ -291,3 +291,31 @@ test('R5: dashboard exposes cohort activity only and opens corresponding context
  const sessions=web('features/sessions/sessions.component.html');
  assert.doesNotMatch(sessions,/stgFix.workedCompetencies/);
 });
+test('R6: one atomic start, preparation does not start timer or mark status',()=>{
+ const webTs=web('features/session-execution/session-execution.component.ts');
+ const html=web('features/session-execution/session-execution.component.html');
+ const room=web('features/sessions/sessions.component.html');
+ assert.match(handler,/if \(s.Status == TrainingSessionStatus.Planned\)\s+await TrainingSessionScheduleGuard.EnsureActiveSessionAvailableAsync/);
+ assert.match(handler,/if \(s.Status == TrainingSessionStatus.Planned\) s.RecordStart\(actor, actorName, now\);\s*s.BeginPerformance/);
+ assert.match(webTs,/\["planned","inprogress"\].includes\(data.session.status\)/);
+ assert.match(html,/execution.startSessionAndPerformance/);
+ assert.doesNotMatch(html,/transition\('start'\)/);
+ assert.doesNotMatch(room,/startSession\(session\)/);
+});
+test('R6: only actual timer initiator can manually stop, server enforces independently of UI',()=>{
+ assert.match(handler,/running.StartedBy == current.UserId/);
+ assert.match(handler,/if \(performance.StartedBy != current.UserId\)\s+throw new ForbiddenApplicationException\("PERFORMANCE_STOP_OWNER_ONLY"\)/);
+ assert.match(domain,/row.StartedBy != actorId/);
+ assert.match(web('features/session-execution/session-execution.component.html'),/execution.stopOwnerOnly/);
+});
+test('R6: reservation details restricted to requested enrollment, same cohort and driving view',()=>{
+ const guard=api('PedagoraPilot.Application/Training/Delivery/TrainingSessionScheduleGuard.cs');
+ assert.match(guard,/selectedIds.Contains\(e.EnrollmentId\)/);
+ assert.match(guard,/other.Session.CohortId == cohort/);
+ assert.match(guard,/other.Session.Type != TrainingSessionType.Driving \|\| canViewDriving/);
+ assert.match(guard,/trainerName = visible \? other.Session.TrainerDisplayName : null/);
+ assert.match(guard,/\["reservations"\] = conflicts/);
+ const html=web('features/session-execution/session-execution.component.html');
+ assert.match(html,/toggleReservation\(learner.id\)/);
+ assert.match(html,/selectedReservations\(\)/);
+});

@@ -6678,6 +6678,15 @@
     "action": "Action"
   },
   "execution": {
+    "unknownLearner": "Stagiaire réservé",
+    "otherReservation": "Autre réservation (détails hors périmètre)",
+    "reservedLearners": "Stagiaires déjà réservés",
+    "stopOwnerOnly": "Seul le formateur qui a démarré cette prestation peut arrêter son chronomètre.",
+    "noPerformanceStarted": "La séance est ouverte, mais aucune prestation n'a démarré.",
+    "startSessionAndPerformance": "Démarrer la séance et la prestation",
+    "oneStepStartHint": "Choisissez la prestation : le bouton de démarrage ouvre la séance et lance le chronomètre en une seule action.",
+    "prepareFirstPerformance": "Préparer la première prestation",
+    "prepareSession": "Préparer la séance",
     "ready": "Prête à démarrer",
     "cancelWithHistory": "Une séance avec un historique ne peut plus être annulée. Terminez-la avec un motif.",
     "noActivePromotion": "Aucune prestation en cours",

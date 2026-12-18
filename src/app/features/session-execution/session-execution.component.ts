@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, e
 import { firstValueFrom } from "rxjs";
 import { StudentProfileApiService, type LearnerProfileApi } from "../../core/students/student-profile-api.service";
 import { currentSessionDefaults, parisClock, parisInstant, isPastSessionStart, sessionStartBlocker } from "../../core/training-delivery/paris-time";
-import { sessionErrorKey } from "../../core/training-delivery/session-error-key";
+import { sessionErrorKey, sessionReservationConflicts, type ReservationConflict } from "../../core/training-delivery/session-error-key";
 import { ConfirmationService } from "../../core/confirmation/confirmation.service";
 import { DatePipe } from "@angular/common";
 import { FormsModule } from "@angular/forms";
@@ -145,6 +145,24 @@ export class SessionExecutionComponent {
   readonly stale = signal(false);
   readonly actionError = signal(false);
   readonly actionErrorKey = signal("execution.actionError");
+  readonly reservationConflicts = signal<ReservationConflict[]>([]);
+  readonly selectedConflict = signal("");
+  private readonly conflictNames=signal<Record<string,string>>({});
+  readonly conflictLearners = computed(()=>{
+    const ids=[...new Set(this.reservationConflicts().map(x=>x.enrollmentId))];
+    const names=this.conflictNames();
+    return ids.map(id=>({id,name:names[id] || ""}));
+  });
+  readonly selectedReservations = computed(()=>this.reservationConflicts().filter(x=>x.enrollmentId===this.selectedConflict()));
+  hasReservationConflict(id:string):boolean{return this.reservationConflicts().some(x=>x.enrollmentId===id);}
+  toggleReservation(id:string):void {this.selectedConflict.update(value=>value===id?"":id);}
+  private clearReservations():void {this.reservationConflicts.set([]);this.selectedConflict.set("");this.conflictNames.set({});}
+  private rememberReservations(error:unknown):void {
+    const rows=sessionReservationConflicts(error);
+    const names=Object.fromEntries((this.detail()?.learners ?? []).map(x=>[x.id,x.name]));
+    this.conflictNames.set(names);this.reservationConflicts.set(rows);
+  }
+
   readonly saving = signal(false);
   readonly kind = signal<PerformanceKind>("lecture");
   readonly enrollment = signal("");
@@ -295,6 +313,7 @@ export class SessionExecutionComponent {
     return JSON.stringify([this.scope,this.session.session()?.userId,this.session.session()?.organizationId,this.activeCohort(),this.selectedId(),this.workspace.selection(),this.enabled()]);
   }
   private resetDraft(session?:ExecutionSessionChoice): void {
+    this.clearReservations();
     this.lifecycleAction.set(null);this.lifecycleReason.set("");
     this.draftSessionId=session?.id ?? "";
     this.kind.set(session?.type==="driving" || this.drivingOnly() ? "driving" :
@@ -368,7 +387,7 @@ export class SessionExecutionComponent {
   toggleCompetency(id:string,checked:boolean):void{this.competencies.update(rows=>checked?[...new Set([...rows,id])]:rows.filter(x=>x!==id));this.startRequestId="";}
   readonly beginBlocker=computed(()=> {
     const data=this.detail();
-    if(!data?.canManage || data.session.status!=="inprogress" || this.running())return "execution.startUnavailable";
+    if(!data?.canManage || !["planned","inprogress"].includes(data.session.status) || this.running())return "execution.startUnavailable";
     if(this.startWindowBlocker())return this.startWindowBlocker();
     if(!this.theme().trim())return "execution.themeRequired";
     if(this.kind()!=="lecture"){
@@ -409,18 +428,13 @@ export class SessionExecutionComponent {
       if(row.kind==="driving" && row.enrollmentId)this.drivingAssessmentSaved.emit(row.enrollmentId);
     });
   }
-  async transition(action:"start"):Promise<void>{
-    if(action!=="start" || !this.detail()?.canManage || this.detail()?.session.status!=="planned" || this.startWindowBlocker())return;
-    const id=this.selectedId();
-    await this.mutate(async()=>{await this.delivery.start(id);return this.api.get(id);},()=>undefined);
-  }
   private async mutate(action:()=>Promise<SessionExecution>,done:()=>void):Promise<void>{
     if(this.saving()||this.stale()||!this.selectedId())return;
-    const key=this.contextKey();++this.detailGeneration;++this.listGeneration;this.saving.set(true);this.error.set(false);this.actionError.set(false);
+    const key=this.contextKey();++this.detailGeneration;++this.listGeneration;this.saving.set(true);this.error.set(false);this.actionError.set(false);this.clearReservations();
     try{
       const row=await action();
       if(key===this.contextKey()&&!this.destroyed&&row.session.id===this.selectedId()&&row.session.cohortId===this.activeCohort()){this.accept(row);done();}
-    }catch(error){if(key===this.contextKey()){this.error.set(true);this.stale.set(true);this.actionErrorKey.set(sessionErrorKey(error,"execution.actionError"));this.actionError.set(true);}}
+    }catch(error){if(key===this.contextKey()){this.error.set(true);this.stale.set(true);this.actionErrorKey.set(sessionErrorKey(error,"execution.actionError"));this.rememberReservations(error);this.actionError.set(true);}}
     finally{this.saving.set(false);if(this.stale()&&key===this.contextKey()&&!this.destroyed)void this.loadDetail(false);}
   }
   elapsed(row:SessionPerformance):string{
