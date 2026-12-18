@@ -814,7 +814,8 @@
         "remote-async": "Self-paced remote",
         "practical": "Practical"
       },
-      "trainerScheduleConflict": "This trainer already has a session in this time slot."
+      "trainerScheduleConflict": "This trainer already has a session in this time slot.",
+      "cohortScheduleConflict": "This cohort already has a planned or in-progress session during this time slot."
     },
     "drawer": {
       "title": "Add to schedule",
@@ -6677,6 +6678,18 @@
     "action": "Action"
   },
   "execution": {
+    "drivingUnifiedHint": "Schedule a session, run learner rotations and assess each learner from the same session.",
+    "drivingHistoryOnly": "You can view authorized observations. Managing sessions requires the relevant permissions.",
+    "drivingStatusFilter": "Filter sessions",
+    "allStatuses": "All statuses",
+    "newRotation": "New rotation",
+    "startRotation": "Start rotation",
+    "rotationHistory": "Rotations and assessments",
+    "drivingFeedback": "Additional observations, errors and advice",
+    "drivingIndividualHistory": "Individual driving history",
+    "drivingHistoryHint": "View recorded assessments, including previous observations.",
+    "emptyDrivingHistory": "No driving assessments recorded.",
+
     "title": "Session execution",
     "drivingTitle": "Driving session execution and rotations",
     "subtitle": "Track individual performances, actual duration and assessments.",
@@ -6724,6 +6737,13 @@
     "history": "Performances",
     "learnerHistory": "Individual performance history",
     "startedBy": "Started by",
+    "sessionComment": "General session comment",
+    "topicLinkHint": "To update a teaching sheet or presentation, select its linked teaching sheet.",
+    "completeBlocked": "Stop the current performance before completing the session.",
+    "endedBy": "Stopped by",
+    "autoEnded": "System (3-hour limit)",
+    "unknownActor": "Actor not recorded",
+    "timerLimit": "Maximum duration: 3 hours per performance.",
     "level": "Assessment level",
     "emptyHistory": "No performances recorded.",
     "open": "Open session",

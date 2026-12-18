@@ -60,6 +60,7 @@
           <span class="mb-1.5 block text-[12px] font-semibold text-[#334155]">{{
             "sessions.form.trainer" | t
           }}</span>
+          @if (canAssignTrainer()) {
           <select
             [(ngModel)]="trainer"
             [disabled]="!trainers.length"
@@ -74,6 +75,9 @@
           <i
             class="ph ph-caret-down pointer-events-none absolute bottom-[12px] right-3 text-[14px] text-[#64748b]"
           ></i>
+          } @else {
+            <input class="h-[40px] w-full rounded-[11px] border border-[#dce3eb] bg-slate-50 px-3 text-[13px]" readonly [value]="connectedTrainerName()" />
+          }
         </label>
         <label class="relative block">
           <span class="mb-1.5 block text-[12px] font-semibold text-[#334155]">{{
@@ -199,7 +203,7 @@
           } @empty { <p class="text-sm text-slate-500">{{ "stgFix.noParticipants" | t }}</p> }
         }
       </fieldset>
-      @if (!trainers.length) {
+      @if (canAssignTrainer() && !trainers.length) {
         <p id="session-no-trainer" class="mt-3 text-xs font-medium text-[#b66d08]">{{ "qaFix.sessionNoEligibleTrainer" | t }}</p>
       }
       @if (validationError(); as validation) {
@@ -233,13 +237,11 @@
         {{ "sessions.programmed.subtitle" | t }}
       </p>
 
-      @if (!canManageSessions()) {
         <div class="mt-3 flex flex-wrap gap-2">
           @for (filter of ['all', 'planned', 'inprogress', 'completed', 'cancelled']; track filter) {
             <button type="button" class="rounded-lg border px-3 py-1 text-sm" [class.bg-slate-100]="ownSessionFilter() === filter" (click)="ownSessionFilter.set($any(filter))">{{ ('stgFix.sessionFilter.' + filter) | t }}</button>
           }
         </div>
-      }
       <div class="mt-4 space-y-2.5">
         @for (session of visibleSessions(); track session.id) {
           <article

@@ -606,7 +606,7 @@
                 </tr>
               </thead>
               <tbody>
-                @for (sheet of sheets; track sheet.number) {
+                @for (sheet of sheets; track sheet.topicId) {
                   <tr class="border-b border-[#edf1f5]">
                     <td class="py-3 font-bold">{{ sheet.number }}</td>
                     <td class="py-3 font-semibold">{{ sheet.titleKey | t }}</td>
@@ -615,6 +615,8 @@
                     </td>
                     <td class="py-3 text-[#748094]">
                       {{ formatDate(sheet.presentationDate) }}
+                      @if (sheet.presentationDate && sheet.durationMinutes > 0) { <p class="text-xs">{{ sheet.durationMinutes }} min · {{ sheet.evaluator }}</p> }
+
                     </td>
                     <td class="py-3">
                       <span
@@ -879,6 +881,7 @@
       }
 
       @case ("evaluations") {
+        @if (canViewPerformanceHistory() && s.enrollmentId) { <app-learner-performance-history [enrollmentId]="s.enrollmentId" /> }
         <article
           class="mt-4 rounded-[17px] border border-[#dfe5ec] bg-white p-5 shadow-sm"
         >
@@ -1100,6 +1103,7 @@
       }
 
       @case ("history") {
+        @if (canViewPerformanceHistory() && s.enrollmentId) { <app-learner-performance-history [enrollmentId]="s.enrollmentId" /> }
         <article
           class="mt-4 rounded-[17px] border border-[#dfe5ec] bg-white p-5 shadow-sm"
         >

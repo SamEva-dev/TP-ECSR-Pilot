@@ -104,7 +104,7 @@ export class TrainingSessionApiStoreService {
       return true;
     } catch (error: unknown) {
       const conflict = (error as { status?: number } | null)?.status === 409 && apiErrorCode(error) === "SESSION_TRAINER_SCHEDULE_CONFLICT";
-      this.notifications.error(conflict ? "planning.real.trainerScheduleConflict" : "planning.drag.saveError", "/planning");
+      this.notifications.error(apiErrorCode(error) === "SESSION_COHORT_SCHEDULE_CONFLICT" ? "planning.real.cohortScheduleConflict" : conflict ? "planning.real.trainerScheduleConflict" : "planning.drag.saveError", "/planning");
       return false;
     }
   }
@@ -131,8 +131,8 @@ export class TrainingSessionApiStoreService {
         await this.reload();
       }
       return true;
-    } catch {
-      this.notifications.error("sessions.real.saveError", "/seances");
+    } catch (error: unknown) {
+      this.notifications.error(apiErrorCode(error) === "PERFORMANCE_ALREADY_RUNNING" ? "execution.completeBlocked" : "sessions.real.saveError", "/seances");
       return false;
     }
   }
@@ -289,7 +289,8 @@ export class TrainingSessionApiStoreService {
 
     // Ne jamais envoyer l'identité du Directeur (ou une identité obsolète)
     // à la place d'un formateur présent dans l'annuaire de l'organisation.
-    const selectedTrainerId = this.text(request.trainerAuthGateUserId).trim();
+    const assignTrainer = this.policy.can("sessions.assignTrainer");
+    const selectedTrainerId = this.text(assignTrainer ? request.trainerAuthGateUserId : user).trim();
     if (!selectedTrainerId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(selectedTrainerId)) {
       this.notifications.error("sessions.real.saveError", errorPath);
       return null;
@@ -298,20 +299,27 @@ export class TrainingSessionApiStoreService {
     try {
       // Vérifier sur une liste fraîche au moment de l'écriture : le rôle ou le
       // rattachement organisationnel peut avoir changé depuis l'ouverture.
-      const directory = await firstValueFrom(this.accessApi.trainers());
-      const eligible = (Array.isArray(directory) ? directory : []).find((item) =>
-        item.status === "Active"
-        && !item.isInvitation
-        && this.text(item.id).toLowerCase() === selectedTrainerId.toLowerCase()
-      );
-      if (!currentScope() || !this.visibleCohortApiIds().includes(cohortApiId)) return null;
-      if (!eligible) {
-        this.notifications.error("sessions.real.saveError", errorPath);
-        return null;
+      if (assignTrainer) {
+        const directory = await firstValueFrom(this.accessApi.trainers());
+        const eligible = (Array.isArray(directory) ? directory : []).find((item) =>
+          item.status === "Active"
+          && !item.isInvitation
+          && this.text(item.id).toLowerCase() === selectedTrainerId.toLowerCase()
+        );
+        if (!currentScope() || !this.visibleCohortApiIds().includes(cohortApiId)) return null;
+        if (!eligible) {
+          this.notifications.error("sessions.real.saveError", errorPath);
+          return null;
+        }
+        request.trainerAuthGateUserId = this.text(eligible.id);
+        request.trainerDisplayName = [this.text(eligible.firstName), this.text(eligible.lastName)]
+          .filter(Boolean).join(" ").trim();
+      } else {
+        // The API verifies and supplies the authenticated trainer identity.
+        request.trainerAuthGateUserId = selectedTrainerId;
+        request.trainerDisplayName = null;
       }
-      request.trainerAuthGateUserId = this.text(eligible.id);
-      request.trainerDisplayName = [this.text(eligible.firstName), this.text(eligible.lastName)]
-        .filter(Boolean).join(" ").trim();
+      if (!currentScope()) return null;
       // Capture the organization/cohort scope before the asynchronous POST.
       // A user can change workspace while this operation is in flight.
       const created = this.normalize(await this.api.create(request));
@@ -329,7 +337,7 @@ export class TrainingSessionApiStoreService {
     } catch (error: unknown) {
       const conflict = (error as { status?: number } | null)?.status === 409
         && apiErrorCode(error) === "SESSION_TRAINER_SCHEDULE_CONFLICT";
-      if (currentScope()) this.notifications.error(conflict ? "planning.real.trainerScheduleConflict" : "sessions.real.saveError", errorPath);
+      if (currentScope()) this.notifications.error(apiErrorCode(error) === "SESSION_COHORT_SCHEDULE_CONFLICT" ? "planning.real.cohortScheduleConflict" : conflict ? "planning.real.trainerScheduleConflict" : "sessions.real.saveError", errorPath);
       return null;
     } finally { this.creating.set(false); }
   }
@@ -353,6 +361,7 @@ export class TrainingSessionApiStoreService {
   }
 
   private visibleCohorts(): any[] {
+    if(this.session.role() === "stagiaire") return this.workspace.contextCohorts();
     const ids = new Set(this.visibleCohortApiIds());
     return this.workspace.sites()
       .flatMap((site) => this.workspace.siteCohorts(site.id))
@@ -378,7 +387,7 @@ export class TrainingSessionApiStoreService {
       end: local.end,
       trainer: this.text(row.trainerDisplayName),
       promotion: this.visibleCohorts().find((item) => item.apiId === row.cohortId)?.name ?? "",
-      promotionId: this.visibleCohorts().find((item) => item.apiId === row.cohortId)?.id ?? "",
+      promotionId: this.visibleCohorts().find((item) => item.apiId === row.cohortId)?.id ?? (this.session.role() === "stagiaire" ? row.cohortId : ""),
       type: this.type(row.type) as PedagogicalSessionType,
       modality: this.modality(row.modality) as SessionModality,
       objectiveKey: this.text(row.objective),
@@ -396,7 +405,7 @@ export class TrainingSessionApiStoreService {
     return {
       id: this.text(row.id),
       day: local.day,
-      promotionId: this.visibleCohorts().find((item) => item.apiId === row.cohortId)?.id ?? "",
+      promotionId: this.visibleCohorts().find((item) => item.apiId === row.cohortId)?.id ?? (this.session.role() === "stagiaire" ? row.cohortId : ""),
       type: this.type(row.type) as PlanningType,
       titleKey: this.text(row.title),
       time: `${local.start}–${local.end}`,

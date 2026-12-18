@@ -152,6 +152,8 @@ export interface LearnerTopicDetail {
   status: string;
   preparationDate?: string | null;
   presentationDate?: string | null;
+  presentationDurationMinutes?: number | null;
+  evaluatorDisplayName?: string | null;
 }
 
 export interface LearnerDrivingCriterionDetail {

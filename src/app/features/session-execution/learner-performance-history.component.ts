@@ -19,6 +19,7 @@ import { RealtimeService } from "../../core/realtime/realtime.service";
       <div class="mt-3 rounded-xl border p-3">
         <div class="flex flex-wrap justify-between gap-2"><div><p class="font-bold">{{ row.session.title }} — {{ row.performance.theme }}</p>
           <p class="text-sm text-slate-600">{{ row.performance.startedAtUtc | date:"short" }} · {{ ("execution.kind."+row.performance.kind) | t }} · {{ row.performance.startedByName }}</p>
+          @if (row.performance.endedAtUtc) { <p class="text-xs text-slate-600">{{ "execution.endedBy" | t }} {{ row.performance.endedAutomatically ? ("execution.autoEnded" | t) : (row.performance.endedByName || ("execution.unknownActor" | t)) }}</p> }
           @if (row.performance.topicTitle) { <p class="text-sm">{{ row.performance.topicTitle }}</p> }
         </div><span class="rounded bg-slate-100 px-2 py-1 text-sm font-bold tabular-nums">{{ row.performance.endedAtUtc ? duration(row.performance) : ("execution.running" | t) }}</span></div>
         @for (c of row.performance.competencies; track c.id) {

@@ -109,9 +109,121 @@ test('R2: start and complete may use shared execution rights, not update or canc
    assert.match(section,/EnsureTrainerAssignmentAsync/);
    assert.match(section,/SessionExecutionAccess\.EnsureCanExecuteAsync/);
  }
- for(const name of ['UpdateTrainingSessionCommandHandler','CancelTrainingSessionCommandHandler','SaveAttendanceCommandHandler']){
+ for(const name of ['UpdateTrainingSessionCommandHandler','CancelTrainingSessionCommandHandler']){
    const section=delivery.split('public sealed class '+name)[1].split('public sealed class ')[0];
    assert.match(section,/EnsureTrainerCanManage/);
    assert.doesNotMatch(section,/SessionExecutionAccess\.EnsureCanExecuteAsync/);
+ }
+});
+test('R3A: active reservations only, cohort overlap guard for both mutations',()=>{
+ const guard=api('PedagoraPilot.Application/Training/Delivery/TrainingSessionScheduleGuard.cs');
+ assert.match(guard,/session.CohortId == cohortId/);
+ assert.equal((guard.match(/session.Status == TrainingSessionStatus.Planned \|\| session.Status == TrainingSessionStatus.InProgress/g)||[]).length,2);
+ assert.match(guard,/SESSION_COHORT_SCHEDULE_CONFLICT/);
+ const delivery=api('PedagoraPilot.Application/Training/Delivery/TrainingDeliveryHandlers.cs');
+ assert.equal((delivery.match(/TrainingSessionScheduleGuard.EnsureCohortAvailableAsync/g)||[]).length,2);
+ const commands=api('PedagoraPilot.Application/Training/Delivery/TrainingSessionCommands.cs');
+ assert.equal((commands.match(/ISerializableTransactionalRequest/g)||[]).length,3);
+});
+test('R3A: deterministic timer cap and trace, expiry applied before commands',()=>{
+ assert.match(domain,/PerformanceLimit = TimeSpan.FromHours\(3\)/);
+ assert.match(domain,/EndedAtUtc = row.StartedAtUtc \+ PerformanceLimit, EndedAutomatically = true/);
+ assert.match(domain,/EndedByName = NormalizeOptional\(actorName, 200\)/);
+ assert.match(handler,/EffectivePerformances\(DateTimeOffset.UtcNow\)/);
+ assert.match(handler,/s.ExpirePerformances\(DateTimeOffset.UtcNow\)/);
+ const delivery=api('PedagoraPilot.Application/Training/Delivery/TrainingDeliveryHandlers.cs');
+ assert.match(delivery,/entity.ExpirePerformances\(DateTimeOffset.UtcNow\);\s*entity.Complete\(\)/);
+});
+test('R3A: trainer identity derives from connected session, status filter applies to all',()=>{
+ const ts=web('features/sessions/sessions.component.ts');
+ const html=web('features/sessions/sessions.component.html');
+ const store=web('core/api-data/training-session-api-store.service.ts');
+ assert.match(ts,/const filter = this.ownSessionFilter\(\)/);
+ assert.match(ts,/this.canAssignTrainer\(\) \? this.trainer : this.actorSession.session\(\)\?\.userId/);
+ assert.match(html,/readonly \[value\]="connectedTrainerName\(\)"/);
+ assert.match(store,/assignTrainer \? request.trainerAuthGateUserId : user/);
+ assert.match(store,/SESSION_COHORT_SCHEDULE_CONFLICT/);
+});
+test('R3A: authenticated shell changes locale without reauthentication',()=>{
+ const ts=web('layout/app-shell/app-shell.component.ts');
+ const html=web('layout/app-shell/app-shell.component.html');
+ assert.match(ts,/this.translate.setLocale\(this.translate.locale\(\) === "fr" \? "en" : "fr"\)/);
+ assert.match(html,/\(click\)="toggleLanguage\(\)"/);
+ assert.match(html,/translate.locale\(\).toUpperCase\(\)/);
+});
+
+test('R3B: completed presentation confirms pending attendance without overriding manual status',()=>{
+ assert.match(handler,/p.Kind != "presentation"/);
+ assert.match(handler,/p.EndedAutomatically/);
+ assert.match(handler,/entry.Status == AttendanceStatus.Pending/);
+ assert.match(handler,/Math.Min\(minutes,sheet.ExpectedMinutes\)/);
+ assert.match(handler,/if \(!alreadyEnded\)/);
+});
+test('R3B: selected topic and canonical competency assessment are synchronized',()=>{
+ assert.match(handler,/if \(p.TopicId.HasValue\)/);
+ assert.match(handler,/row.RecordPresentation/);
+ assert.match(handler,/IsLatestPresentation/);
+ assert.match(handler,/TopicProgressStatus.Validated : TopicProgressStatus.Presented/);
+ assert.match(handler,/row.ApplyPresentationAssessment/);
+ assert.match(handler,/child.ParentId == d.Id/);
+});
+test('R3B: shared attendance retains contextual and execution authorization',()=>{
+ const delivery=api('PedagoraPilot.Application/Training/Delivery/TrainingDeliveryHandlers.cs');
+ const section=delivery.split('public sealed class SaveAttendanceCommandHandler')[1].split('public sealed class ')[0];
+ assert.match(section,/TrainingSessionContextualAccess.EnsureAsync/);
+ assert.match(section,/Attendance.Manage/);
+ assert.match(section,/SessionExecutionAccess.EnsureCanExecuteAsync/);
+ assert.match(section,/allowed.Contains\(enrollmentId\)/);
+ assert.match(section,/SetAttendanceComment/);
+ assert.match(web('core/api-data/attendance-api-store.service.ts'),/row.organizationId===actor.organizationId && scopedIds.includes\(row.cohortId\)/);
+});
+test('R3B: individual history and duration are visible from skills, sheets and dossier',()=>{
+ for (const component of ['skills/skills.component.html','sheets/sheets.component.html','students/student-detail/student-detail.component.html'])
+   assert.match(web('features/'+component),/app-learner-performance-history/);
+ assert.match(api('PedagoraPilot.Infrastructure/Persistence/Repositories/ReportingReadRepository.cs'),/progress\?\.PresentationDurationMinutes/);
+});
+test('R3C: driving uses a single editor with linked rotation evaluation and read-only legacy history',()=>{
+ const driving=web('features/driving/driving.component.html');
+ const ts=web('features/driving/driving.component.ts');
+ assert.equal((driving.match(/<app-session-execution/g)||[]).length,1);
+ assert.doesNotMatch(driving,/driving-information-|\(click\)="save\(\)"/);
+ assert.doesNotMatch(ts,/store\.record\(/);
+ assert.match(driving,/visibleHistory\(\)/);
+ assert.match(driving,/sendDailySelection\(\)/);
+ assert.match(driving,/cohortSelected\)="store.useExecutionCohort/);
+});
+test('R3C: driving projection shares the assessment identity and canonical competency mutation',()=>{
+ assert.match(handler,/p.Kind == "driving" && s.Type == TrainingSessionType.Driving/);
+ assert.match(handler,/DrivingEvaluation.Create\(s.OrganizationId, e.Id, definition.Id, s.Id/);
+ assert.match(handler,/new DrivingEvaluationId\(feedback.Id\)/);
+ assert.match(handler,/await drivingEvaluations.AddAsync\(evaluation, ct\)/);
+ assert.equal((handler.match(/record.Evaluate\(level,null,r.Request.Comment,actor,name,now\)/g)||[]).length,1);
+ assert.match(handler,/p.Assessments.Any\(x=>x.Id==r.Request.AssessmentId\)/);
+ assert.match(api('PedagoraPilot.Application/Learning/Progress/LearningProgressHandlers.cs'),/DRIVING_USE_SESSION_EXECUTION/);
+});
+test('R3C: driving feedback scoped to completed rotation and student; old assessment remains valid',()=>{
+ assert.match(domain,/!row.EndedAtUtc.HasValue/);
+ assert.match(domain,/Positive = NormalizeOptional\(assessment.Positive, 2000\)/);
+ assert.match(handler,/e.OrganizationId!=s.OrganizationId \|\| e.CohortId!=s.CohortId/);
+ assert.match(handler,/PedagoraPilotPermissionCodes.Skills.Evaluate/);
+ const ts=web('features/session-execution/session-execution.component.ts');
+ assert.match(ts,/row.kind==="driving" \? \{positive:this.assessmentPositive\(\)/);
+ assert.match(ts,/confirmAssessmentChange/);
+ assert.match(ts,/key===this.contextKey\(\) && performance===this.assessmentPerformance\(\)/);
+});
+test('R3C: planning opens existing scoped session and formateur uses own identity',()=>{
+ assert.match(web('features/planning/planning.component.html'),/routerLink="\/conduite"\s*\[queryParams\]="\{sessionId: event.id, cohortId: drivingCohortId\(event.id\)\}"/);
+ const ts=web('features/session-execution/session-execution.component.ts');
+ assert.match(ts,/this.cohorts\(\).find\(c=>c.apiId===this.requestedCohortId\(\)\)/);
+ assert.match(ts,/requested \? this.requestedSessionId\(\) : ""/);
+ assert.match(ts,/this.canAssignDrivingTrainer\(\)/);
+ assert.match(ts,/this.session.session\(\)!.userId/);
+ assert.match(web('features/session-execution/session-execution.component.html'),/readonly \[value\]="connectedTrainerName\(\)"/);
+});
+test('R3C: all new translation keys are present in both locales',()=>{
+ for(const lang of ['fr','en']){
+  const d=JSON.parse(read('TP-ECSR-Pilot/public/i18n/'+lang+'.json'));
+  for(const key of ['drivingUnifiedHint','drivingHistoryOnly','drivingStatusFilter','allStatuses','newRotation','startRotation','rotationHistory','drivingFeedback','drivingIndividualHistory','drivingHistoryHint','emptyDrivingHistory'])
+   assert.ok(d.execution[key],lang+': '+key);
  }
 });

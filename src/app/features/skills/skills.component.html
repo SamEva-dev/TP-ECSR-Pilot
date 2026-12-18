@@ -246,4 +246,7 @@
     </div>
   </article>
   }
+  @if (canViewPerformanceHistory() && selectedStudentId()) {
+    <app-learner-performance-history [enrollmentId]="selectedStudentId()" />
+  }
 </section>

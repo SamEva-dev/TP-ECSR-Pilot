@@ -83,9 +83,27 @@ export class DrivingApiStoreService {
   private readonly selectedEnrollmentSignal = signal("");
   private readonly trainersSignal = signal<DrivingTrainerOption[]>([]);
 
-  readonly selectedCohortId = computed(() => this.text(this.workspace.cohort()?.id));
+  private readonly historyCohort = signal<{scope:string; apiId:string}|null>(null);
+  private historyScope():string{
+    const actor=this.session.session();
+    return JSON.stringify([actor?.userId,actor?.organizationId,actor?.permissions,this.workspace.selection()]);
+  }
   readonly cohortChoices = computed(() => this.workspace.contextCohorts());
-  chooseCohort(id: string): void { this.workspace.selectContextCohort(id); }
+  private readonly selectedCohort = computed(()=>{
+    const selected=this.historyCohort();
+    return (selected?.scope===this.historyScope()
+      ? this.cohortChoices().find(c=>c.apiId===selected.apiId) : null) ?? this.workspace.cohort();
+  });
+  readonly selectedCohortId = computed(() => this.text(this.selectedCohort()?.id));
+  useExecutionCohort(apiId:string):void{
+    if(!apiId){this.historyCohort.set(null);return;}
+    if(this.cohortChoices().some(c=>c.apiId===apiId))
+      this.historyCohort.set({scope:this.historyScope(),apiId});
+  }
+  chooseCohort(id: string): void {
+    const row=this.cohortChoices().find(c=>c.id===id);
+    if(row?.apiId)this.useExecutionCohort(row.apiId);
+  }
   private readonly reloadRoster = signal(0);
   retryRoster(): void { this.reloadRoster.update(value => value + 1); }
 
@@ -127,8 +145,8 @@ export class DrivingApiStoreService {
 
     effect(() => {
       const ready = this.workspace.remoteWorkspaceLoaded();
-      const cohortApiId = this.text(this.workspace.cohort()?.apiId);
-      const referentialVersionId = this.text(this.workspace.cohort()?.referentialVersionId);
+      const cohortApiId = this.text(this.selectedCohort()?.apiId);
+      const referentialVersionId = this.text(this.selectedCohort()?.referentialVersionId);
       const role = this.session.role();
       this.session.session(); // Identity and grant changes invalidate the roster.
       this.reloadRoster();
@@ -140,7 +158,7 @@ export class DrivingApiStoreService {
       this.trainersSignal.set([]);
       this.loadError.set(false);
       this.definitionsError.set(false);
-      if (ready && cohortApiId) {
+      if (ready && (cohortApiId || (role === "stagiaire" && this.workspace.activeLevel()==="organization"))) {
         void this.loadContext(cohortApiId, referentialVersionId, role === "stagiaire", generation);
         if (role !== "stagiaire") void this.loadEligibleTrainers(generation);
       } else this.loading.set(false);
@@ -301,7 +319,7 @@ export class DrivingApiStoreService {
     if (generation !== this.contextGeneration) return;
 
     if (learnersResult.status === "fulfilled") {
-      this.learnersSignal.set((Array.isArray(learnersResult.value) ? learnersResult.value : []).map((row) => this.normalizeLearner(row)).filter(row => !!row.enrollmentId && (selfOnly || row.cohortId === cohortApiId)));
+      this.learnersSignal.set((Array.isArray(learnersResult.value) ? learnersResult.value : []).map((row) => this.normalizeLearner(row)).filter(row => !!row.enrollmentId && (!cohortApiId ? selfOnly : row.cohortId === cohortApiId)));
       this.loadError.set(false);
     } else {
       this.learnersSignal.set([]);
@@ -321,6 +339,11 @@ export class DrivingApiStoreService {
     const firstEnrollment = this.learnersSignal()[0]?.enrollmentId ?? "";
     this.selectedEnrollmentSignal.set(this.text(firstEnrollment));
     this.loading.set(false);
+  }
+
+  refreshHistory():void{
+    const id=this.selectedEnrollmentSignal();
+    if(id)void this.loadHistory(id,++this.historyGeneration,false);
   }
 
   private async loadHistory(enrollmentId: string, generation: number, notify = true): Promise<void> {
@@ -357,8 +380,10 @@ export class DrivingApiStoreService {
       positiveKey: this.text(row?.positive),
       difficultyKey: this.text(row?.difficulty),
       nextGoalKey: this.text(row?.nextGoal),
+      freeObservation: this.text(row?.freeObservation),
       evaluations: (Array.isArray(row?.criteria) ? row.criteria : []).map((criterion) => ({
         criterionId: this.text(criterion?.code),
+        label: this.text(criterion?.label),
         level: this.fromApiLevel(criterion?.level),
       })),
     };

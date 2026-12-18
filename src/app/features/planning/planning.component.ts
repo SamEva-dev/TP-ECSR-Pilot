@@ -43,6 +43,11 @@ export class PlanningComponent {
   readonly session = inject(SessionService);
   private readonly access = inject(AccessPolicyService);
   readonly canManageSessions = computed(() => this.access.can("sessions.manage"));
+  readonly canOpenDrivingExecution = computed(()=>this.access.can("sessions.view") && this.access.can("driving.view") &&
+    (this.access.can("sessions.manage") || this.session.role()==="stagiaire"));
+  drivingCohortId(sessionId:string):string {
+    return this.sessions.apiSessions().find(row=>row.id===sessionId && row.type==="driving")?.cohortId ?? "";
+  }
   private readonly translate = inject(TranslateService);
   readonly teamWorkModes = computed(() =>
     TEAM_WORK_MODE_WEEK.filter(
@@ -146,6 +151,15 @@ export class PlanningComponent {
   });
   readonly promotions = computed(() => {
     const level = this.workspace.activeLevel();
+    if(this.session.role()==="stagiaire"){
+      const cohorts = this.workspace.contextCohorts().map(c=>({id:c.id ?? c.apiId,name:c.name ?? ""}));
+      if(level==="organization"){
+        const rows=this.sessions.apiSessions();
+        for(const row of rows) if(!cohorts.some(c=>c.id===row.cohortId || this.workspace.contextCohorts().some(x=>x.id===c.id && x.apiId===row.cohortId)))
+          cohorts.push({id:row.cohortId,name:this.sessions.cohortName(row.cohortId) || row.cohortId});
+      }
+      return cohorts;
+    }
     const sites = level === "organization" ? this.workspace.sites() :
       this.workspace.site() ? [this.workspace.site()!] : [];
     const programId = level === "program" || level === "cohort" ? this.workspace.program()?.id : null;

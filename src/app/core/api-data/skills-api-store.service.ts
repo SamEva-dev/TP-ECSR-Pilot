@@ -91,7 +91,7 @@ export class SkillsApiStoreService {
       const event = this.realtime.lastEvent();
       if (!event) return;
 
-      if (event.typeKey === "pedagora.learning.competency.evaluated.v1") {
+      if (event.typeKey === "pedagora.learning.competency.evaluated.v1" || /^pedagora\.training\.session\./.test(event.typeKey)) {
         untracked(() => {
           const cohortApiId = this.text(this.workspace.cohort()?.apiId);
           const referentialVersionId = this.text(

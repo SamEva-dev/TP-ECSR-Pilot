@@ -1,3 +1,5 @@
+import { LearnerPerformanceHistoryComponent } from "../session-execution/learner-performance-history.component";
+import { AccessPolicyService } from "../../core/access/access-policy.service";
 import {
   ChangeDetectionStrategy,
   Component,
@@ -23,11 +25,14 @@ import { EvaluateSheetDrawerComponent } from "./evaluate-sheet-drawer/evaluate-s
 
 @Component({
   selector: "app-sheets",
-  imports: [TranslatePipe, ProgressBarComponent, EvaluateSheetDrawerComponent, DocumentaryTopicMapComponent, DocumentaryTopicBadgeComponent],
+  imports: [LearnerPerformanceHistoryComponent,TranslatePipe, ProgressBarComponent, EvaluateSheetDrawerComponent, DocumentaryTopicMapComponent, DocumentaryTopicBadgeComponent],
   templateUrl: "./sheets.component.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SheetsComponent {
+  private readonly historyAccess = inject(AccessPolicyService);
+  readonly canViewPerformanceHistory = computed(()=>this.historyAccess.can("sessions.view") &&
+    (this.historyAccess.can("sessions.manage") || this.historyAccess.hasAnyRole("student")));
   readonly sessionService = inject(SessionService);
   readonly store = inject(SheetsApiStoreService);
   private readonly translate = inject(TranslateService);
@@ -48,6 +53,7 @@ export class SheetsComponent {
   readonly sheetTotal = this.store.sheetTotal;
 
   constructor() {
+    this.store.retryRoster();
     effect(() => {
       const students = this.students();
       const current = this.selectedStudentId();

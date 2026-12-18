@@ -1,3 +1,4 @@
+import { SessionService } from "../../core/session/session.service";
 import { SessionExecutionComponent } from "../session-execution/session-execution.component";
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal } from "@angular/core";
 import { firstValueFrom } from "rxjs";
@@ -26,6 +27,12 @@ import { WorkspaceContextService } from "../../core/workspace/workspace-context.
 export class SessionsComponent {
   readonly contextData = inject(ContextualTrainingDataService);
   readonly access = inject(AccessPolicyService);
+  private readonly actorSession = inject(SessionService);
+  readonly canAssignTrainer = computed(()=>this.access.can("sessions.assignTrainer"));
+  readonly connectedTrainerName = computed(()=>{
+    const actor=this.actorSession.session();
+    return [actor?.firstName,actor?.lastName].filter(Boolean).join(" ").trim() || actor?.email || "";
+  });
   readonly canManageSessions = () => this.access.can("sessions.manage");
   private readonly workspace = inject(WorkspaceContextService);
   private readonly router = inject(Router);
@@ -43,7 +50,7 @@ export class SessionsComponent {
   readonly selectedParticipants = signal<string[]>([]);
   readonly ownSessionFilter = signal<"all" | "planned" | "inprogress" | "completed" | "cancelled">("all");
   readonly visibleSessions = computed(() => {
-    const filter = this.canManageSessions() ? "all" : this.ownSessionFilter();
+    const filter = this.ownSessionFilter();
     return this.store.sessions().filter(row => filter === "all" || row.status === filter);
   });
   async loadWorked(): Promise<void> {
@@ -114,7 +121,8 @@ export class SessionsComponent {
         this.resetParticipants();
       }
       const trainers = this.store.trainers();
-      if (!this.trainer || !trainers.some((item) => item.id === this.trainer)) this.trainer = trainers[0]?.id ?? "";
+      if (!this.canAssignTrainer()) this.trainer = this.actorSession.session()?.userId ?? "";
+      else if (!this.trainer || !trainers.some((item) => item.id === this.trainer)) this.trainer = trainers[0]?.id ?? "";
     });
   }
 
@@ -174,11 +182,12 @@ export class SessionsComponent {
   async createSession(openAttendance = false): Promise<void> {
     if (!this.active || !this.canManageSessions() || this.store.creating() ||
         (openAttendance && !this.canOpenAttendance())) return;
-    if (!this.trainers.length) { this.validationError.set("trainerUnavailable"); return; }
+    if (this.canAssignTrainer() && !this.trainers.length) { this.validationError.set("trainerUnavailable"); return; }
     if (!this.theme.trim() || !this.promotions.some((item) => item.id === this.promotionId) || !this.date || !this.start || !this.end) {
       this.validationError.set("required"); return;
     }
-    if (!this.trainer || !this.trainers.some((item) => item.id === this.trainer)) {
+    const trainerId = this.canAssignTrainer() ? this.trainer : this.actorSession.session()?.userId;
+    if (!trainerId || (this.canAssignTrainer() && !this.trainers.some((item) => item.id === trainerId))) {
       this.validationError.set("trainer"); return;
     }
     if (this.start >= this.end) { this.validationError.set("time"); return; }
@@ -190,8 +199,8 @@ export class SessionsComponent {
       date: this.date ?? "",
       startTime: this.start ?? "",
       endTime: this.end ?? "",
-      trainerAuthGateUserId: this.trainer ?? "",
-      trainerDisplayName: this.trainers.find((item) => item.id === this.trainer)?.name ?? "",
+      trainerAuthGateUserId: trainerId,
+      trainerDisplayName: this.canAssignTrainer() ? this.trainers.find((item) => item.id === trainerId)?.name ?? "" : this.connectedTrainerName(),
       type: this.selectedType(),
       modality: this.selectedModality(),
       title: this.theme.trim(),

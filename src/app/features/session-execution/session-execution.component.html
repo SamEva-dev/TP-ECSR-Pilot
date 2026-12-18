@@ -8,32 +8,51 @@
   </div>
   <div class="mt-4 grid gap-3 sm:grid-cols-2">
     <label class="text-sm font-semibold">{{ "execution.cohort" | t }}
-      <select class="mt-1 block w-full rounded-lg border p-2" [ngModel]="activeCohort()" (ngModelChange)="chooseCohort($event)" [disabled]="saving()">
+      <select class="mt-1 block w-full rounded-lg border p-2" [ngModel]="activeCohort()"  #cohortSelect (ngModelChange)="changeCohort($event,cohortSelect)" [disabled]="saving()">
         <option value="" disabled>{{ "execution.chooseCohort" | t }}</option>
         @for (c of cohorts(); track c.apiId) { <option [value]="c.apiId">{{ c.name }}</option> }
       </select>
     </label>
     <label class="text-sm font-semibold">{{ "execution.session" | t }}
-      <select class="mt-1 block w-full rounded-lg border p-2" [ngModel]="selectedId()" (ngModelChange)="selectSession($event)" [disabled]="saving() || !sessions().length">
+      <select class="mt-1 block w-full rounded-lg border p-2" [ngModel]="selectedId()"  #sessionSelect (ngModelChange)="changeSession($event,sessionSelect)" [disabled]="saving() || !sessions().length">
         <option value="" disabled>{{ "execution.chooseSession" | t }}</option>
-        @for (s of sessions(); track s.id) { <option [value]="s.id">{{ s.startsAtUtc.slice(0,10) }} — {{ s.title }} — {{ ("stgFix.sessionStatus."+s.status) | t }}</option> }
+        @for (s of displayedSessions(); track s.id) { <option [value]="s.id">{{ s.startsAtUtc.slice(0,10) }} — {{ s.title }} — {{ ("stgFix.sessionStatus."+s.status) | t }}</option> }
       </select>
     </label>
   </div>
+  @if (drivingOnly() && activeCohort()) {
+    <label class="mt-3 block text-sm font-medium">{{ "execution.drivingStatusFilter" | t }}
+      <select class="mt-1 rounded-lg border p-2" [ngModel]="drivingStatus()" (ngModelChange)="drivingStatus.set($event)" [disabled]="saving()">
+        <option value="all">{{ "execution.allStatuses" | t }}</option>
+        @for (status of ["planned","inprogress","completed","cancelled"]; track status) {
+          <option [value]="status">{{ ("stgFix.sessionStatus."+status) | t }}</option>
+        }
+      </select>
+    </label>
+  }
+  @if (assessmentDiscarded()) {
+    <p role="status" class="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">{{ "drivingSession.draft.discarded" | t }}</p>
+  }
   @if (canCreateDriving() && activeCohort()) {
     <button type="button" class="mt-3 rounded-lg border px-3 py-2 text-sm font-semibold text-[#2a64a2]" [disabled]="saving()" (click)="showDrivingCreation.set(!showDrivingCreation())">{{ "execution.createDriving" | t }}</button>
     @if (showDrivingCreation()) {
       <div class="mt-3 grid gap-3 rounded-xl border p-3 sm:grid-cols-2">
         <label class="text-sm">{{ "execution.theme" | t }}<input class="block w-full rounded border p-2" [ngModel]="driveTitle()" (ngModelChange)="driveTitle.set($event)" maxlength="240" /></label>
-        <label class="text-sm">{{ "execution.trainer" | t }}<select class="block w-full rounded border p-2" [ngModel]="driveTrainer()" (ngModelChange)="driveTrainer.set($event)">
-          <option value="">{{ "execution.chooseTrainer" | t }}</option>
-          @for (trainer of drivingTrainers(); track trainer.id) { <option [value]="trainer.id">{{ trainer.name }}</option> }
-        </select></label>
+        <label class="text-sm">{{ "execution.trainer" | t }}
+          @if (canAssignDrivingTrainer()) {
+            <select class="block w-full rounded border p-2" [ngModel]="driveTrainer()" (ngModelChange)="driveTrainer.set($event)" [disabled]="saving()">
+              <option value="">{{ "execution.chooseTrainer" | t }}</option>
+              @for (trainer of drivingTrainers(); track trainer.id) { <option [value]="trainer.id">{{ trainer.name }}</option> }
+            </select>
+          } @else {
+            <input class="block w-full rounded border bg-slate-50 p-2" readonly [value]="connectedTrainerName()" />
+          }
+        </label>
         <label class="text-sm">{{ "execution.date" | t }}<input type="date" class="block w-full rounded border p-2" [ngModel]="driveDate()" (ngModelChange)="driveDate.set($event)" /></label>
         <div class="grid grid-cols-2 gap-2"><label class="text-sm">{{ "execution.startTime" | t }}<input type="time" class="block w-full rounded border p-2" [ngModel]="driveStart()" (ngModelChange)="driveStart.set($event)" /></label>
         <label class="text-sm">{{ "execution.endTime" | t }}<input type="time" class="block w-full rounded border p-2" [ngModel]="driveEnd()" (ngModelChange)="driveEnd.set($event)" /></label></div>
         <p class="text-xs text-slate-600">{{ "execution.wholeCohort" | t }}</p>
-        <button type="button" class="rounded-lg bg-[#2a64a2] px-3 py-2 text-sm font-semibold text-white" [disabled]="saving() || !driveTitle().trim() || !driveTrainer() || !driveDate() || driveEnd()<=driveStart()" (click)="createDriving()">{{ "execution.createDriving" | t }}</button>
+        <button type="button" class="rounded-lg bg-[#2a64a2] px-3 py-2 text-sm font-semibold text-white" [disabled]="saving() || !driveTitle().trim() || !selectedDrivingTrainer()?.id || !driveDate() || driveEnd()<=driveStart()" (click)="createDriving()">{{ "execution.createDriving" | t }}</button>
       </div>
     }
   }
@@ -44,7 +63,12 @@
 
   @if (detail(); as data) {
     <div class="mt-5 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50 p-3">
-      <div><p class="font-bold">{{ data.session.title }}</p><p class="text-xs text-slate-600">{{ ("stgFix.sessionStatus."+data.session.status) | t }}</p></div>
+      <div><p class="font-bold">{{ data.session.title }}</p>
+        @if (drivingOnly()) {
+          <p class="mt-1 text-sm text-slate-600">{{ data.session.startsAtUtc | date:"dd/MM/yyyy HH:mm" }} — {{ data.session.endsAtUtc | date:"HH:mm" }}</p>
+          @if (data.session.trainerDisplayName) { <p class="text-sm text-slate-600">{{ "execution.trainer" | t }} : {{ data.session.trainerDisplayName }}</p> }
+        }
+        <p class="text-xs text-slate-600">{{ ("stgFix.sessionStatus."+data.session.status) | t }}</p></div>
       <div class="flex flex-wrap gap-2">
         @if (data.canManage && data.session.status === "planned") {
           <button type="button" class="rounded-lg bg-[#2a64a2] px-3 py-2 text-sm font-semibold text-white" [disabled]="saving() || stale()" (click)="transition('start')">{{ "pedagogy.startSession" | t }}</button>
@@ -57,6 +81,7 @@
         }
       </div>
     </div>
+    @if (data.canManage && running()) { <p role="status" class="mt-2 text-sm text-amber-800">{{ "execution.completeBlocked" | t }}</p> }
     @if (!data.canManage && !data.canStop) { <p class="mt-3 text-sm text-slate-600">{{ "execution.readOnly" | t }}</p> }
     @if (data.canManage) {
       <div class="mt-4 rounded-xl border p-3">
@@ -74,6 +99,7 @@
           <div><p class="text-xs font-semibold uppercase text-[#2a64a2]">{{ "execution.running" | t }}</p><p class="font-bold">{{ active.performerName }} — {{ active.theme }}</p><p class="text-sm">{{ ("execution.kind."+active.kind) | t }}</p></div>
           <div class="text-3xl font-bold tabular-nums text-[#1e486e]" [attr.aria-label]="'execution.elapsed' | t">{{ elapsed(active) }}</div>
         </div>
+        <p class="mt-2 text-xs text-slate-600">{{ "execution.timerLimit" | t }}</p>
         @if (data.canStop) {
           <label class="mt-3 block text-sm font-medium">{{ "execution.observation" | t }}<textarea class="mt-1 block w-full rounded-lg border bg-white p-2" [ngModel]="observation()" (ngModelChange)="observation.set($event)" maxlength="2000"></textarea></label>
           <button type="button" class="mt-2 rounded-lg bg-[#2a64a2] px-4 py-2 text-sm font-bold text-white" [disabled]="saving() || stale()" (click)="end(active)"><i class="ph ph-stop" aria-hidden="true"></i> {{ "execution.stop" | t }}</button>
@@ -82,7 +108,7 @@
     }
     @if (data.canManage && data.session.status === "inprogress" && !running()) {
       <div class="mt-4 rounded-xl border p-4">
-        <h3 class="font-semibold">{{ "execution.newPerformance" | t }}</h3>
+        <h3 class="font-semibold">{{ (drivingOnly() ? "execution.newRotation" : "execution.newPerformance") | t }}</h3>
         <div class="mt-3 grid gap-3 sm:grid-cols-2">
           <label class="text-sm font-medium">{{ "execution.kindLabel" | t }}
             <select class="mt-1 block w-full rounded-lg border p-2" [ngModel]="kind()" (ngModelChange)="updateKind($event)" [disabled]="saving()">
@@ -111,6 +137,7 @@
             </label>
           }
         </div>
+        @if (kind() === "presentation" && !topic()) { <p class="mt-2 text-sm text-slate-600">{{ "execution.topicLinkHint" | t }}</p> }
         <fieldset class="mt-3"><legend class="text-sm font-semibold">{{ "execution.competencies" | t }}</legend>
           <div class="mt-1 grid max-h-52 gap-1 overflow-y-auto rounded-lg border p-2 sm:grid-cols-2">
             @for (c of data.competencies; track c.id) {
@@ -119,10 +146,10 @@
           </div>
         </fieldset>
         @if (beginBlocker()) { <p role="status" class="mt-3 text-sm text-amber-800">{{ beginBlocker() | t }}</p> }
-        <button type="button" class="mt-3 rounded-lg bg-[#2a64a2] px-4 py-2 text-sm font-bold text-white disabled:opacity-50" [disabled]="!canBegin() || saving() || stale()" (click)="begin()"><i class="ph ph-play" aria-hidden="true"></i> {{ "execution.start" | t }}</button>
+        <button type="button" class="mt-3 rounded-lg bg-[#2a64a2] px-4 py-2 text-sm font-bold text-white disabled:opacity-50" [disabled]="!canBegin() || saving() || stale()" (click)="begin()"><i class="ph ph-play" aria-hidden="true"></i> {{ (drivingOnly() ? "execution.startRotation" : "execution.start") | t }}</button>
       </div>
     }
-    <h3 class="mt-5 font-semibold">{{ "execution.history" | t }}</h3>
+    <h3 class="mt-5 font-semibold">{{ (drivingOnly() ? "execution.rotationHistory" : "execution.history") | t }}</h3>
     <div class="mt-2 space-y-2">
       @for (row of data.performances; track row.id) {
         <article class="rounded-xl border p-3">
@@ -130,6 +157,9 @@
             <div><p class="font-semibold">{{ row.performerName }} — {{ row.theme }}</p>
               <p class="text-sm text-slate-600">{{ ("execution.kind."+row.kind) | t }} @if (row.topicTitle) { · {{ row.topicTitle }} }</p>
               <p class="text-xs text-slate-500">{{ "execution.startedBy" | t }} {{ row.startedByName }}</p>
+              @if (row.endedAtUtc) {
+                <p class="text-xs text-slate-500">{{ "execution.endedBy" | t }} {{ row.endedAutomatically ? ("execution.autoEnded" | t) : (row.endedByName || ("execution.unknownActor" | t)) }} · {{ row.endedAtUtc.slice(0,16).replace("T"," ") + " UTC" }}</p>
+              }
             </div>
             <span class="rounded bg-slate-100 px-2 py-1 text-sm font-bold tabular-nums">{{ elapsed(row) }}</span>
           </div>
@@ -141,6 +171,9 @@
             <div class="mt-2 rounded border bg-slate-50 p-2 text-sm">
               <strong>{{ competencyLabel(row,a.competencyId) }} — {{ ("skills.level."+a.level) | t }}</strong>
               <p class="text-xs text-slate-600">{{ a.evaluatorName }} · {{ a.evaluatedAtUtc.slice(0,10) }}</p>
+              @if (a.positive) { <p class="whitespace-pre-wrap"><strong>{{ "drivingSession.observations.positive" | t }} :</strong> {{ a.positive }}</p> }
+              @if (a.difficulty) { <p class="whitespace-pre-wrap"><strong>{{ "drivingSession.observations.difficulties" | t }} :</strong> {{ a.difficulty }}</p> }
+              @if (a.nextGoal) { <p class="whitespace-pre-wrap"><strong>{{ "drivingSession.observations.nextGoal" | t }} :</strong> {{ a.nextGoal }}</p> }
               @if (a.comment) { <p class="whitespace-pre-wrap">{{ a.comment }}</p> }
             </div>
           }
@@ -149,16 +182,30 @@
           }
           @if (assessmentPerformance()===row.id && data.canEvaluate && row.endedAtUtc) {
             <div class="mt-3 grid gap-2 rounded-lg bg-slate-50 p-3">
-              <label class="text-sm">{{ "execution.competencies" | t }}<select class="block w-full rounded border p-2" [ngModel]="assessmentCompetency()" (ngModelChange)="assessmentCompetency.set($event)">
+              <label class="text-sm">{{ "execution.competencies" | t }}<select class="block w-full rounded border p-2" [disabled]="saving()" [ngModel]="assessmentCompetency()" (ngModelChange)="assessmentCompetency.set($event)">
                 @for (c of row.competencies; track c.id) { <option [value]="c.id">{{ c.code }} — {{ c.title }}</option> }
               </select></label>
-              <label class="text-sm">{{ "execution.level" | t }}<select class="block w-full rounded border p-2" [ngModel]="assessmentLevel()" (ngModelChange)="assessmentLevel.set($event)">
+              <label class="text-sm">{{ "execution.level" | t }}<select class="block w-full rounded border p-2" [disabled]="saving()" [ngModel]="assessmentLevel()" (ngModelChange)="assessmentLevel.set($event)">
                 @for (l of ['rework','in_progress','acquired']; track l) { <option [value]="l">{{ ("skills.level."+l) | t }}</option> }
               </select></label>
-              <textarea class="rounded border p-2 text-sm" [ngModel]="assessmentComment()" (ngModelChange)="assessmentComment.set($event)" [placeholder]="'pedagogy.evaluationComment' | t" maxlength="2000"></textarea>
+              @if (row.kind==="driving") {
+                <p class="text-sm font-semibold">{{ row.performerName }} — {{ row.theme }} · {{ elapsed(row) }}</p>
+                <label class="text-sm">{{ "drivingSession.observations.positive" | t }}
+                  <textarea rows="2" class="block w-full rounded border p-2" [ngModel]="assessmentPositive()" (ngModelChange)="assessmentPositive.set($event)" maxlength="2000" [disabled]="saving()"></textarea>
+                </label>
+                <label class="text-sm">{{ "drivingSession.observations.difficulties" | t }}
+                  <textarea rows="2" class="block w-full rounded border p-2" [ngModel]="assessmentDifficulty()" (ngModelChange)="assessmentDifficulty.set($event)" maxlength="2000" [disabled]="saving()"></textarea>
+                </label>
+                <label class="text-sm">{{ "drivingSession.observations.nextGoal" | t }}
+                  <textarea rows="2" class="block w-full rounded border p-2" [ngModel]="assessmentNextGoal()" (ngModelChange)="assessmentNextGoal.set($event)" maxlength="2000" [disabled]="saving()"></textarea>
+                </label>
+              }
+              <label class="text-sm">{{ (row.kind==="driving" ? "execution.drivingFeedback" : "pedagogy.evaluationComment") | t }}
+                <textarea class="block w-full rounded border p-2 text-sm" [ngModel]="assessmentComment()" (ngModelChange)="assessmentComment.set($event)" maxlength="2000" [disabled]="saving()"></textarea>
+              </label>
               <div class="flex gap-2">
                 <button type="button" class="rounded-lg bg-[#2a64a2] px-3 py-2 text-sm text-white" [disabled]="saving() || stale()" (click)="assess(row)">{{ "pedagogy.saveEvaluation" | t }}</button>
-                <button type="button" class="rounded-lg border px-3 py-2 text-sm" [disabled]="saving()" (click)="assessmentPerformance.set('')">{{ "pedagogy.cancelEvaluation" | t }}</button>
+                <button type="button" class="rounded-lg border px-3 py-2 text-sm" [disabled]="saving()" (click)="cancelAssessment()">{{ "pedagogy.cancelEvaluation" | t }}</button>
               </div>
             </div>
           }

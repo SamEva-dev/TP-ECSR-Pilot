@@ -98,10 +98,13 @@ export interface AttendanceSheetApi {
   excusedCount: number;
   totalMissedMinutes: number;
   entries: AttendanceEntryApi[];
+  sessionComment?: string | null;
 }
 
 export interface SaveAttendanceApiRequest {
   auditReason?: string;
+  sessionComment?: string | null;
+  updateSessionComment?: boolean;
   entries: Array<{
     enrollmentId: string;
     status: Exclude<AttendanceStatus, "pending">;

@@ -5,13 +5,13 @@ import { environment } from "../../environments/environment";
 
 export type PerformanceLevel = "rework" | "in_progress" | "acquired";
 export type PerformanceKind = "lecture" | "presentation" | "practice" | "driving";
-export interface ExecutionSessionChoice { id: string; cohortId: string; title: string; type: string; status: string; startsAtUtc: string; endsAtUtc: string; }
+export interface ExecutionSessionChoice { id: string; cohortId: string; title: string; type: string; status: string; startsAtUtc: string; endsAtUtc: string; trainerDisplayName?: string | null; }
 export interface ExecutionCatalogChoice { id: string; code: string; title: string; }
-export interface ExecutionAssessment { id: string; competencyId: string; level: PerformanceLevel; comment?: string | null; evaluatorName: string; evaluatedAtUtc: string; }
+export interface ExecutionAssessment { id: string; competencyId: string; level: PerformanceLevel; comment?: string | null; positive?: string | null; difficulty?: string | null; nextGoal?: string | null; evaluatorName: string; evaluatedAtUtc: string; }
 export interface SessionPerformance {
   id: string; enrollmentId?: string | null; performerName: string; kind: PerformanceKind; theme: string;
   topicId?: string | null; topicTitle?: string | null; competencies: ExecutionCatalogChoice[];
-  startedByName: string; startedAtUtc: string; endedAtUtc?: string | null; observation?: string | null; assessments: ExecutionAssessment[];
+  startedByName: string; startedAtUtc: string; endedAtUtc?: string | null; endedByName?: string | null; endedAutomatically?: boolean; observation?: string | null; assessments: ExecutionAssessment[];
 }
 export interface SessionExecution {
   session: ExecutionSessionChoice; canManage: boolean; canEvaluate: boolean; canStop: boolean; canOpenAttendance?: boolean;
@@ -39,7 +39,7 @@ export class SessionExecutionApiService {
   end(sessionId:string, performanceId:string, observation:string): Promise<SessionExecution> {
     return firstValueFrom(this.http.post<SessionExecution>(`${this.base}/${encodeURIComponent(sessionId)}/performances/${encodeURIComponent(performanceId)}/end`,{observation}));
   }
-  assess(sessionId:string, performanceId:string, request:{assessmentId:string; competencyId:string; level:PerformanceLevel; comment:string}): Promise<SessionExecution> {
+  assess(sessionId:string, performanceId:string, request:{assessmentId:string; competencyId:string; level:PerformanceLevel; comment:string; positive?:string; difficulty?:string; nextGoal?:string}): Promise<SessionExecution> {
     return firstValueFrom(this.http.post<SessionExecution>(`${this.base}/${encodeURIComponent(sessionId)}/performances/${encodeURIComponent(performanceId)}/assessments`,request));
   }
 }

@@ -76,6 +76,8 @@ export class AttendanceComponent {
   readonly draftConflict = signal(false);
   private draftSessionId = "";
   private confirmedDraft = "[]";
+  private confirmedComment = "";
+  readonly sessionComment = signal("");
 
   get session() {
     return this.attendance.session();
@@ -143,15 +145,17 @@ export class AttendanceComponent {
       const rows = this.attendance.students();
       const loadError = this.attendance.loadError();
       const encoded = JSON.stringify(rows);
+      const comment = this.attendance.sessionComment();
       untracked(() => {
         const sameSession = Boolean(sessionId) && sessionId === this.draftSessionId;
-        const dirty = JSON.stringify(this.students()) !== this.confirmedDraft;
+        const dirty = JSON.stringify(this.students()) !== this.confirmedDraft || this.sessionComment() !== this.confirmedComment;
         if (sameSession && dirty && !this.saving() && !loadError && this.canEdit()) {
-          if (encoded !== this.confirmedDraft) this.draftConflict.set(true);
+          if (encoded !== this.confirmedDraft || comment !== this.confirmedComment) this.draftConflict.set(true);
           return;
         }
         this.draftSessionId = sessionId;
         this.confirmedDraft = encoded;
+        this.confirmedComment = comment; this.sessionComment.set(comment);
         this.students.set(rows.map(student => ({ ...student })));
         this.draftConflict.set(false);
         this.saved.set(false);
@@ -221,12 +225,12 @@ export class AttendanceComponent {
   });
 
   readonly unsavedChanges = computed(() =>
-    JSON.stringify(this.students()) !== JSON.stringify(this.attendance.students()));
+    JSON.stringify(this.students()) !== JSON.stringify(this.attendance.students()) || this.sessionComment() !== this.attendance.sessionComment());
 
   readonly canSave = computed(() =>
     this.canEdit() && !!this.session.id && !this.saving() && !this.draftConflict() &&
     !this.sendingSignatures() && !this.attendance.loading() &&
-    !this.attendance.loadError() && this.students().some(s => s.status !== "pending"));
+    !this.attendance.loadError() && (this.students().some(s => s.status !== "pending") || this.sessionComment() !== this.attendance.sessionComment()));
 
   readonly sessionFinishedForSignature = computed(() =>
     attendanceSessionFinished(this.attendance.selectedSession(), this.signatureClock()));
@@ -466,6 +470,7 @@ export class AttendanceComponent {
     if (!this.draftConflict() || this.saving() || this.attendance.loading() || this.attendance.loadError()) return;
     const rows = this.attendance.students();
     this.confirmedDraft = JSON.stringify(rows);
+    this.confirmedComment = this.attendance.sessionComment(); this.sessionComment.set(this.confirmedComment);
     this.students.set(rows.map(student => ({ ...student })));
     this.draftConflict.set(false);
     this.saved.set(false);
@@ -476,7 +481,7 @@ export class AttendanceComponent {
     this.saving.set(true);
     this.saved.set(false);
     try {
-      const success = await this.attendance.save(this.students(), this.auditReason());
+      const success = await this.attendance.save(this.students(), this.auditReason(), this.sessionComment() !== this.attendance.sessionComment() ? this.sessionComment() : undefined);
       this.saved.set(success);
       if (success) {
         this.auditReason.set("");

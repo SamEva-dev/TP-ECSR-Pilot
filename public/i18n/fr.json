@@ -814,7 +814,8 @@
         "remote-async": "À distance en autonomie",
         "practical": "Pratique"
       },
-      "trainerScheduleConflict": "Ce formateur a déjà une séance sur ce créneau."
+      "trainerScheduleConflict": "Ce formateur a déjà une séance sur ce créneau.",
+      "cohortScheduleConflict": "Cette promotion a déjà une séance programmée ou en cours sur ce créneau."
     },
     "drawer": {
       "title": "Ajouter au planning",
@@ -6677,6 +6678,18 @@
     "action": "Action"
   },
   "execution": {
+    "drivingUnifiedHint": "Programmez une séance, enchaînez les rotations et évaluez chaque stagiaire depuis la même séance.",
+    "drivingHistoryOnly": "Vous pouvez consulter les observations autorisées. La gestion des séances nécessite les droits correspondants.",
+    "drivingStatusFilter": "Filtrer les séances",
+    "allStatuses": "Tous les statuts",
+    "newRotation": "Nouvelle rotation",
+    "startRotation": "Démarrer la rotation",
+    "rotationHistory": "Rotations et évaluations",
+    "drivingFeedback": "Observations complémentaires, erreurs et conseils",
+    "drivingIndividualHistory": "Historique individuel de conduite",
+    "drivingHistoryHint": "Consultez les évaluations enregistrées, y compris les observations antérieures.",
+    "emptyDrivingHistory": "Aucune évaluation de conduite enregistrée.",
+
     "title": "Exécution des séances",
     "drivingTitle": "Exécution et rotations de conduite",
     "subtitle": "Suivre les prestations, leur durée réelle et les évaluations individuelles.",
@@ -6724,6 +6737,13 @@
     "history": "Prestations",
     "learnerHistory": "Historique individuel des prestations",
     "startedBy": "Démarré par",
+    "sessionComment": "Commentaire général de la séance",
+    "topicLinkHint": "Pour actualiser une fiche/exposé, sélectionnez sa fiche pédagogique.",
+    "completeBlocked": "Arrêtez la prestation en cours avant de terminer la séance.",
+    "endedBy": "Arrêté par",
+    "autoEnded": "Système (limite de 3 h)",
+    "unknownActor": "Auteur non renseigné",
+    "timerLimit": "Durée maximale : 3 h par prestation.",
     "level": "Niveau évalué",
     "emptyHistory": "Aucune prestation enregistrée.",
     "open": "Ouvrir la séance",

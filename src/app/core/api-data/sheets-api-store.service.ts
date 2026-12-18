@@ -114,7 +114,7 @@ export class SheetsApiStoreService {
 
     effect(() => {
       const event = this.realtime.lastEvent();
-      if (event?.typeKey !== "pedagora.learning.topic-progress.updated.v1")
+      if (!event || !(event.typeKey === "pedagora.learning.topic-progress.updated.v1" || /^pedagora\.training\.session\./.test(event.typeKey)))
         return;
       untracked(() => {
         const enrollmentId = this.selectedEnrollmentSignal();

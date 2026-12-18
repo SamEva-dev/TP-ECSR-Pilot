@@ -6,15 +6,63 @@ const ts=require('typescript');
 const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
 function signal(initial){let v=initial;const f=()=>v;f.set=x=>{v=x};f.update=fn=>f.set(fn(v));f.asReadonly=()=>f;return f;}
 function load(file,mods={}){const compiled=ts.transpileModule(read('src/app/'+file),{reportDiagnostics:true,compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,experimentalDecorators:true}});assert.deepEqual(compiled.diagnostics.filter(d=>d.category===ts.DiagnosticCategory.Error),[]);const m={exports:{}};new Function('exports','module','require',compiled.outputText)(m.exports,m,n=>{if(n==='@angular/core')return {Component:()=>c=>c,Injectable:()=>c=>c,ChangeDetectionStrategy:{OnPush:0},inject:x=>x,signal,computed:f=>f,effect:()=>{},untracked:f=>f()};if(mods[n])return mods[n];return new Proxy({}, {get:(_,k)=>String(k)});});return m.exports;}
-function draftFixture(){const {DrivingComponent}=load('features/driving/driving.component.ts');const p=Object.create(DrivingComponent.prototype);const calls=[];let session={userId:'trainer',organizationId:'org'},cohort='cohort-a',confirm=true,confirmCount=0;Object.assign(p,{selectedStudentId:signal('a'),saving:signal(false),saved:signal(false),draftDirty:signal(false),draftDiscarded:signal(false),draftRevision:0,draftOwner:'',objective:signal(''),positive:signal(''),difficulties:signal(''),errors:signal(''),advice:signal(''),nextGoal:signal(''),freeObservation:signal(''),evaluation:signal({}),isStudent:()=>false,canEdit:()=>true,sessionService:{session:()=>session},store:{students:()=>[{id:'a'},{id:'b'}],selectedCohortId:()=>cohort,selectStudent:id=>calls.push(id)},translate:{instant:key=>key},confirmation:{ask:async()=>{confirmCount++;return confirm}}});p.reconcileDraftOwner(p.currentDraftOwner());const previous=global.window;global.window={confirm:()=>{confirmCount++;return confirm}};return {p,calls,change:async id=>{const target={value:id};await p.updateStudent({target});return target.value;},setConfirm:v=>confirm=v,confirmCount:()=>confirmCount,changeCohort:v=>{cohort=v;p.reconcileDraftOwner(p.currentDraftOwner())},changeSession:v=>{session=v;p.reconcileDraftOwner(p.currentDraftOwner())},dispose:()=>{global.window=previous}};}
-test('cancelled learner change keeps exact draft and selection',async()=>{const f=draftFixture();try{f.p.updateText(f.p.freeObservation,{target:{value:'note a'}});f.setConfirm(false);assert.equal(await f.change('b'),'a');assert.equal(f.confirmCount(),1);assert.equal(f.p.selectedStudentId(),'a');assert.equal(f.p.freeObservation(),'note a');assert.deepEqual(f.calls,[]);assert.equal(f.p.draftDirty(),true);}finally{f.dispose()}});
-test('confirmed learner change clears all old draft fields and makes discard explicit',async()=>{const f=draftFixture();try{f.p.updateText(f.p.objective,{target:{value:'objective a'}});f.p.updateText(f.p.freeObservation,{target:{value:'note a'}});f.p.setLevel('crit','acquired');assert.equal(await f.change('b'),'b');assert.equal(f.p.selectedStudentId(),'b');assert.equal(f.p.objective(),'');assert.equal(f.p.freeObservation(),'');assert.deepEqual(f.p.evaluation(),{});assert.equal(f.p.draftDirty(),false);assert.equal(f.p.draftDiscarded(),true);assert.deepEqual(f.calls,['b']);await f.change('a');assert.equal(f.p.freeObservation(),'');}finally{f.dispose()}});
-test('unchanged or unknown learner never changes draft',async()=>{const f=draftFixture();try{f.p.updateText(f.p.objective,{target:{value:'draft'}});assert.equal(await f.change('a'),'a');assert.equal(await f.change('foreign'),'a');assert.equal(f.p.objective(),'draft');assert.equal(f.confirmCount(),0);assert.deepEqual(f.calls,[]);}finally{f.dispose()}});
-test('change is blocked while saving',async()=>{const f=draftFixture();try{f.p.updateText(f.p.objective,{target:{value:'draft'}});f.p.saving.set(true);assert.equal(await f.change('b'),'a');assert.equal(f.p.objective(),'draft');assert.equal(f.confirmCount(),0);}finally{f.dispose()}});
-test('forced promotion switch discards draft even for same enrollment id',()=>{const f=draftFixture();try{f.p.updateText(f.p.freeObservation,{target:{value:'note a'}});f.changeCohort('cohort-b');assert.equal(f.p.freeObservation(),'');assert.equal(f.p.draftDirty(),false);assert.equal(f.p.draftDiscarded(),true);assert.equal(f.confirmCount(),0);}finally{f.dispose()}});
-test('actor switch or logout does not retain previous draft',async()=>{const f=draftFixture();try{f.p.updateText(f.p.freeObservation,{target:{value:'note a'}});f.changeSession(null);assert.equal(f.p.freeObservation(),'');assert.equal(f.p.draftDirty(),false);assert.equal(f.p.draftDiscarded(),true);}finally{f.dispose()}});
-test('readonly users cannot mark a text input as draft',async()=>{const f=draftFixture();try{f.p.canEdit=()=>false;f.p.updateText(f.p.objective,{target:{value:'forbidden'}});assert.equal(f.p.objective(),'');assert.equal(f.p.draftDirty(),false);}finally{f.dispose()}});
-test('objective and free observation labels are connected to unique inputs',()=>{const h=read('src/app/features/driving/driving.component.html');for(const id of ['driving-information-objective','driving-observations-free']){assert.equal((h.match(new RegExp(`for="${id}"`,'g'))||[]).length,1);assert.equal((h.match(new RegExp(`id="${id}"`,'g'))||[]).length,1);}assert.match(h,/draftDiscarded\(\)/);});
+function draftFixture(){
+ const {SessionExecutionComponent}=load('features/session-execution/session-execution.component.ts');
+ const p=Object.create(SessionExecutionComponent.prototype);
+ const a={id:'a',endedAtUtc:'2026-12-18T10:00:00Z',enrollmentId:'learner-a',competencies:[{id:'crit-a'}]};
+ const b={id:'b',endedAtUtc:'2026-12-18T10:30:00Z',enrollmentId:'learner-b',competencies:[{id:'crit-b'}]};
+ let key='actor-a/cohort-a',confirm=true,confirmCount=0,resolveConfirm;
+ Object.assign(p,{assessmentPerformance:signal('a'),assessmentCompetency:signal('crit-a'),assessmentLevel:signal('in_progress'),
+   assessmentComment:signal(''),assessmentPositive:signal(''),assessmentDifficulty:signal(''),assessmentNextGoal:signal(''),
+   assessmentDiscarded:signal(false),assessmentRequestId:'old-request-id',saving:signal(false),destroyed:false,
+   detail:signal({canEvaluate:true,performances:[a,b]}),contextKey:()=>key});
+ p.assessmentDirty=()=>!!p.assessmentPerformance() && (!!p.assessmentComment() || !!p.assessmentPositive() ||
+   !!p.assessmentDifficulty() || !!p.assessmentNextGoal() || p.assessmentLevel()!=='in_progress');
+ p.confirmation={ask:()=>{confirmCount++;return resolveConfirm ? new Promise(r=>resolveConfirm=r) : Promise.resolve(confirm)}};
+ return {p,a,b,setConfirm:v=>confirm=v,confirmCount:()=>confirmCount,changeScope:()=>key='actor-b/cohort-b',
+   waitConfirmation:()=>{resolveConfirm=()=>{}},finishConfirmation:v=>resolveConfirm(v)};
+}
+test('cancelled rotation change keeps exact draft and assessment selection',async()=>{
+ const f=draftFixture(); f.p.assessmentComment.set('note a');f.setConfirm(false);
+ await f.p.openAssessment(f.b); assert.equal(f.p.assessmentPerformance(),'a');
+ assert.equal(f.p.assessmentComment(),'note a');assert.equal(f.confirmCount(),1);
+});
+test('confirmed rotation change clears all feedback and request identity',async()=>{
+ const f=draftFixture();f.p.assessmentPositive.set('positive a');f.p.assessmentDifficulty.set('difficulty a');
+ f.p.assessmentNextGoal.set('goal a');f.p.assessmentComment.set('note a');f.p.assessmentLevel.set('acquired');
+ await f.p.openAssessment(f.b);assert.equal(f.p.assessmentPerformance(),'b');assert.equal(f.p.assessmentCompetency(),'crit-b');
+ for(const field of ['assessmentPositive','assessmentDifficulty','assessmentNextGoal','assessmentComment'])assert.equal(f.p[field](),'');
+ assert.equal(f.p.assessmentLevel(),'in_progress');assert.equal(f.p.assessmentRequestId,'');assert.equal(f.p.assessmentDiscarded(),true);
+});
+test('unchanged or unauthorized rotation is not a new assessment',async()=>{
+ const f=draftFixture();f.p.assessmentComment.set('draft');await f.p.openAssessment(f.a);
+ await f.p.openAssessment({...f.b,id:'foreign'});assert.equal(f.p.assessmentPerformance(),'a');assert.equal(f.p.assessmentComment(),'draft');
+});
+test('rotation change is blocked while saving',async()=>{
+ const f=draftFixture();f.p.assessmentComment.set('draft');f.p.saving.set(true);
+ await f.p.openAssessment(f.b);assert.equal(f.p.assessmentPerformance(),'a');assert.equal(f.confirmCount(),0);
+});
+test('forced promotion switch clears previous feedback and invalidates request',()=>{
+ const f=draftFixture();f.p.assessmentComment.set('note a');f.changeScope();f.p.clearAssessment(true);
+ assert.equal(f.p.assessmentComment(),'');assert.equal(f.p.assessmentPerformance(),'');assert.equal(f.p.assessmentRequestId,'');assert.equal(f.p.assessmentDiscarded(),true);
+});
+test('actor switch during confirmation cannot apply old rotation selection',async()=>{
+ const f=draftFixture();f.p.assessmentComment.set('note a');f.waitConfirmation();const pending=f.p.openAssessment(f.b);
+ f.changeScope();f.p.clearAssessment(true);f.finishConfirmation(true);await pending;
+ assert.equal(f.p.assessmentPerformance(),'');assert.equal(f.p.assessmentComment(),'');
+});
+test('readonly users cannot open the assessment editor',async()=>{
+ const f=draftFixture();f.p.clearAssessment();f.p.detail.set({canEvaluate:false,performances:[f.b]});
+ await f.p.openAssessment(f.b);assert.equal(f.p.assessmentPerformance(),'');assert.equal(f.confirmCount(),0);
+});
+test('driving feedback fields are nested in the selected rotation, not in an independent session editor',()=>{
+ const h=read('src/app/features/session-execution/session-execution.component.html');
+ const driving=read('src/app/features/driving/driving.component.html');
+ assert.match(h,/assessmentPerformance\(\)===row.id && data.canEvaluate && row.endedAtUtc/);
+ for(const field of ["assessmentPositive","assessmentDifficulty","assessmentNextGoal","assessmentComment"]) assert.ok(h.includes('[ngModel]="'+field+'()"'));
+ assert.doesNotMatch(driving,/driving-information-|\(click\)="save\(\)"/);
+ assert.match(h,/assessmentDiscarded\(\)/);
+});
 function availabilityFixture(){let user={userId:'a',organizationId:'org'},allowed=true,result=Promise.resolve({enabled:true});const urls=[];const {DrivingModuleAvailabilityService}=load('core/access/driving-module-availability.service.ts',{'@angular/common/http':{HttpClient:{get:url=>{urls.push(url);return result}}},'rxjs':{firstValueFrom:x=>x},'../../environments/environment':{environment:{apiBaseUrl:'https://test.invalid'}},'./access-policy.service':{AccessPolicyService:{can:p=>allowed&&p==='driving.view'}},'../workspace/workspace-context.service':{WorkspaceContextService:{organization:()=>({apiId:'org'})}},'../session/session.service':{SessionService:{session:()=>user}}});return {svc:new DrivingModuleAvailabilityService(),urls,setResult:x=>result=x,setUser:x=>user=x,setPermission:x=>allowed=x};}
 test('module availability uses persisted driving status with active identity',async()=>{const f=availabilityFixture();assert.equal(await f.svc.check(),true);assert.equal(f.urls[0],'https://test.invalid/api/v1/learning/organizations/org/modules/driving/status');await f.svc.refresh();assert.equal(f.svc.isEnabledForCurrentOrganization(),true);f.setResult(Promise.resolve({enabled:false}));await f.svc.refresh();assert.equal(f.svc.isEnabledForCurrentOrganization(),false);});
 test('unavailable status and foreign tenant or absent permission are denied',async()=>{const f=availabilityFixture();assert.equal(await f.svc.check('foreign'),false);f.setPermission(false);assert.equal(await f.svc.check(),false);assert.equal(f.urls.length,0);f.setPermission(true);f.setResult(Promise.reject(Error('403')));assert.equal(await f.svc.check(),false);});

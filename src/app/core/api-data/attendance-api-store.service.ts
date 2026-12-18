@@ -1,3 +1,5 @@
+import { SessionService } from "../session/session.service";
+import { WorkspaceContextService } from "../workspace/workspace-context.service";
 import {
   Injectable,
   computed,
@@ -48,6 +50,14 @@ export class AttendanceApiStoreService {
   private readonly realtime = inject(RealtimeService);
   private readonly translate = inject(TranslateService);
 
+  private readonly actor = inject(SessionService);
+  private readonly workspace = inject(WorkspaceContextService);
+  private readonly directSession = signal<{key:string; row:TrainingSessionApi}|null>(null);
+  private directGeneration = 0;
+  private directKey(): string {
+    return JSON.stringify([this.requestedSessionId(),this.actor.session()?.userId,this.actor.session()?.organizationId,
+      this.actor.session()?.permissions,this.workspace.selection(),this.workspace.contextCohorts().map(c=>c.apiId)]);
+  }
   private readonly requestedSessionId = signal<string | null>(null);
   private readonly sheetSignal = signal<AttendanceSheetApi | null>(null);
   readonly loading = signal(false);
@@ -59,10 +69,11 @@ export class AttendanceApiStoreService {
   private saving = false;
 
   readonly availableSessions = computed<TrainingSessionApi[]>(() =>
-    this.sessions.apiSessions().filter(row => row?.status !== "cancelled" && Boolean(row?.id)));
+    [...new Map([...this.sessions.apiSessions(), ...(this.directSession()?.key === this.directKey() ? [this.directSession()!.row] : [])]
+      .filter(row => row?.status !== "cancelled" && Boolean(row?.id)).map(row=>[row.id,row])).values()]);
 
   readonly selectedSession = computed<TrainingSessionApi | null>(() =>
-    this.pickSession(this.sessions.apiSessions()),
+    this.pickSession(this.availableSessions()),
   );
 
   readonly session = computed<AttendanceSessionView>(() => {
@@ -85,11 +96,27 @@ export class AttendanceApiStoreService {
     this.minutesToHours(this.number(this.sheetSignal()?.expectedMinutes)),
   );
 
+  readonly sessionComment = computed(()=>this.text(this.sheetSignal()?.sessionComment));
   readonly students = computed<AttendanceStudent[]>(() =>
     (this.sheetSignal()?.entries ?? []).map((entry) => this.mapEntry(entry)),
   );
 
   constructor() {
+    effect(()=>{
+      const key=this.directKey(), id=this.requestedSessionId(), actor=this.actor.session();
+      const scopedIds=this.workspace.contextCohorts().map(c=>c.apiId);
+      const ready=this.workspace.remoteWorkspaceLoaded();
+      const exists=this.sessions.apiSessions().some(row=>row.id===id);
+      const generation=++this.directGeneration;
+      if(untracked(()=>this.directSession()?.key)!==key || exists)this.directSession.set(null);
+      if(!id || !actor?.userId || !ready || exists || actor.role==="stagiaire")return;
+      // A shared session need not be in the trainer's personal planning feed.
+      void this.api.get(id).then(row=>{
+        if(generation===this.directGeneration && key===this.directKey() && row.id===id &&
+           row.organizationId===actor.organizationId && scopedIds.includes(row.cohortId) && row.status!=="cancelled")
+          this.directSession.set({key,row});
+      }).catch(()=>undefined);
+    });
     effect(() => {
       const sessionId = this.selectedSession()?.id ?? "";
       const generation = ++this.generation;
@@ -130,7 +157,7 @@ export class AttendanceApiStoreService {
     return this.load(sessionId, this.generation);
   }
 
-  async save(students: AttendanceStudent[], auditReason = ""): Promise<boolean> {
+  async save(students: AttendanceStudent[], auditReason = "", sessionComment?: string): Promise<boolean> {
     if (this.saving || this.loading() || this.loadError()) return false;
     const row = this.selectedSession();
     if (!row?.id) {
@@ -211,12 +238,12 @@ export class AttendanceApiStoreService {
           };
         });
 
-      if (!entries.length) {
+      if (!entries.length && sessionComment === undefined) {
         this.notifications.error("attendance.real.saveFailed", "/presences");
         return false;
       }
       failingEnrollmentId = "";
-      const saved = await this.api.saveAttendance(row.id, { entries, auditReason: auditReason.trim() || undefined });
+      const saved = await this.api.saveAttendance(row.id, { entries, auditReason: auditReason.trim() || undefined, sessionComment, updateSessionComment: sessionComment !== undefined });
       // A late response from another session must never overwrite the active one.
       if (generation !== this.generation || row.id !== (this.selectedSession()?.id ?? ""))
         return false;
@@ -293,6 +320,7 @@ export class AttendanceApiStoreService {
     sheet: AttendanceSheetApi | null | undefined,
   ): AttendanceSheetApi {
     return {
+      sessionComment: this.nullableText(sheet?.sessionComment),
       id: this.text(sheet?.id),
       sessionId: this.text(sheet?.sessionId),
       cohortId: this.text(sheet?.cohortId),

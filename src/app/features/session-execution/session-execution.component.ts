@@ -1,4 +1,6 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, effect, inject, input, signal, untracked } from "@angular/core";
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, effect, inject, input, output, signal, untracked } from "@angular/core";
+import { ConfirmationService } from "../../core/confirmation/confirmation.service";
+import { DatePipe } from "@angular/common";
 import { FormsModule } from "@angular/forms";
 import { RouterLink } from "@angular/router";
 import { TranslatePipe } from "../../core/i18n/translate.pipe";
@@ -11,11 +13,16 @@ import { TrainingDeliveryApiService } from "../../core/training-delivery/trainin
 import { SessionExecutionApiService, type SessionExecution, type ExecutionSessionChoice, type PerformanceKind, type PerformanceLevel, type SessionPerformance } from "../../core/training-delivery/session-execution-api.service";
 
 @Component({
-  selector:"app-session-execution", imports:[FormsModule,RouterLink,TranslatePipe],
+  selector:"app-session-execution", imports:[FormsModule,RouterLink,TranslatePipe,DatePipe],
   templateUrl:"./session-execution.component.html", changeDetection:ChangeDetectionStrategy.OnPush,
 })
 export class SessionExecutionComponent {
   readonly drivingOnly = input(false);
+  readonly requestedSessionId = input("");
+  readonly requestedCohortId = input("");
+  readonly cohortSelected = output<string>();
+  readonly drivingAssessmentSaved = output<string>();
+  private readonly confirmation = inject(ConfirmationService);
   private readonly access = inject(AccessPolicyService);
   private readonly session = inject(SessionService);
   private readonly workspace = inject(WorkspaceContextService);
@@ -25,6 +32,14 @@ export class SessionExecutionComponent {
   readonly drivingTrainers = this.sessionStore.trainers;
   readonly canCreateDriving = computed(()=>this.drivingOnly() && this.access.can("sessions.manage") &&
     (this.session.session()?.permissions ?? []).some(p=>["driving.manage","pedagora.driving.manage"].includes(p.toLowerCase())));
+  readonly canAssignDrivingTrainer = computed(()=>this.access.can("sessions.assignTrainer"));
+  readonly connectedTrainerName = computed(()=>{
+    const actor=this.session.session();
+    return [actor?.firstName,actor?.lastName].filter(Boolean).join(" ") || actor?.email || "";
+  });
+  readonly selectedDrivingTrainer = computed(()=>this.canAssignDrivingTrainer()
+    ? this.drivingTrainers().find(x=>x.id===this.driveTrainer())
+    : this.session.session()?.userId ? {id:this.session.session()!.userId,name:this.connectedTrainerName()} : undefined);
   readonly showDrivingCreation=signal(false);
   readonly driveTitle=signal("");
   readonly driveDate=signal("");
@@ -33,10 +48,12 @@ export class SessionExecutionComponent {
   readonly driveTrainer=signal("");
   async createDriving():Promise<void>{
     const c=this.cohorts().find(x=>x.apiId===this.activeCohort());
-    const trainer=this.drivingTrainers().find(x=>x.id===this.driveTrainer());
-    if(!this.canCreateDriving()||this.saving()||!c||!trainer||!this.driveTitle().trim()||!this.driveDate()||
+    const trainer=this.selectedDrivingTrainer();
+    if(!this.canCreateDriving()||this.saving()||!c||!trainer?.id||!this.driveTitle().trim()||!this.driveDate()||
        !this.driveStart()||!this.driveEnd()||this.driveEnd()<=this.driveStart())return;
-    const key=this.contextKey();this.saving.set(true);this.actionError.set(false);
+    const key=this.contextKey();
+    if(!await this.confirmAssessmentChange() || key!==this.contextKey() || !this.canCreateDriving())return;
+    this.saving.set(true);this.actionError.set(false);
     try{
       const created=await this.sessionStore.create({cohortId:c.id,date:this.driveDate(),startTime:this.driveStart(),endTime:this.driveEnd(),
         type:"driving",modality:"practical",title:this.driveTitle().trim(),trainerAuthGateUserId:trainer.id,
@@ -52,7 +69,17 @@ export class SessionExecutionComponent {
   private readonly host = inject(ElementRef<HTMLElement>);
   readonly enabled = computed(() => this.access.can("sessions.view") &&
     (this.access.can("sessions.manage") || this.access.hasAnyRole("student")));
-  readonly cohorts = computed(() => this.workspace.contextCohorts().filter(c=>!!c.apiId));
+  readonly cohorts = computed(() => {
+    const rows = this.workspace.contextCohorts().filter(c=>!!c.apiId);
+    if(this.session.role()==="stagiaire" && this.workspace.activeLevel()==="organization"){
+      const known=new Set(rows.map(c=>c.apiId));
+      for(const row of this.sessionStore.apiSessions()) if(!known.has(row.cohortId)){
+        known.add(row.cohortId);
+        rows.push({id:row.cohortId,apiId:row.cohortId,name:this.sessionStore.cohortName(row.cohortId)||row.cohortId});
+      }
+    }
+    return rows;
+  });
   readonly activeCohort = signal("");
   readonly selectedId = signal("");
   readonly choices = signal<ExecutionSessionChoice[]>([]);
@@ -74,6 +101,44 @@ export class SessionExecutionComponent {
   readonly assessmentCompetency = signal("");
   readonly assessmentLevel = signal<PerformanceLevel>("in_progress");
   readonly assessmentComment = signal("");
+  readonly assessmentPositive = signal("");
+  readonly assessmentDifficulty = signal("");
+  readonly assessmentNextGoal = signal("");
+  readonly assessmentDiscarded = signal(false);
+  readonly assessmentDirty = computed(()=>!!this.assessmentPerformance() && (
+    !!this.assessmentComment() || !!this.assessmentPositive() || !!this.assessmentDifficulty() ||
+    !!this.assessmentNextGoal() || this.assessmentLevel()!=="in_progress" ||
+    this.assessmentCompetency()!==this.detail()?.performances.find(p=>p.id===this.assessmentPerformance())?.competencies[0]?.id));
+  private clearAssessment(notice=false):void {
+    const dirty=this.assessmentDirty();
+    this.assessmentPerformance.set("");this.assessmentCompetency.set("");this.assessmentLevel.set("in_progress");
+    this.assessmentComment.set("");this.assessmentPositive.set("");this.assessmentDifficulty.set("");this.assessmentNextGoal.set("");
+    this.assessmentRequestId="";
+    if(!notice || dirty)this.assessmentDiscarded.set(notice && dirty);
+  }
+  private async confirmAssessmentChange():Promise<boolean>{
+    if(this.saving())return false;
+    if(!this.assessmentDirty())return true;
+    const key=this.contextKey(), performance=this.assessmentPerformance();
+    const accepted=await this.confirmation.ask({message:"drivingSession.draft.confirmDiscard",tone:"warning"});
+    return accepted && !this.destroyed && key===this.contextKey() && performance===this.assessmentPerformance() && !this.saving();
+  }
+  async cancelAssessment():Promise<void>{
+    if(await this.confirmAssessmentChange())this.clearAssessment(true);
+  }
+  async changeCohort(id:string,control:HTMLSelectElement):Promise<void>{
+    control.value=this.activeCohort();
+    if(id===this.activeCohort() || !this.cohorts().some(c=>c.apiId===id))return;
+    if(await this.confirmAssessmentChange())await this.chooseCohort(id);
+  }
+  async changeSession(id:string,control:HTMLSelectElement):Promise<void>{
+    control.value=this.selectedId();
+    if(id===this.selectedId() || !this.sessions().some(x=>x.id===id))return;
+    if(await this.confirmAssessmentChange())await this.selectSession(id);
+  }
+  readonly drivingStatus = signal("all");
+  readonly displayedSessions = computed(()=>!this.drivingOnly() || this.drivingStatus()==="all"
+    ? this.sessions() : this.sessions().filter(x=>x.status===this.drivingStatus() || x.id===this.selectedId()));
   readonly clock = signal(Date.now());
   private readonly offset = signal(0);
   private listGeneration = 0;
@@ -88,17 +153,19 @@ export class SessionExecutionComponent {
     void this.realtime.start().catch(()=>undefined);
     effect(()=>{
       const actor = this.session.session();
-      const scope = JSON.stringify([actor?.userId,actor?.organizationId,this.workspace.selection(),this.cohorts().map(c=>c.apiId),this.enabled(),this.drivingOnly(),this.workspace.remoteWorkspaceLoaded()]);
+      const scope = JSON.stringify([actor?.userId,actor?.organizationId,actor?.permissions,this.workspace.selection(),this.cohorts().map(c=>c.apiId),this.enabled(),this.drivingOnly(),this.workspace.remoteWorkspaceLoaded(),this.requestedCohortId(),this.requestedSessionId()]);
       if (scope===this.scope) return;
       this.scope=scope;
       untracked(()=>{
         ++this.listGeneration; ++this.detailGeneration;
-        this.activeCohort.set(""); this.selectedId.set(""); this.choices.set([]);this.detail.set(null);
+        this.clearAssessment(true);
+        this.activeCohort.set(""); if(this.drivingOnly())this.cohortSelected.emit(""); this.selectedId.set(""); this.choices.set([]);this.detail.set(null);
         this.loading.set(false);this.error.set(false);this.stale.set(false);this.actionError.set(false);this.resetDraft();this.showDrivingCreation.set(false);this.driveTitle.set("");this.driveTrainer.set("");
         if (!this.enabled() || !this.workspace.remoteWorkspaceLoaded()) return;
-        const preferred = this.workspace.cohort()?.apiId;
+        const requested = this.cohorts().find(c=>c.apiId===this.requestedCohortId());
+        const preferred = requested?.apiId ?? this.workspace.cohort()?.apiId;
         const first = this.cohorts().find(c=>c.apiId===preferred)?.apiId ?? (this.cohorts().length===1 ? this.cohorts()[0].apiId : "");
-        if (first) void this.chooseCohort(first);
+        if (first) void this.chooseCohort(first,requested ? this.requestedSessionId() : "");
       });
     });
     effect(()=>{
@@ -120,12 +187,11 @@ export class SessionExecutionComponent {
     this.kind.set(session?.type==="driving" || this.drivingOnly() ? "driving" :
       session?.type==="presentation" ? "presentation" : session?.type==="evaluation" ? "practice" : "lecture");
     this.enrollment.set("");this.theme.set(session?.title ?? "");
-    this.topic.set("");this.competencies.set([]);this.observation.set("");this.assessmentPerformance.set("");
-    this.assessmentCompetency.set("");this.assessmentComment.set("");this.startRequestId="";this.assessmentRequestId="";
+    this.topic.set("");this.competencies.set([]);this.observation.set("");this.clearAssessment(true);this.startRequestId="";
   }
   async chooseCohort(id:string, preferredSession=""): Promise<void> {
     if (this.destroyed || !this.enabled() || !this.cohorts().some(c=>c.apiId===id)) return;
-    this.activeCohort.set(id);this.showDrivingCreation.set(false);this.driveTitle.set("");this.driveTrainer.set("");this.selectedId.set("");this.detail.set(null);this.choices.set([]);
+    this.activeCohort.set(id);if(this.drivingOnly())this.cohortSelected.emit(id);this.showDrivingCreation.set(false);this.driveTitle.set("");this.driveTrainer.set("");this.selectedId.set("");this.detail.set(null);this.choices.set([]);this.drivingStatus.set("all");
     ++this.detailGeneration;this.resetDraft();this.error.set(false);this.stale.set(false);this.loading.set(true);
     const sequence=++this.listGeneration, scope=this.scope;
     try {
@@ -136,8 +202,8 @@ export class SessionExecutionComponent {
     } catch { if(sequence===this.listGeneration && scope===this.scope) this.error.set(true); }
     finally {if(sequence===this.listGeneration) this.loading.set(false);}
   }
-  openSession(sessionId:string,cohortId:string): void {
-    if (!this.enabled() || this.saving()) return;
+  async openSession(sessionId:string,cohortId:string): Promise<void> {
+    if (!this.enabled() || this.saving() || !await this.confirmAssessmentChange()) return;
     void this.chooseCohort(cohortId,sessionId);
     this.host.nativeElement.scrollIntoView({block:"start",behavior:"smooth"});
   }
@@ -195,7 +261,7 @@ export class SessionExecutionComponent {
   });
   readonly canBegin=computed(()=>!this.beginBlocker());
   async begin():Promise<void>{
-    if(!this.canBegin())return;
+    if(!this.canBegin() || !await this.confirmAssessmentChange() || !this.canBegin())return;
     if(!this.startRequestId)this.startRequestId=crypto.randomUUID();
     await this.mutate(()=>this.api.begin(this.selectedId(),{performanceId:this.startRequestId,enrollmentId:this.kind()==="lecture"?null:this.enrollment(),
       kind:this.kind(),theme:this.theme().trim(),topicId:this.topic()||null,competencyIds:this.competencies()}),()=>this.resetDraft(this.detail()?.session));
@@ -204,17 +270,22 @@ export class SessionExecutionComponent {
     if(!this.detail()?.canStop || row.endedAtUtc || this.running()?.id!==row.id)return;
     await this.mutate(()=>this.api.end(this.selectedId(),row.id,this.observation()),()=>this.observation.set(""));
   }
-  openAssessment(row:SessionPerformance):void{
-    if(!this.detail()?.canEvaluate || !row.endedAtUtc || !row.enrollmentId || !row.competencies.length)return;
+  async openAssessment(row:SessionPerformance):Promise<void>{
+    if(!this.detail()?.canEvaluate || !row.endedAtUtc || !row.enrollmentId || !row.competencies.length ||
+       this.assessmentPerformance()===row.id || !this.detail()?.performances.some(p=>p.id===row.id))return;
+    if(!await this.confirmAssessmentChange() || !this.detail()?.canEvaluate ||
+       !this.detail()?.performances.some(p=>p.id===row.id))return;
+    this.clearAssessment(true);
     this.assessmentPerformance.set(row.id);this.assessmentCompetency.set(row.competencies[0].id);
-    this.assessmentLevel.set("in_progress");this.assessmentComment.set("");this.assessmentRequestId="";
   }
   async assess(row:SessionPerformance):Promise<void>{
     if(!this.detail()?.canEvaluate || this.assessmentPerformance()!==row.id || !row.competencies.some(c=>c.id===this.assessmentCompetency()))return;
     if(!this.assessmentRequestId)this.assessmentRequestId=crypto.randomUUID();
     await this.mutate(()=>this.api.assess(this.selectedId(),row.id,{assessmentId:this.assessmentRequestId,
-      competencyId:this.assessmentCompetency(),level:this.assessmentLevel(),comment:this.assessmentComment()}),()=>{
-      this.assessmentPerformance.set("");this.assessmentRequestId="";
+      competencyId:this.assessmentCompetency(),level:this.assessmentLevel(),comment:this.assessmentComment(),
+      ...(row.kind==="driving" ? {positive:this.assessmentPositive(),difficulty:this.assessmentDifficulty(),nextGoal:this.assessmentNextGoal()} : {})}),()=>{
+      this.clearAssessment();
+      if(row.kind==="driving" && row.enrollmentId)this.drivingAssessmentSaved.emit(row.enrollmentId);
     });
   }
   async transition(action:"start"|"complete"):Promise<void>{
@@ -233,7 +304,7 @@ export class SessionExecutionComponent {
   }
   elapsed(row:SessionPerformance):string{
     const end=row.endedAtUtc?Date.parse(row.endedAtUtc):this.clock()+this.offset();
-    const seconds=Math.max(0,Math.floor((end-Date.parse(row.startedAtUtc))/1000));
+    const seconds=Math.max(0,Math.min(row.endedAtUtc ? Number.MAX_SAFE_INTEGER : 10800,Math.floor((end-Date.parse(row.startedAtUtc))/1000)));
     return [Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60].map(x=>String(x).padStart(2,"0")).join(":");
   }
   competencyLabel(row:SessionPerformance,id:string):string{return row.competencies.find(x=>x.id===id)?.title??id;}

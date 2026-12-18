@@ -501,7 +501,7 @@ export class StudentDetailComponent {
     return [...map.entries()].map(([id, labelKey]) => ({ id, labelKey }));
   }
   private mapSheets(detail: LearnerDetailReport | null): PedagogicalSheet[] {
-    return (detail?.topics ?? []).map((topic) => ({ topicId: this.text(topic.id), number: this.number(topic.number), titleKey: this.text(topic.title), status: this.sheetStatus(topic.status), preparationDate: this.text(topic.preparationDate), preparationContent: '', presentationDate: this.text(topic.presentationDate), durationMinutes: 0, evaluator: '', commentKey: '', positivePoints: '', improvements: '', generalComment: '', nextObjective: '', evaluationLevels: {} }));
+    return (detail?.topics ?? []).map((topic) => ({ topicId: this.text(topic.id), number: this.number(topic.number), titleKey: this.text(topic.title), status: this.sheetStatus(topic.status), preparationDate: this.text(topic.preparationDate), preparationContent: '', presentationDate: this.text(topic.presentationDate), durationMinutes: this.number(topic.presentationDurationMinutes), evaluator: this.text(topic.evaluatorDisplayName), commentKey: '', positivePoints: '', improvements: '', generalComment: '', nextObjective: '', evaluationLevels: {} }));
   }
   private mapDriving(detail: LearnerDetailReport | null): DrivingHistoryItem[] {
     const studentName = `${this.text(detail?.firstName)} ${this.text(detail?.lastName)}`.trim();

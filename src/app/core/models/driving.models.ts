@@ -10,6 +10,7 @@ export interface DrivingCriterion {
 
 export interface DrivingHistoryEvaluation {
   criterionId: string;
+  label?: string;
   level: DrivingLevel;
 }
 
@@ -24,5 +25,6 @@ export interface DrivingHistoryItem {
   positiveKey: string;
   difficultyKey: string;
   nextGoalKey: string;
+  freeObservation?: string;
   evaluations: DrivingHistoryEvaluation[];
 }

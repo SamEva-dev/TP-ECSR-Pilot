@@ -1,3 +1,5 @@
+import { LearnerPerformanceHistoryComponent } from "../session-execution/learner-performance-history.component";
+import { AccessPolicyService } from "../../core/access/access-policy.service";
 import {
   ChangeDetectionStrategy,
   Component,
@@ -35,11 +37,14 @@ const EMPTY_DEFINITION: SkillDefinition = {
 
 @Component({
   selector: "app-skills",
-  imports: [TranslatePipe, ProgressBarComponent],
+  imports: [LearnerPerformanceHistoryComponent,TranslatePipe, ProgressBarComponent],
   templateUrl: "./skills.component.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SkillsComponent {
+  private readonly historyAccess = inject(AccessPolicyService);
+  readonly canViewPerformanceHistory = computed(()=>this.historyAccess.can("sessions.view") &&
+    (this.historyAccess.can("sessions.manage") || this.historyAccess.hasAnyRole("student")));
   readonly sessionService = inject(SessionService);
   readonly store = inject(SkillsApiStoreService);
   readonly students = this.store.students;
@@ -63,6 +68,7 @@ export class SkillsComponent {
   );
 
   constructor() {
+    this.store.refreshContext();
     effect(() => {
       const students = this.students();
       const current = this.selectedStudentId();

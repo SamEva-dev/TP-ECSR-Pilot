@@ -74,6 +74,13 @@
         <button type="button" class="ecsr-secondary-action mt-2" (click)="discardConflictingDraft()" [disabled]="saving() || attendance.loading() || attendance.loadError()">{{ "qaFixAttendance.discardDraft" | t }}</button>
       </div>
     }
+    @if (!isStudent() && session.id) {
+      <label class="mt-4 block text-sm font-semibold">{{ "execution.sessionComment" | t }}
+        <textarea class="mt-1 w-full rounded-lg border p-3 text-sm font-normal" maxlength="4000" rows="3"
+          [value]="sessionComment()" (input)="sessionComment.set($any($event.target).value)"
+          [readonly]="!canEdit()" [disabled]="saving() || attendance.loading() || attendance.loadError()"></textarea>
+      </label>
+    }
     <div class="mt-5 grid grid-cols-2 gap-3 xl:grid-cols-4">
       <article
         class="rounded-[16px] border border-[#dfe5ec] bg-white p-4 shadow-sm"
