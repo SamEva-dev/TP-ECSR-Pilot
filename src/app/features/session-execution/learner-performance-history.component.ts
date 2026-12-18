@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, input, signal, untracked } from "@angular/core";
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, signal, untracked } from "@angular/core";
 import { DatePipe } from "@angular/common";
 import { TranslatePipe } from "../../core/i18n/translate.pipe";
 import { SessionExecutionApiService, type LearnerPerformanceHistory, type SessionPerformance } from "../../core/training-delivery/session-execution-api.service";
@@ -15,7 +15,7 @@ import { RealtimeService } from "../../core/realtime/realtime.service";
       <button type="button" class="rounded border px-3 py-2 text-sm" [disabled]="loading()" (click)="reload()">{{ "execution.refresh" | t }}</button></div>
     @if (loading()) { <p class="mt-3 text-sm text-slate-600" role="status">{{ "execution.loading" | t }}</p> }
     @if (error()) { <p role="alert" class="mt-3 rounded bg-amber-50 p-3 text-sm">{{ "execution.error" | t }}</p> }
-    @for (row of rows(); track row.performance.id) {
+    @for (row of visibleRows(); track row.performance.id) {
       <div class="mt-3 rounded-xl border p-3">
         <div class="flex flex-wrap justify-between gap-2"><div><p class="font-bold">{{ row.session.title }} — {{ row.performance.theme }}</p>
           <p class="text-sm text-slate-600">{{ row.performance.startedAtUtc | date:"short" }} · {{ ("execution.kind."+row.performance.kind) | t }} · {{ row.performance.startedByName }}</p>
@@ -39,11 +39,13 @@ import { RealtimeService } from "../../core/realtime/realtime.service";
 })
 export class LearnerPerformanceHistoryComponent {
   readonly enrollmentId=input.required<string>();
+  readonly topicId=input<string>("");
   private readonly api=inject(SessionExecutionApiService);
   private readonly workspace=inject(WorkspaceContextService);
   private readonly session=inject(SessionService);
   private readonly realtime=inject(RealtimeService);
   readonly rows=signal<LearnerPerformanceHistory[]>([]);
+  readonly visibleRows=computed(()=>this.topicId() ? this.rows().filter(row=>row.performance.topicId===this.topicId()) : this.rows());
   readonly loading=signal(false);
   readonly error=signal(false);
   private generation=0;

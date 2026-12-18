@@ -88,13 +88,13 @@
           }}</span>
           <div class="relative">
             <select
-              [value]="sheetNumber()"
+              [value]="selectedTopicId()"
               (change)="updateSheet($event)"
               class="h-[42px] w-full appearance-none rounded-[11px] border border-[#dce3eb] bg-white pl-3 pr-9 text-[13px] text-[#334155] outline-none focus:border-[#9ab8d7] focus:ring-2 focus:ring-blue-100"
             >
-              @for (sheet of sheets(); track sheet.number) {
-                <option [value]="sheet.number">
-                  {{ sheet.number }} — {{ sheet.titleKey | t }}
+              @for (sheet of sheets(); track sheet.topicId) {
+                <option [value]="sheet.topicId">
+                  {{ sheet.number > 0 ? sheet.number + " — " : "" }}{{ sheet.titleKey | t }}
                 </option>
               }
             </select>

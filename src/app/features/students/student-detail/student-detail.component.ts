@@ -1,3 +1,5 @@
+import { validTopicRows } from "../../../core/models/topic-followup";
+import { TopicFollowupSummaryComponent } from "../../../shared/ui/topic-followup-summary.component";
 import { ccpLabel, validAcquisitionProgress } from "../../../core/models/competency-acquisition";
 import { AcquisitionCountsComponent } from "../../../shared/ui/acquisition-counts.component";
 import { LearnerDashboardSummaryComponent } from "../../../shared/ui/learner-dashboard-summary.component";
@@ -59,7 +61,7 @@ interface ExamCandidateView {
 
 @Component({
   selector: 'app-student-detail',
-  imports: [RouterLink, TranslatePipe, DatePipe, ProgressBarComponent, FormsModule, LearnerPerformanceHistoryComponent, LearnerDashboardSummaryComponent, AcquisitionCountsComponent],
+  imports: [RouterLink, TranslatePipe, DatePipe, ProgressBarComponent, FormsModule, LearnerPerformanceHistoryComponent, LearnerDashboardSummaryComponent, AcquisitionCountsComponent, TopicFollowupSummaryComponent],
   templateUrl: './student-detail.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -163,6 +165,9 @@ export class StudentDetailComponent {
   }
   private clearDetail(): void {
     this.detail.set(null);
+    this.topicHistoryId.set("");
+    this.topicFilter.set("all");
+    this.topicSearch.set("");
     this.confirmedAttendance.set(null);
     ++this.signatureLoadGeneration;
     this.observationSignatures.set([]);
@@ -197,6 +202,20 @@ export class StudentDetailComponent {
   readonly ccpBlocks = computed(() => this.acquisitionBlocks().filter(block => ccpLabel(block.code) !== null));
   get skillDefinitions(): SkillDefinition[] { return this.mapSkills(this.detail()); }
   get drivingCriteria(): DrivingCriterion[] { return this.mapDrivingCriteria(this.detail()); }
+  readonly topicHistoryId = signal("");
+  readonly topicFilter = signal("all");
+  readonly topicSearch = signal("");
+  readonly topicsAvailable = computed(() => {
+    const topics = this.detail()?.topics;
+    return this.detailAvailable() && Array.isArray(topics) && validTopicRows(topics.map(topic => ({topicId: topic.id, status: topic.status})));
+  });
+  readonly topicRows = computed(() => this.topicsAvailable() ? this.mapSheets(this.detail()) : []);
+  readonly filteredTopics = computed(() => {
+    const query = this.topicSearch().trim().toLowerCase();
+    return this.topicRows().filter(row => (this.topicFilter() === "all" || row.status === this.topicFilter()) &&
+      (!query || row.titleKey.toLowerCase().includes(query) || String(row.number) === query));
+  });
+  readonly selectedHistoryTopic = computed(() => this.topicRows().find(row => row.topicId === this.topicHistoryId()));
   get sheets(): PedagogicalSheet[] { return this.mapSheets(this.detail()); }
   get drivingHistory(): DrivingHistoryItem[] { return this.mapDriving(this.detail()); }
   readonly uploadingAgreement = signal(false);

@@ -1,3 +1,4 @@
+import { TopicFollowupSummaryComponent } from "../../shared/ui/topic-followup-summary.component";
 import { LearnerPerformanceHistoryComponent } from "../session-execution/learner-performance-history.component";
 import { AccessPolicyService } from "../../core/access/access-policy.service";
 import {
@@ -16,7 +17,6 @@ import {
   type SheetStatus,
 } from "../../core/models/sheets.models";
 import { SessionService } from "../../core/session/session.service";
-import { ProgressBarComponent } from "../../shared/ui/progress-bar.component";
 import { DocumentaryTopicMapComponent } from "../../shared/documentary/documentary-topic-map.component";
 import { DocumentaryTopicBadgeComponent } from "../../shared/documentary/documentary-topic-badge.component";
 import { defaultDocumentaryFilters, filterAndSortDocumentaryTopics, sheetProgressIcon } from "../../shared/documentary/documentary-topic-filters";
@@ -25,7 +25,7 @@ import { EvaluateSheetDrawerComponent } from "./evaluate-sheet-drawer/evaluate-s
 
 @Component({
   selector: "app-sheets",
-  imports: [LearnerPerformanceHistoryComponent,TranslatePipe, ProgressBarComponent, EvaluateSheetDrawerComponent, DocumentaryTopicMapComponent, DocumentaryTopicBadgeComponent],
+  imports: [LearnerPerformanceHistoryComponent,TranslatePipe, EvaluateSheetDrawerComponent, TopicFollowupSummaryComponent, DocumentaryTopicMapComponent, DocumentaryTopicBadgeComponent],
   templateUrl: "./sheets.component.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -44,10 +44,11 @@ export class SheetsComponent {
   readonly statusFilter = signal<"all" | SheetStatus>("all");
   readonly selectedStudentId = signal("");
   readonly evaluationOpen = signal(false);
+  readonly evaluationTopicId = signal("");
   readonly preparationTopicId = signal("");
   readonly preparationContent = signal("");
   readonly preparationSaving = signal(false);
-  readonly preparationTopic = computed(() => this.allSheets().find(item => item.topicId === this.preparationTopicId()));
+  readonly preparationTopic = computed(() => this.store.dataAvailable() && this.selectedStudentId() === this.store.selectedEnrollmentId() ? this.allSheets().find(item => item.topicId === this.preparationTopicId()) : undefined);
   readonly preparationEditable = computed(() => this.isStudent() &&
     ["not_started", "in_progress", "rework"].includes(this.preparationTopic()?.status ?? ""));
   readonly sheetTotal = this.store.sheetTotal;
@@ -67,6 +68,9 @@ export class SheetsComponent {
       this.selectedStudentId();
       this.store.selectedCohortId();
       this.documentaryFilters.set(defaultDocumentaryFilters());
+      this.closePreparation();
+      this.closeEvaluation();
+      this.preparationContent.set("");
     });
   }
 
@@ -175,7 +179,7 @@ export class SheetsComponent {
 
   openPreparation(topicId: string): void {
     const topic = this.allSheets().find(item => item.topicId === topicId);
-    if (!topic) return;
+    if (!topic || !this.store.dataAvailable()) return;
     this.preparationTopicId.set(topicId);
     this.preparationContent.set(topic.preparationContent);
   }
@@ -190,19 +194,22 @@ export class SheetsComponent {
 
   async savePreparation(submit: boolean): Promise<void> {
     const topicId = this.preparationTopicId();
-    if (!topicId || this.preparationSaving()) return;
+    if (!topicId || !this.preparationEditable() || this.preparationSaving()) return;
     this.preparationSaving.set(true);
     try {
       if (await this.store.savePreparation(topicId, this.preparationContent(), submit)) this.closePreparation();
     } finally { this.preparationSaving.set(false); }
   }
 
-  openEvaluation(): void {
-    if (!this.canEvaluate() || this.store.loading() || this.store.loadError() || !this.students().length || this.store.topicsLoading() || this.store.topicsError() || !this.sheetTotal()) return;
+  openEvaluation(topicId = ""): void {
+    if (!this.canEvaluate() || !this.store.dataAvailable() || this.store.loading() || this.store.loadError() || !this.students().length || this.store.topicsLoading() || this.store.topicsError() || !this.sheetTotal()) return;
+    if (topicId && !this.allSheets().some(sheet => sheet.topicId === topicId)) return;
+    this.evaluationTopicId.set(topicId);
     this.evaluationOpen.set(true);
   }
 
   closeEvaluation(): void {
     this.evaluationOpen.set(false);
+    this.evaluationTopicId.set("");
   }
 }

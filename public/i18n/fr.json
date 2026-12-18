@@ -1,4 +1,5 @@
 {
+  "topicFollowup": { "lastDuration": "Dernière durée", "started": "Thèmes commencés", "validationRate": "Taux de validation des thèmes", "feedback": "Retour pédagogique", "positive": "Points positifs", "improvements": "Axes d’amélioration"} ,
   "acquisition": { "pedagogicalOnly": "Progression pédagogique : elle ne vaut pas validation officielle du CCP par le jury." },
   "learnerDashboard": {
     "refresh": "Actualiser",

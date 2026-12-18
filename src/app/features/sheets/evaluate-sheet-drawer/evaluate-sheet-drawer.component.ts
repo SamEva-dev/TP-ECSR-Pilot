@@ -41,6 +41,7 @@ export interface SheetEvaluationSavedEvent {
 })
 export class EvaluateSheetDrawerComponent implements OnInit {
   readonly initialStudentId = input("");
+  readonly initialTopicId = input("");
   readonly closed = output<void>();
   readonly evaluationSaved = output<SheetEvaluationSavedEvent>();
 
@@ -57,7 +58,8 @@ export class EvaluateSheetDrawerComponent implements OnInit {
   readonly sheets = this.store.sheets;
 
   readonly studentId = signal("");
-  readonly sheetNumber = signal(0);
+  readonly selectedTopicId = signal("");
+  readonly sheetNumber = computed(() => this.sheets().find(sheet => sheet.topicId === this.selectedTopicId())?.number ?? 0);
   readonly presentationDate = signal("");
   readonly durationMinutes = signal(0);
   readonly evaluator = signal("");
@@ -69,8 +71,9 @@ export class EvaluateSheetDrawerComponent implements OnInit {
   readonly saved = signal(false);
   readonly saving = signal(false);
   readonly prerequisite = computed(() => {
+    if (!this.store.dataAvailable()) return "learnerDashboard.unavailable";
     if (!this.students.some(item => item.id === this.studentId())) return "s07.sheets.studentRequired";
-    if (!this.sheets().some(item => item.number === this.sheetNumber() && !!item.topicId)) return "s07.sheets.sheetRequired";
+    if (!this.sheets().some(item => item.topicId === this.selectedTopicId() && !!item.topicId)) return "s07.sheets.sheetRequired";
     if (!this.store.currentEvaluator()) return "s07.sheets.evaluatorRequired";
     if (!this.presentationDate() || !Number.isFinite(this.durationMinutes()) || this.durationMinutes() < 1 || this.durationMinutes() > 180) return "s07.sheets.dateDurationRequired";
     return "";
@@ -127,12 +130,12 @@ export class EvaluateSheetDrawerComponent implements OnInit {
 
     effect(() => {
       const available = this.sheets();
-      const currentNumber = this.sheetNumber();
-      const selectedNumber = available.some(sheet => sheet.number === currentNumber)
-        ? currentNumber
-        : (available.find(sheet => sheet.number === 32)?.number ?? available[0]?.number ?? 0);
-      if (selectedNumber !== currentNumber) this.sheetNumber.set(selectedNumber);
-      const selectedSheet = available.find(sheet => sheet.number === selectedNumber) ?? null;
+      const current = this.selectedTopicId();
+      const requested = this.initialTopicId();
+      const selectedId = current && available.some(sheet => sheet.topicId === current)
+        ? current : (requested && available.some(sheet => sheet.topicId === requested) ? requested : (available[0]?.topicId ?? ""));
+      if (selectedId !== current) this.selectedTopicId.set(selectedId);
+      const selectedSheet = available.find(sheet => sheet.topicId === selectedId) ?? null;
       const selectionKey = `${this.studentId()}|${selectedSheet?.topicId ?? ""}`;
       if (selectionKey !== this.hydratedSelection) {
         this.hydratedSelection = selectionKey;
@@ -152,16 +155,14 @@ export class EvaluateSheetDrawerComponent implements OnInit {
     const selected = (event.target as HTMLSelectElement).value ?? "";
     if (this.initialStudentId() && selected !== this.initialStudentId()) return;
     this.studentId.set(selected);
-    this.sheetNumber.set(0);
+    this.selectedTopicId.set("");
     this.hydratedSelection = "";
     this.saved.set(false);
     this.store.selectStudent(selected);
   }
 
   updateSheet(event: Event): void {
-    this.sheetNumber.set(
-      Number((event.target as HTMLSelectElement).value || 0),
-    );
+    this.selectedTopicId.set((event.target as HTMLSelectElement).value ?? "");
     this.saved.set(false);
   }
 
@@ -227,11 +228,12 @@ export class EvaluateSheetDrawerComponent implements OnInit {
     if (this.saving()) return;
     if (this.prerequisite() || (this.initialStudentId() && this.studentId() !== this.initialStudentId())) return;
     const studentId = this.studentId();
-    const sheetNumber = this.sheetNumber();
+    const topicId = this.selectedTopicId();
     this.saving.set(true);
     try {
     const updated = await this.store.saveEvaluation({
       studentId: this.studentId(),
+      topicId,
       sheetNumber: this.sheetNumber(),
       presentationDate: this.presentationDate(),
       durationMinutes: this.durationMinutes(),
@@ -243,7 +245,7 @@ export class EvaluateSheetDrawerComponent implements OnInit {
       decision: this.decision(),
     });
 
-    if (!updated || this.studentId() !== studentId || this.sheetNumber() !== sheetNumber) {
+    if (!updated || this.studentId() !== studentId || this.selectedTopicId() !== topicId) {
       this.saved.set(false);
       return;
     }

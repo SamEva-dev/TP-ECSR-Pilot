@@ -1,3 +1,5 @@
+import { resolveTopic, validTopicRows } from "../models/topic-followup";
+import { ReportingApiService } from "../reporting/reporting-api.service";
 import {
   Injectable,
   computed,
@@ -37,7 +39,8 @@ export interface SheetStudentSummary extends SheetStudentOption {
 
 export interface SaveSheetEvaluationValue {
   studentId: string;
-  sheetNumber: number;
+  sheetNumber?: number;
+  topicId?: string;
   presentationDate: string;
   durationMinutes: number;
   levels: Record<string, EvaluationLevel>;
@@ -51,6 +54,7 @@ export interface SaveSheetEvaluationValue {
 @Injectable({ providedIn: "root" })
 export class SheetsApiStoreService {
   private readonly api = inject(StudentProfileApiService);
+  private readonly reporting = inject(ReportingApiService);
   private readonly workspace = inject(WorkspaceContextService);
   private readonly session = inject(SessionService);
   private readonly notifications = inject(ApplicationNotificationService);
@@ -81,6 +85,10 @@ export class SheetsApiStoreService {
     })),
   );
   readonly sheets = this.topicsSignal.asReadonly();
+  readonly selectedEnrollmentId = this.selectedEnrollmentSignal.asReadonly();
+  private readonly confirmedRosterContext = signal("");
+  private readonly confirmedTopicsContext = signal("");
+  readonly dataAvailable = computed(() => this.confirmedTopicsContext() === this.contextKey() && this.confirmedRosterContext() === this.contextKey() && !!this.selectedEnrollmentSignal() && !this.loading() && !this.loadError() && !this.topicsLoading() && !this.topicsError());
   readonly sheetTotal = computed(() => this.topicsSignal().length);
 
   readonly currentEvaluator = computed(() => {
@@ -102,13 +110,17 @@ export class SheetsApiStoreService {
       this.reloadRoster();
       const generation = ++this.contextGeneration;
 
+      ++this.topicsGeneration;
+      this.topicsLoading.set(false);
       this.learnersSignal.set([]);
+      this.confirmedRosterContext.set("");
+      this.confirmedTopicsContext.set("");
       this.topicsSignal.set([]);
       this.selectedEnrollmentSignal.set("");
       this.loadError.set(false);
       this.topicsError.set(false);
 
-      if (!ready || (!selfOnly && !cohortApiIds.length)) { this.loading.set(false); return; }
+      if (!ready || !cohortApiIds.length || (selfOnly && !this.workspace.cohort()?.apiId)) { this.loading.set(false); return; }
       void this.loadLearners(cohortApiIds, selfOnly, generation);
     });
 
@@ -127,6 +139,10 @@ export class SheetsApiStoreService {
   selectStudent(enrollmentId: string): void {
     const normalized = this.text(enrollmentId);
     if (normalized === this.selectedEnrollmentSignal()) return;
+    if (normalized && (this.confirmedRosterContext() !== this.contextKey() || !this.students().some(item => item.id === normalized))) return;
+    ++this.topicsGeneration;
+    this.topicsLoading.set(false);
+    this.confirmedTopicsContext.set("");
     this.selectedEnrollmentSignal.set(normalized);
     this.topicsSignal.set([]);
     this.topicsError.set(false);
@@ -174,15 +190,17 @@ export class SheetsApiStoreService {
 
   async savePreparation(topicId: string, content: string, submit: boolean): Promise<boolean> {
     const enrollmentId = this.selectedEnrollmentSignal();
-    if (this.session.role() !== "stagiaire" || !enrollmentId || !topicId ||
-        !this.topicById(topicId) || content.length > 8000 || (submit && !content.trim())) {
+    if (this.session.role() !== "stagiaire" || !this.dataAvailable() || !enrollmentId || !topicId ||
+        !this.topicById(topicId) || !["not_started","in_progress","rework"].includes(this.topicById(topicId)!.status) || content.length > 8000 || (submit && !content.trim())) {
       this.notifications.error("sheets.preparation.invalid", "/fiches");
       return false;
     }
     const generation = this.contextGeneration;
+    const context = this.contextKey();
     try {
       const updated = await firstValueFrom(this.api.saveTopicPreparation(enrollmentId, topicId, content, submit));
-      if (generation !== this.contextGeneration || enrollmentId !== this.selectedEnrollmentSignal()) return false;
+      if (generation !== this.contextGeneration || context !== this.contextKey() || enrollmentId !== this.selectedEnrollmentSignal()) return false;
+      if (updated?.topicId !== topicId || !validTopicRows([updated])) throw new Error("Invalid topic receipt");
       const mapped = this.mapTopic(updated);
       ++this.topicsGeneration;
       this.topicsLoading.set(false);
@@ -190,7 +208,7 @@ export class SheetsApiStoreService {
       this.topicsError.set(false);
       return true;
     } catch {
-      this.notifications.error("sheets.preparation.saveFailed", "/fiches");
+      if (context === this.contextKey() && enrollmentId === this.selectedEnrollmentSignal()) this.notifications.error("sheets.preparation.saveFailed", "/fiches");
       return false;
     }
   }
@@ -203,12 +221,12 @@ export class SheetsApiStoreService {
     value: SaveSheetEvaluationValue,
   ): Promise<PedagogicalSheet | null> {
     const enrollmentId = this.text(value.studentId);
-    if (!(this.session.session()?.permissions ?? []).some(value => /^(pedagora\.)?sheets\.manage$/i.test(value)) ||
+    if (this.session.role() === "stagiaire" || !this.dataAvailable() || !(this.session.session()?.permissions ?? []).some(value => /^(pedagora\.)?sheets\.manage$/i.test(value)) ||
         !this.students().some(item => item.id === enrollmentId) || !this.currentEvaluator()) {
       this.notifications.error("s07.sheets.invalidContext", "/fiches");
       return null;
     }
-    const current = this.topicByNumber(value.sheetNumber);
+    const current = resolveTopic(this.topicsSignal(), value.topicId, value.sheetNumber);
     if (
       !enrollmentId ||
       enrollmentId !== this.selectedEnrollmentSignal() ||
@@ -246,11 +264,13 @@ export class SheetsApiStoreService {
     };
 
     const generation = this.contextGeneration;
+    const context = this.contextKey();
     try {
       const updated = await firstValueFrom(
         this.api.updateTopic(enrollmentId, current.topicId, request),
       );
-      if (generation !== this.contextGeneration || enrollmentId !== this.selectedEnrollmentSignal()) return null;
+      if (generation !== this.contextGeneration || context !== this.contextKey() || enrollmentId !== this.selectedEnrollmentSignal()) return null;
+      if (updated?.topicId !== current.topicId || !validTopicRows([updated])) throw new Error("Invalid topic receipt");
       const mapped = this.mapTopic(updated);
       // A GET started before this confirmed write must not overwrite the saved evaluation.
       ++this.topicsGeneration;
@@ -261,7 +281,7 @@ export class SheetsApiStoreService {
       this.topicsError.set(false);
       return mapped;
     } catch {
-      this.notifications.error("sheets.real.saveFailed", "/fiches");
+      if (context === this.contextKey() && enrollmentId === this.selectedEnrollmentSignal()) this.notifications.error("sheets.real.saveFailed", "/fiches");
       return null;
     }
   }
@@ -278,15 +298,29 @@ export class SheetsApiStoreService {
     return [...new Set(cohorts.map((row) => this.text(row?.apiId)).filter(Boolean))];
   }
 
+  private contextKey(): string {
+    const user = this.session.session();
+    return JSON.stringify([user?.userId, user?.organizationId, this.session.role(), this.workspace.selection(), this.contextCohortIds()]);
+  }
+
+  private async ownLearner(cohortId: string): Promise<LearnerProfileApi[]> {
+    const row = await firstValueFrom(this.reporting.myLearnerDashboard(cohortId));
+    if (!row?.enrollmentId || row.enrollmentId === "00000000-0000-0000-0000-000000000000") return [];
+    return [{ enrollmentId: row.enrollmentId, learnerProfileId: row.learnerProfileId, cohortId,
+      firstName: row.firstName, lastName: row.lastName, enrollmentStatus: row.enrollmentStatus,
+      email: "", phone: null, birthDate: null, enrolledOn: "" }];
+  }
+
   private async loadLearners(
     cohortApiIds: string[],
     selfOnly: boolean,
     generation: number,
   ): Promise<void> {
     this.loading.set(true);
+    const context = this.contextKey();
     try {
       const outcomes = selfOnly
-        ? [{ status: "fulfilled" as const, value: [await firstValueFrom(this.api.self())] }]
+        ? [{ status: "fulfilled" as const, value: await this.ownLearner(cohortApiIds[0]) }]
         : await Promise.allSettled(
             cohortApiIds.map((id) => firstValueFrom(this.api.cohortLearners(id))),
           );
@@ -296,7 +330,7 @@ export class SheetsApiStoreService {
           ? result.value
           : [],
       );
-      if (generation !== this.contextGeneration) return;
+      if (generation !== this.contextGeneration || context !== this.contextKey()) return;
 
       this.learnersSignal.set(
         Array.from(
@@ -308,6 +342,7 @@ export class SheetsApiStoreService {
           ).values(),
         ),
       );
+      this.confirmedRosterContext.set(context);
       this.loadError.set(failed);
       if (failed) this.notifications.error("sheets.real.rosterFailed", "/fiches");
 
@@ -320,14 +355,14 @@ export class SheetsApiStoreService {
       this.selectedEnrollmentSignal.set(selected);
       if (selected) void this.loadTopics(selected, ++this.topicsGeneration);
     } catch {
-      if (generation === this.contextGeneration) {
+      if (generation === this.contextGeneration && context === this.contextKey()) {
         this.learnersSignal.set([]);
         this.topicsSignal.set([]);
         this.loadError.set(true);
         this.notifications.error("sheets.real.rosterFailed", "/fiches");
       }
     } finally {
-      if (generation === this.contextGeneration) this.loading.set(false);
+      if (generation === this.contextGeneration && context === this.contextKey()) this.loading.set(false);
     }
   }
 
@@ -336,21 +371,25 @@ export class SheetsApiStoreService {
     generation: number,
     notify = true,
   ): Promise<void> {
+    const context = this.contextKey();
+    if (this.confirmedRosterContext() !== context || enrollmentId !== this.selectedEnrollmentSignal()) { this.topicsLoading.set(false); return; }
     this.topicsLoading.set(true);
     try {
       const rows = await firstValueFrom(this.api.topics(enrollmentId));
       if (
-        generation !== this.topicsGeneration ||
+        generation !== this.topicsGeneration || context !== this.contextKey() ||
         enrollmentId !== this.selectedEnrollmentSignal()
       )
         return;
+      if (!validTopicRows(rows)) throw new Error("Invalid topic response");
       this.topicsSignal.set(
         (Array.isArray(rows) ? rows : []).map((row) => this.mapTopic(row)),
       );
+      this.confirmedTopicsContext.set(context);
       this.topicsError.set(false);
     } catch {
       if (
-        generation === this.topicsGeneration &&
+        generation === this.topicsGeneration && context === this.contextKey() &&
         enrollmentId === this.selectedEnrollmentSignal()
       ) {
         // Keep the last confirmed topics for this enrollment on transient GET errors.
@@ -360,7 +399,7 @@ export class SheetsApiStoreService {
           this.notifications.error("sheets.real.topicsFailed", "/fiches");
       }
     } finally {
-      if (generation === this.topicsGeneration) this.topicsLoading.set(false);
+      if (generation === this.topicsGeneration && context === this.contextKey()) this.topicsLoading.set(false);
     }
   }
 
