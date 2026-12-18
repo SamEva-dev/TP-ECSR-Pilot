@@ -64,7 +64,7 @@ export class SessionExecutionComponent {
   readonly stale = signal(false);
   readonly actionError = signal(false);
   readonly saving = signal(false);
-  readonly kind = signal<PerformanceKind>("presentation");
+  readonly kind = signal<PerformanceKind>("lecture");
   readonly enrollment = signal("");
   readonly theme = signal("");
   readonly topic = signal("");
@@ -80,6 +80,7 @@ export class SessionExecutionComponent {
   private detailGeneration = 0;
   private destroyed = false;
   private scope = "";
+  private draftSessionId = "";
   private startRequestId = "";
   private assessmentRequestId = "";
 
@@ -114,8 +115,11 @@ export class SessionExecutionComponent {
   private contextKey(): string {
     return JSON.stringify([this.scope,this.session.session()?.userId,this.session.session()?.organizationId,this.activeCohort(),this.selectedId(),this.workspace.selection(),this.enabled()]);
   }
-  private resetDraft(): void {
-    this.kind.set(this.drivingOnly()?"driving":"presentation");this.enrollment.set("");this.theme.set("");
+  private resetDraft(session?:ExecutionSessionChoice): void {
+    this.draftSessionId=session?.id ?? "";
+    this.kind.set(session?.type==="driving" || this.drivingOnly() ? "driving" :
+      session?.type==="presentation" ? "presentation" : session?.type==="evaluation" ? "practice" : "lecture");
+    this.enrollment.set("");this.theme.set(session?.title ?? "");
     this.topic.set("");this.competencies.set([]);this.observation.set("");this.assessmentPerformance.set("");
     this.assessmentCompetency.set("");this.assessmentComment.set("");this.startRequestId="";this.assessmentRequestId="";
   }
@@ -156,7 +160,9 @@ export class SessionExecutionComponent {
     } catch {if(generation===this.listGeneration && scope===this.scope){this.error.set(true);this.stale.set(true);this.detail.set(null);}}
   }
   private accept(row:SessionExecution): void {
+    const initial = this.draftSessionId !== row.session.id;
     this.offset.set(Date.parse(row.serverNowUtc)-Date.now());this.clock.set(Date.now());this.detail.set(row);this.stale.set(false);
+    if(initial)this.resetDraft(row.session);
     if(row.session.type==="driving")this.kind.set("driving");
     this.choices.update(rows=>rows.map(x=>x.id===row.session.id?row.session:x));
   }
@@ -171,16 +177,28 @@ export class SessionExecutionComponent {
     } catch {if(generation===this.detailGeneration && key===this.contextKey()){this.detail.set(null);this.error.set(true);this.stale.set(true);}}
     finally{if(generation===this.detailGeneration && showLoading)this.loading.set(false);}
   }
-  chooseTopic(id:string):void {this.topic.set(id);if(!this.theme().trim()){const topic=this.detail()?.topics.find(t=>t.id===id);if(topic)this.theme.set(topic.title);}this.startRequestId="";}
+  chooseTopic(id:string):void {this.topic.set(id);if(!this.theme().trim() || this.theme()===this.detail()?.session.title){const topic=this.detail()?.topics.find(t=>t.id===id);if(topic)this.theme.set(topic.title);}this.startRequestId="";}
   updateKind(value:PerformanceKind):void{this.kind.set(value);this.enrollment.set("");this.topic.set("");this.competencies.set([]);this.startRequestId="";}
   toggleCompetency(id:string,checked:boolean):void{this.competencies.update(rows=>checked?[...new Set([...rows,id])]:rows.filter(x=>x!==id));this.startRequestId="";}
-  readonly canBegin=computed(()=>!!this.detail()?.canManage && this.detail()?.session.status==="inprogress" && !this.running() &&
-    !!this.theme().trim() && (this.kind()==="lecture" || (!!this.enrollment() && this.competencies().length>0)) && this.competencies().length<=30);
+  readonly beginBlocker=computed(()=> {
+    const data=this.detail();
+    if(!data?.canManage || data.session.status!=="inprogress" || this.running())return "execution.startUnavailable";
+    if(!this.theme().trim())return "execution.themeRequired";
+    if(this.kind()!=="lecture"){
+      if(!data.learners.length)return "execution.noLearners";
+      if(!data.learners.some(learner=>learner.id===this.enrollment()))return "execution.learnerRequired";
+      if(!this.competencies().length)return "execution.competencyRequired";
+    }
+    if(this.competencies().length>30 || this.competencies().some(id=>!data.competencies.some(c=>c.id===id)))
+      return "execution.invalidCompetencies";
+    return "";
+  });
+  readonly canBegin=computed(()=>!this.beginBlocker());
   async begin():Promise<void>{
     if(!this.canBegin())return;
     if(!this.startRequestId)this.startRequestId=crypto.randomUUID();
     await this.mutate(()=>this.api.begin(this.selectedId(),{performanceId:this.startRequestId,enrollmentId:this.kind()==="lecture"?null:this.enrollment(),
-      kind:this.kind(),theme:this.theme().trim(),topicId:this.topic()||null,competencyIds:this.competencies()}),()=>this.resetDraft());
+      kind:this.kind(),theme:this.theme().trim(),topicId:this.topic()||null,competencyIds:this.competencies()}),()=>this.resetDraft(this.detail()?.session));
   }
   async end(row:SessionPerformance):Promise<void>{
     if(!this.detail()?.canStop || row.endedAtUtc || this.running()?.id!==row.id)return;

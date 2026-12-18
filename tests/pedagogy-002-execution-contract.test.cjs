@@ -58,3 +58,28 @@ test('migration and FR/EN translations exist',()=>{
  assert.deepEqual(Object.keys(fr).sort(),Object.keys(en).sort());
  assert.deepEqual(Object.keys(fr.kind).sort(),Object.keys(en.kind).sort());
 });
+test('R1: lecture starts with scheduled topic and no individual enrollment or competency',()=>{
+ const ts=web('features/session-execution/session-execution.component.ts');
+ assert.match(ts,/session\?\.type==="presentation" \? "presentation" : session\?\.type==="evaluation" \? "practice" : "lecture"/);
+ assert.match(ts,/this\.theme\.set\(session\?\.title \?\? ""\)/);
+ assert.match(ts,/if\(initial\)this\.resetDraft\(row\.session\)/);
+ assert.match(ts,/this\.draftSessionId !== row\.session\.id/);
+ assert.match(ts,/if\(this\.kind\(\)!=="lecture"\)\{/);
+ assert.match(ts,/enrollmentId:this\.kind\(\)==="lecture"\?null:this\.enrollment\(\)/);
+ assert.match(ts,/data\.learners\.some\(learner=>learner\.id===this\.enrollment\(\)\)/);
+});
+test('R1: staff roster follows attendance eligibility; student historical access remains scoped',()=>{
+ const roster=handler.slice(handler.indexOf('private async Task<ExecutionLearnerChoice[]> Roster'),handler.indexOf('private async Task<SessionExecutionDto> Detail'));
+ assert.match(roster,/ResolveEligibleEnrollmentIdsAsync\(s, enrollments, ct\)/);
+ assert.match(roster,/ids\.Contains\(x\.Id\) && x\.OrganizationId == s\.OrganizationId/);
+ assert.doesNotMatch(roster,/StudentSessionAccess\.IsParticipant/);
+ const eligibility=api('PedagoraPilot.Application/Training/Delivery/TrainingDeliveryHandlers.cs').split('internal static async Task<EnrollmentId[]> ResolveEligibleEnrollmentIdsAsync')[1].split('internal static async Task<AttendanceSheetDto>')[0];
+ assert.match(eligibility,/x\.CohortId == session\.CohortId && x\.Status == EnrollmentStatus\.Active/);
+ assert.match(eligibility,/selected\.Contains\(x\.Id\)/);
+ assert.match(handler,/canManage \? await Roster\(s,ct\) : \[\]/);
+ assert.match(handler,/StudentSessionAccess\.EnsureParticipant/);
+ assert.match(handler,/\(!Self \|\| StudentSessionAccess\.IsParticipant\(s,e\)\)/);
+ const html=web('features/session-execution/session-execution.component.html');
+ assert.match(html,/@if \(data\.canManage\) \{\s*<div[^>]*>\s*<h3[^>]*>\{\{ "execution.roster"/);
+ assert.match(html,/@if \(beginBlocker\(\)\)/);
+});

@@ -58,6 +58,16 @@
       </div>
     </div>
     @if (!data.canManage && !data.canStop) { <p class="mt-3 text-sm text-slate-600">{{ "execution.readOnly" | t }}</p> }
+    @if (data.canManage) {
+      <div class="mt-4 rounded-xl border p-3">
+        <h3 class="font-semibold">{{ "execution.roster" | t }} ({{ data.learners.length }})</h3>
+        <div class="mt-2 flex flex-wrap gap-2">
+          @for (learner of data.learners; track learner.id) {
+            <span class="rounded-md bg-slate-100 px-2 py-1 text-sm">{{ learner.name }}</span>
+          } @empty { <p class="text-sm text-amber-800">{{ "execution.noLearners" | t }}</p> }
+        </div>
+      </div>
+    }
     @if (running(); as active) {
       <div class="mt-4 rounded-xl border border-blue-200 bg-blue-50 p-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
@@ -81,9 +91,11 @@
               }
             </select>
           </label>
-          @if (kind() !== "lecture") {
+          @if (kind() === "lecture") {
+            <p class="self-end text-sm text-slate-600">{{ "execution.lectureTrainer" | t }}</p>
+          } @else {
             <label class="text-sm font-medium">{{ "execution.learner" | t }}
-              <select class="mt-1 block w-full rounded-lg border p-2" [ngModel]="enrollment()" (ngModelChange)="enrollment.set($event)" [disabled]="saving()">
+              <select class="mt-1 block w-full rounded-lg border p-2" [ngModel]="enrollment()" (ngModelChange)="enrollment.set($event)" [disabled]="saving() || !data.learners.length">
                 <option value="">{{ "execution.chooseLearner" | t }}</option>
                 @for (learner of data.learners; track learner.id) { <option [value]="learner.id">{{ learner.name }}</option> }
               </select>
@@ -106,6 +118,7 @@
             } @empty { <p class="text-sm text-slate-600">{{ "execution.noCompetencies" | t }}</p> }
           </div>
         </fieldset>
+        @if (beginBlocker()) { <p role="status" class="mt-3 text-sm text-amber-800">{{ beginBlocker() | t }}</p> }
         <button type="button" class="mt-3 rounded-lg bg-[#2a64a2] px-4 py-2 text-sm font-bold text-white disabled:opacity-50" [disabled]="!canBegin() || saving() || stale()" (click)="begin()"><i class="ph ph-play" aria-hidden="true"></i> {{ "execution.start" | t }}</button>
       </div>
     }
