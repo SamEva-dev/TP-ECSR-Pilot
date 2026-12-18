@@ -52,7 +52,7 @@
         @if (data.canManage && data.session.status === "inprogress") {
           <button type="button" class="rounded-lg border bg-white px-3 py-2 text-sm font-semibold" [disabled]="saving() || stale() || !!running()" (click)="transition('complete')">{{ "execution.completeSession" | t }}</button>
         }
-        @if (data.canManage && canAttendance()) {
+        @if (data.canManage && data.canOpenAttendance && canAttendance()) {
           <a routerLink="/presences" [queryParams]="{sessionId: data.session.id}" class="rounded-lg border bg-white px-3 py-2 text-sm text-[#2a64a2]">{{ "execution.attendance" | t }}</a>
         }
       </div>

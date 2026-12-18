@@ -14,7 +14,7 @@ export interface SessionPerformance {
   startedByName: string; startedAtUtc: string; endedAtUtc?: string | null; observation?: string | null; assessments: ExecutionAssessment[];
 }
 export interface SessionExecution {
-  session: ExecutionSessionChoice; canManage: boolean; canEvaluate: boolean; canStop: boolean;
+  session: ExecutionSessionChoice; canManage: boolean; canEvaluate: boolean; canStop: boolean; canOpenAttendance?: boolean;
   learners: { id: string; name: string }[]; competencies: ExecutionCatalogChoice[]; topics: ExecutionCatalogChoice[];
   performances: SessionPerformance[]; serverNowUtc: string;
 }

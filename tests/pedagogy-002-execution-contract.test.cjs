@@ -17,9 +17,9 @@ test('execution has scoped read surface, student self projection and trainer ass
  assert.match(handler,/Project\(p\) with \{ Observation = null \}/);
  assert.match(handler,/e.OrganizationId!=s.OrganizationId \|\| e.CohortId!=s.CohortId/);
 });
-test('mutations require owner write scope, active roster and configured competency IDs',()=>{
+test('mutations require scoped execution rights, active roster and configured competency IDs',()=>{
  assert.match(handler,/EnsureCanManageCohortAsync/);
- assert.match(handler,/Sessions.AssignTrainer/);
+ assert.match(api("PedagoraPilot.Application/Training/Delivery/SessionExecutionAccess.cs"),/Sessions.AssignTrainer/);
  assert.match(handler,/Driving.Manage/);
  assert.match(handler,/ResolveEligibleEnrollmentIdsAsync/);
  assert.match(handler,/selected.Length != ids.Length/);
@@ -82,4 +82,36 @@ test('R1: staff roster follows attendance eligibility; student historical access
  const html=web('features/session-execution/session-execution.component.html');
  assert.match(html,/@if \(data\.canManage\) \{\s*<div[^>]*>\s*<h3[^>]*>\{\{ "execution.roster"/);
  assert.match(html,/@if \(beginBlocker\(\)\)/);
+});
+
+test('R2: trainer assigned to cohort can execute a peer session without scheduling grants',()=>{
+ const policy=api('PedagoraPilot.Application/Training/Delivery/SessionExecutionAccess.cs');
+ assert.match(policy,/current\.HasPermission\(PedagoraPilotPermissionCodes\.Sessions\.Manage\)/);
+ assert.match(policy,/LearnerSelfAccess\.Applies\(current\)/);
+ assert.match(policy,/current\.OrganizationId != session\.OrganizationId/);
+ assert.match(policy,/members\.GetRoleCodesAsync\(session\.OrganizationId, userId, ct\)/);
+ assert.match(policy,/!roles\.Contains\("PedagoraPilot.Trainer"\)/);
+ assert.match(policy,/assignments\.GetByUserAndCohortAsync\(session\.OrganizationId, userId, session\.CohortId, false, ct\)/);
+ assert.match(policy,/assignment\?\.IsActive != true/);
+ assert.match(policy,/Driving\.Manage/);
+ const canManage=handler.split('private async Task<bool> CanManage')[1].split('private async Task EnsureManage')[0];
+ assert.match(canManage,/EnsureCanManageCohortAsync/);
+ assert.match(canManage,/SessionExecutionAccess\.EnsureCanExecuteAsync/);
+ assert.doesNotMatch(canManage,/EnsureTrainerCanManage|TrainerAuthGateUserId/);
+ assert.match(handler,/CanOpenAttendance = canManage && SessionExecutionAccess\.CanOpenAttendance/);
+ assert.match(web('features/session-execution/session-execution.component.html'),/data\.canManage && data\.canOpenAttendance && canAttendance\(\)/);
+});
+test('R2: start and complete may use shared execution rights, not update or cancel',()=>{
+ const delivery=api('PedagoraPilot.Application/Training/Delivery/TrainingDeliveryHandlers.cs');
+ for(const name of ['StartTrainingSessionCommandHandler','CompleteTrainingSessionCommandHandler']){
+   const section=delivery.split('public sealed class '+name)[1].split('public sealed class ')[0];
+   assert.match(section,/TrainingSessionContextualAccess\.EnsureAsync/);
+   assert.match(section,/EnsureTrainerAssignmentAsync/);
+   assert.match(section,/SessionExecutionAccess\.EnsureCanExecuteAsync/);
+ }
+ for(const name of ['UpdateTrainingSessionCommandHandler','CancelTrainingSessionCommandHandler','SaveAttendanceCommandHandler']){
+   const section=delivery.split('public sealed class '+name)[1].split('public sealed class ')[0];
+   assert.match(section,/EnsureTrainerCanManage/);
+   assert.doesNotMatch(section,/SessionExecutionAccess\.EnsureCanExecuteAsync/);
+ }
 });
