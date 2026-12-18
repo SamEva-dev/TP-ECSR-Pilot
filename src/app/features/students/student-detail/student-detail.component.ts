@@ -1,3 +1,4 @@
+import { LearnerDashboardSummaryComponent } from "../../../shared/ui/learner-dashboard-summary.component";
 import { LearnerPerformanceHistoryComponent } from "../../session-execution/learner-performance-history.component";
 import { inApiScope } from "../../../core/workspace/context-scope";
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
@@ -56,7 +57,7 @@ interface ExamCandidateView {
 
 @Component({
   selector: 'app-student-detail',
-  imports: [RouterLink, TranslatePipe, DatePipe, ProgressBarComponent, FormsModule, LearnerPerformanceHistoryComponent],
+  imports: [RouterLink, TranslatePipe, DatePipe, ProgressBarComponent, FormsModule, LearnerPerformanceHistoryComponent, LearnerDashboardSummaryComponent],
   templateUrl: './student-detail.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -153,6 +154,7 @@ export class StudentDetailComponent {
   private detailLoadGeneration = 0;
   private loadedDetailContext = '';
   readonly detailAvailable = computed(() => this.detailLoadState() === 'ready' && this.detail() !== null && inApiScope(this.detail()?.cohortId, this.workspace.contextCohorts()) && this.loadedDetailContext === this.detailContextKey());
+  readonly dashboardSummary = computed(() => this.detailAvailable() ? this.detail()?.summary ?? null : null);
   private detailContextKey(): string {
     const user = this.sessionService.session();
     return JSON.stringify([user?.userId, user?.organizationId, user?.role, this.workspace.organization()?.apiId, this.workspace.selection()]);

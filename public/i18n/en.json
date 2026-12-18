@@ -1,4 +1,26 @@
 {
+  "learnerDashboard": {
+    "refresh": "Refresh",
+    "title": "Individual learning overview",
+    "training": "Training hours",
+    "completed": "Completed",
+    "planned": "Planned",
+    "catchup": "To catch up",
+    "attendance": "Attendance",
+    "attendanceRate": "Attendance rate",
+    "attended": "Time attended",
+    "expected": "Expected time",
+    "present": "Present",
+    "late": "Late",
+    "absent": "Absent",
+    "excused": "Excused",
+    "totalTopics": "Curriculum topics",
+    "unavailable": "Data unavailable.",
+    "noSessions": "No upcoming sessions.",
+    "noObservations": "No observations recorded.",
+    "partialHistory": "History incomplete or unavailable.",
+    "noHistory": "No recorded events."
+  },
   "stgFix": {
     "pendingSignatures": "Pending signatures",
     "participants": "Session participants",

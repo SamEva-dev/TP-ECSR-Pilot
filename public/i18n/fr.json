@@ -1,4 +1,26 @@
 {
+  "learnerDashboard": {
+    "refresh": "Actualiser",
+    "title": "Synthèse pédagogique individuelle",
+    "training": "Volume de formation",
+    "completed": "Réalisé",
+    "planned": "Prévu",
+    "catchup": "À rattraper",
+    "attendance": "Assiduité",
+    "attendanceRate": "Taux de présence",
+    "attended": "Temps de présence",
+    "expected": "Temps attendu",
+    "present": "Présences",
+    "late": "Retards",
+    "absent": "Absences",
+    "excused": "Excusées",
+    "totalTopics": "Thèmes au référentiel",
+    "unavailable": "Données indisponibles.",
+    "noSessions": "Aucune séance à venir.",
+    "noObservations": "Aucune observation enregistrée.",
+    "partialHistory": "Historique incomplet ou indisponible.",
+    "noHistory": "Aucun événement enregistré."
+  },
   "stgFix": {
     "pendingSignatures": "Signatures en attente",
     "participants": "Participants à la séance",

@@ -1,0 +1,41 @@
+@if (summary(); as row) {
+  <section class="grid gap-3 md:grid-cols-2" [attr.aria-label]="'learnerDashboard.title' | t">
+    <article class="rounded-[17px] border border-[#dfe5ec] bg-white p-4">
+      <h2 class="flex items-center gap-2 text-[15px] font-bold"><i class="ph ph-clock text-xl text-[#2a64a2]" aria-hidden="true"></i>{{ "learnerDashboard.training" | t }}</h2>
+      <dl class="mt-3 grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
+        <div><dt class="text-[#637083]">{{ "learnerDashboard.completed" | t }}</dt><dd class="mt-1 text-xl font-bold">{{ minutes(row.completedMinutes) }}</dd></div>
+        <div><dt class="text-[#637083]">{{ "learnerDashboard.planned" | t }}</dt><dd class="mt-1 text-xl font-bold">{{ minutes(row.plannedMinutes) }}</dd></div>
+        <div><dt class="text-[#637083]">{{ "learnerDashboard.catchup" | t }}</dt><dd class="mt-1 text-xl font-bold">{{ minutes(row.catchupMinutes) }}</dd></div>
+        <div class="border-t border-[#e7ecf1] pt-3"><dt class="text-[#637083]">{{ "studentDetail.hours.categories.classroom" | t }}</dt><dd class="font-semibold">{{ minutes(row.classroomMinutes) }}</dd></div>
+        <div class="border-t border-[#e7ecf1] pt-3"><dt class="text-[#637083]">{{ "studentDetail.hours.categories.driving" | t }}</dt><dd class="font-semibold">{{ minutes(row.drivingMinutes) }}</dd></div>
+        <div class="border-t border-[#e7ecf1] pt-3"><dt class="text-[#637083]">{{ "studentDetail.hours.categories.internship" | t }}</dt><dd class="font-semibold">{{ minutes(row.internshipMinutes) }}</dd></div>
+      </dl>
+    </article>
+    <article class="rounded-[17px] border border-[#dfe5ec] bg-white p-4">
+      <h2 class="flex items-center gap-2 text-[15px] font-bold"><i class="ph ph-clipboard-text text-xl text-[#2a64a2]" aria-hidden="true"></i>{{ "learnerDashboard.attendance" | t }}</h2>
+      <dl class="mt-3 grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
+        <div><dt class="text-[#637083]">{{ "learnerDashboard.attendanceRate" | t }}</dt><dd class="mt-1 text-xl font-bold">{{ attendance(row.attendanceExpectedMinutes, row.attendanceRate) }}</dd></div>
+        <div><dt class="text-[#637083]">{{ "learnerDashboard.attended" | t }}</dt><dd class="mt-1 text-xl font-bold">{{ minutes(row.attendancePresentMinutes) }}</dd></div>
+        <div><dt class="text-[#637083]">{{ "learnerDashboard.expected" | t }}</dt><dd class="mt-1 text-xl font-bold">{{ minutes(row.attendanceExpectedMinutes) }}</dd></div>
+      </dl>
+      <dl class="mt-3 grid grid-cols-2 gap-2 border-t border-[#e7ecf1] pt-3 text-sm sm:grid-cols-4">
+        <div><dt class="text-[#637083]">{{ "learnerDashboard.present" | t }}</dt><dd class="font-semibold">{{ count(row.presentCount) }}</dd></div>
+        <div><dt class="text-[#637083]">{{ "learnerDashboard.late" | t }}</dt><dd class="font-semibold">{{ count(row.lateCount) }}</dd></div>
+        <div><dt class="text-[#637083]">{{ "learnerDashboard.absent" | t }}</dt><dd class="font-semibold">{{ count(row.absentCount) }}</dd></div>
+        <div><dt class="text-[#637083]">{{ "learnerDashboard.excused" | t }}</dt><dd class="font-semibold">{{ count(row.excusedCount) }}</dd></div>
+      </dl>
+    </article>
+    <article class="rounded-[17px] border border-[#dfe5ec] bg-white p-4 md:col-span-2">
+      <h2 class="flex items-center gap-2 text-[15px] font-bold"><i class="ph ph-presentation-chart text-xl text-[#2a64a2]" aria-hidden="true"></i>{{ "studentDetail.overview.sheetsTitle" | t }}</h2>
+      <dl class="mt-3 grid grid-cols-2 gap-3 text-sm sm:grid-cols-3 xl:grid-cols-5">
+        <div><dt class="text-[#637083]">{{ "learnerDashboard.totalTopics" | t }}</dt><dd class="mt-1 text-xl font-bold">{{ count(row.totalTopics) }}</dd></div>
+        <div><dt class="text-[#637083]">{{ "studentDetail.overview.prepared" | t }}</dt><dd class="mt-1 text-xl font-bold">{{ count(row.preparedTopics) }}</dd></div>
+        <div><dt class="text-[#637083]">{{ "studentDetail.overview.presented" | t }}</dt><dd class="mt-1 text-xl font-bold">{{ count(row.presentedTopics) }}</dd></div>
+        <div><dt class="text-[#637083]">{{ "studentDetail.overview.validated" | t }}</dt><dd class="mt-1 text-xl font-bold">{{ count(row.validatedTopics) }}</dd></div>
+        <div><dt class="text-[#637083]">{{ "studentDetail.overview.rework" | t }}</dt><dd class="mt-1 text-xl font-bold">{{ count(row.reworkTopics) }}</dd></div>
+      </dl>
+    </article>
+  </section>
+} @else {
+  <p role="status" class="rounded-[17px] border border-[#dfe5ec] bg-white p-4 text-sm text-[#637083]">{{ "learnerDashboard.unavailable" | t }}</p>
+}

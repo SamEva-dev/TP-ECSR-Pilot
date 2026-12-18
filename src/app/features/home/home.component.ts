@@ -1,3 +1,4 @@
+import { LearnerDashboardSummaryComponent } from "../../shared/ui/learner-dashboard-summary.component";
 import {
   ChangeDetectionStrategy,
   Component,
@@ -34,6 +35,7 @@ interface HomeAlert {
     ProgressBarComponent,
     StatusPillComponent,
     TypeBadgeComponent,
+    LearnerDashboardSummaryComponent,
   ],
   templateUrl: "./home.component.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -84,6 +86,12 @@ export class HomeComponent {
   readonly metricsAvailable = this.dashboard.metricsAvailable;
   readonly deliveredHoursAvailable = this.dashboard.deliveredHoursAvailable;
   readonly learnerHoursAvailable = this.dashboard.learnerHoursAvailable;
+  readonly studentSummary = this.dashboard.selfSummary;
+  readonly nextSessions = this.dashboard.nextSessions;
+  readonly nextSessionsAvailable = this.dashboard.nextSessionsAvailable;
+  readonly observationsAvailable = this.dashboard.observationsAvailable;
+  readonly timelineAvailable = this.dashboard.timelineAvailable;
+  readonly studentDashboardLoading = this.dashboard.loading;
   readonly studentProgressState = this.dashboard.studentProgressState;
   readonly canRetryStudentProgress = computed(() =>
     this.workspace.remoteWorkspaceLoaded() && !!this.workspace.cohort()?.apiId);
@@ -161,16 +169,6 @@ export class HomeComponent {
 
   get sam() {
     return this.dashboard.selfStudent();
-  }
-
-  nextSession(index: number) {
-    return (
-      this.dashboard.nextSessions()[index] ?? {
-        dateText: "",
-        title: "",
-        meta: "",
-      }
-    );
   }
 
   studentFileLink(): string[] {

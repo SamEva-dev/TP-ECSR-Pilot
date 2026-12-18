@@ -85,6 +85,7 @@ export interface HomeTimelineItem {
 }
 
 export interface HomeNextSession {
+  id: string;
   dateText: string;
   title: string;
   meta: string;
@@ -135,6 +136,10 @@ export class HomeDashboardApiStoreService {
   private readonly agendaSignal = signal<HomeAgendaItem[]>([]);
   private readonly observationsSignal = signal<HomeObservation[]>([]);
   private readonly timelineSignal = signal<HomeTimelineItem[]>([]);
+  private readonly selfSummarySignal = signal<CohortLearnerDashboard | null>(null);
+  private readonly nextSessionsAvailableSignal = signal(false);
+  private readonly observationsAvailableSignal = signal(false);
+  private readonly timelineAvailableSignal = signal(false);
   private readonly nextSessionsSignal = signal<HomeNextSession[]>([]);
   private readonly selfStudentSignal = signal<HomeStudent>({
     ...EMPTY_STUDENT,
@@ -159,6 +164,10 @@ export class HomeDashboardApiStoreService {
   readonly trainerAgenda = this.agendaSignal.asReadonly();
   readonly observations = this.observationsSignal.asReadonly();
   readonly timeline = this.timelineSignal.asReadonly();
+  readonly selfSummary = this.selfSummarySignal.asReadonly();
+  readonly nextSessionsAvailable = this.nextSessionsAvailableSignal.asReadonly();
+  readonly observationsAvailable = this.observationsAvailableSignal.asReadonly();
+  readonly timelineAvailable = this.timelineAvailableSignal.asReadonly();
   readonly nextSessions = this.nextSessionsSignal.asReadonly();
   readonly selfStudent = this.selfStudentSignal.asReadonly();
   readonly openAlerts = this.openAlertsSignal.asReadonly();
@@ -340,12 +349,11 @@ export class HomeDashboardApiStoreService {
     request: number,
     contextKey: string,
   ): Promise<void> {
+    const canViewSessions = (this.session.session()?.permissions ?? []).some(permission =>
+      /^(pedagora\.)?sessions\.view$/i.test(permission));
     const [summaryResult, sessionsResult] = await Promise.allSettled([
       firstValueFrom(this.reporting.myLearnerDashboard(cohortApiId)),
-      (this.session.session()?.permissions ?? []).some(permission =>
-        /^(pedagora\.)?sessions\.view$/i.test(permission))
-        ? this.delivery.list(cohortApiId)
-        : Promise.resolve([]),
+      canViewSessions ? this.delivery.list(cohortApiId) : Promise.resolve(null),
     ]);
     if (!this.isCurrent(generation, request, contextKey)) return;
 
@@ -366,6 +374,13 @@ export class HomeDashboardApiStoreService {
         ? sessionsResult.value.map((row) => this.sessionRow(row))
         : [];
 
+    this.selfSummarySignal.set(summary);
+    this.nextSessionsAvailableSignal.set(!!student.enrollmentId && canViewSessions &&
+      sessionsResult.status === "fulfilled" && Array.isArray(sessionsResult.value));
+    this.observationsAvailableSignal.set(false);
+    this.timelineAvailableSignal.set(false);
+    this.observationsSignal.set([]);
+    this.timelineSignal.set([]);
     this.metricsAvailable.set(summary !== null);
     this.studentProgressStateSignal.set(progressState);
     this.selfStudentSignal.set(student);
@@ -410,6 +425,9 @@ export class HomeDashboardApiStoreService {
       drivingResult.status === "fulfilled" && Array.isArray(drivingResult.value)
         ? drivingResult.value
         : [];
+    this.observationsAvailableSignal.set(drivingResult.status === "fulfilled" && Array.isArray(drivingResult.value));
+    this.timelineAvailableSignal.set(this.observationsAvailableSignal() &&
+      topicsResult.status === "fulfilled" && Array.isArray(topicsResult.value));
     this.observationsSignal.set(
       driving.map((row) => this.selfObservation(row, student)),
     );
@@ -563,7 +581,7 @@ export class HomeDashboardApiStoreService {
     return sessions
       .filter((row) => {
         const start = Date.parse(this.text(row.startsAtUtc));
-        if (!Number.isFinite(start) || start < now) return false;
+        if (row.status !== "planned" || !Number.isFinite(start) || start < now) return false;
         return (
           row.audienceMode === "whole-cohort" ||
           (Array.isArray(row.participantEnrollmentIds) &&
@@ -573,6 +591,7 @@ export class HomeDashboardApiStoreService {
       .sort((a, b) => Date.parse(a.startsAtUtc) - Date.parse(b.startsAtUtc))
       .slice(0, 2)
       .map((row) => ({
+        id: row.id,
         dateText: this.formatSessionDate(row.startsAtUtc, row.endsAtUtc),
         title: this.text(row.title),
         meta: [this.text(row.trainerDisplayName), this.text(row.location)]
@@ -805,6 +824,10 @@ export class HomeDashboardApiStoreService {
     this.agendaSignal.set([]);
     this.observationsSignal.set([]);
     this.timelineSignal.set([]);
+    this.selfSummarySignal.set(null);
+    this.nextSessionsAvailableSignal.set(false);
+    this.observationsAvailableSignal.set(false);
+    this.timelineAvailableSignal.set(false);
     this.nextSessionsSignal.set([]);
     this.selfStudentSignal.set({
       ...EMPTY_STUDENT,

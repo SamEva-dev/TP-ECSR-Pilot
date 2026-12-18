@@ -507,69 +507,25 @@
     </section>
   } @else {
     <section class="mx-auto w-full max-w-[1450px]">
-      <div>
-        <h1 class="text-[29px] font-extrabold tracking-[-1px] text-[#172033]">
-          {{ "home.greeting" | t: { name: user.firstName } }}
-        </h1>
-        <p class="mt-0.5 text-[14px] text-[#6c788b]">
-          {{ studentFormationSummary() }}
-        </p>
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 class="text-[29px] font-extrabold tracking-[-1px] text-[#172033]">
+            {{ "home.greeting" | t: { name: user.firstName } }}
+          </h1>
+          <p class="mt-0.5 text-[14px] text-[#6c788b]">{{ studentFormationSummary() }}</p>
+        </div>
+        @if (canRetryStudentProgress()) {
+          <button type="button" class="inline-flex items-center gap-2 rounded-[11px] border border-[#d9e0e9] bg-white px-3 py-2 text-sm font-semibold disabled:opacity-50" [disabled]="studentDashboardLoading()" (click)="retryStudentProgress()">
+            <i class="ph ph-arrows-clockwise" aria-hidden="true"></i>{{ "learnerDashboard.refresh" | t }}
+          </button>
+        }
       </div>
-      <div class="mt-6 grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <article
-          class="relative min-h-[90px] rounded-[17px] border border-[#dfe5ec] bg-white p-4"
-        >
-          <p class="text-[11px] uppercase text-[#637083]">
-            {{ "home.student.kpi.progress" | t }}
-          </p>
-          <p class="mt-2 text-[25px] font-extrabold">{{ studentProgressState() === "ready" ? sam.progress + " %" : "—" }}</p>
-          <span
-            class="absolute right-4 top-4 grid size-[41px] place-items-center rounded-full bg-[#2a64a2] text-white"
-            ><i class="ph ph-trend-up text-[20px]"></i
-          ></span>
-        </article>
-        <article
-          class="relative min-h-[90px] rounded-[17px] border border-[#dfe5ec] bg-white p-4"
-        >
-          <p class="text-[11px] uppercase text-[#637083]">
-            {{ "home.student.kpi.hours" | t }}
-          </p>
-          <p class="mt-2 text-[25px] font-extrabold">
-            {{ metricsAvailable() ? sam.completedHours + " / " + sam.plannedHours + " h" : "—" }}
-          </p>
-          <span
-            class="absolute right-4 top-4 grid size-[41px] place-items-center rounded-full bg-[#e4f2ff] text-[#2a64a2]"
-            ><i class="ph ph-clock text-[20px]"></i
-          ></span>
-        </article>
-        <article
-          class="relative min-h-[90px] rounded-[17px] border border-[#dfe5ec] bg-white p-4"
-        >
-          <p class="text-[11px] uppercase text-[#637083]">
-            {{ "home.student.kpi.catchup" | t }}
-          </p>
-          <p class="mt-2 text-[25px] font-extrabold">
-            {{ metricsAvailable() ? sam.catchupHours + " h" : "—" }}
-          </p>
-          <span
-            class="absolute right-4 top-4 grid size-[41px] place-items-center rounded-full bg-[#fff0c9] text-[#6f5013]"
-            ><i class="ph ph-warning text-[20px]"></i
-          ></span>
-        </article>
-        <article
-          class="relative min-h-[90px] rounded-[17px] border border-[#dfe5ec] bg-white p-4"
-        >
-          <p class="text-[11px] uppercase text-[#637083]">
-            {{ "home.student.kpi.validatedSheets" | t }}
-          </p>
-          <p class="mt-2 text-[25px] font-extrabold">
-            {{ metricsAvailable() ? sam.validatedSheets + " / " + sam.totalSheets : "—" }}
-          </p>
-          <span
-            class="absolute right-4 top-4 grid size-[41px] place-items-center rounded-full bg-[#d9f7df] text-[#22a84b]"
-            ><i class="ph ph-presentation-chart text-[20px]"></i
-          ></span>
-        </article>
+      <div class="mt-6">
+        @if (studentProgressState() === "loading") {
+          <p role="status" class="rounded-[17px] border border-[#dfe5ec] bg-white p-4 text-sm">{{ "home.student.progress.loading" | t }}</p>
+        } @else {
+          <app-learner-dashboard-summary [summary]="studentSummary()" />
+        }
       </div>
       <div class="mt-4 grid gap-4 xl:grid-cols-[2.05fr_1fr]">
         <article
@@ -578,6 +534,7 @@
           <h2 class="text-[16px] font-bold">
             {{ "home.student.progress.title" | t }}
           </h2>
+          <p class="mt-2 text-[25px] font-extrabold">{{ studentProgressState() === "ready" ? sam.progress + " %" : "—" }}</p>
           @if (studentProgressState() === "ready") {
             <app-progress-bar
               class="mt-4 block"
@@ -614,24 +571,21 @@
           <h2 class="text-[16px] font-bold">
             {{ "home.student.nextSession.title" | t }}
           </h2>
-          <div class="mt-4 rounded-[17px] bg-[#e5f2ff] p-4">
-            <p class="text-[12px] font-semibold text-[#245c97]">
-              {{ nextSession(0).dateText }}
-            </p>
-            <p class="mt-1 text-[14px] font-bold">{{ nextSession(0).title }}</p>
-            <p class="mt-1 text-[12px] text-[#687589]">
-              {{ nextSession(0).meta }}
-            </p>
-          </div>
-          <div class="mt-3 rounded-[17px] border border-[#dfe5ec] p-4">
-            <p class="text-[12px] font-semibold">
-              {{ nextSession(1).dateText }}
-            </p>
-            <p class="mt-1 text-[13px]">{{ nextSession(1).title }}</p>
-            <p class="mt-1 text-[12px] text-[#687589]">
-              {{ nextSession(1).meta }}
-            </p>
-          </div>
+          @if (studentDashboardLoading()) {
+            <p role="status" class="mt-4 text-sm text-[#637083]">{{ "home.student.progress.loading" | t }}</p>
+          } @else if (!nextSessionsAvailable()) {
+            <p role="status" class="mt-4 text-sm text-[#637083]">{{ "learnerDashboard.unavailable" | t }}</p>
+          } @else {
+            @for (session of nextSessions(); track session.id; let first = $first) {
+              <div class="mt-3 rounded-[17px] border border-[#dfe5ec] p-4" [class.bg-sky-50]="first">
+                <p class="text-[12px] font-semibold text-[#245c97]">{{ session.dateText }}</p>
+                <p class="mt-1 text-[14px] font-bold">{{ session.title }}</p>
+                <p class="mt-1 text-[12px] text-[#687589]">{{ session.meta }}</p>
+              </div>
+            } @empty {
+              <p class="mt-4 text-sm text-[#637083]">{{ "learnerDashboard.noSessions" | t }}</p>
+            }
+          }
           <a
             routerLink="/planning"
             class="mt-3 flex h-[36px] items-center justify-center rounded-[11px] border border-[#d9e0e9] text-[12px] font-semibold shadow-sm"
@@ -647,6 +601,13 @@
           <p class="mt-0.5 text-[13px] text-[#768295]">
             {{ "home.student.observations.subtitle" | t }}
           </p>
+          @if (studentDashboardLoading()) {
+            <p role="status" class="mt-3 text-sm text-[#637083]">{{ "home.student.progress.loading" | t }}</p>
+          } @else if (!observationsAvailable()) {
+            <p role="status" class="mt-3 text-sm text-[#637083]">{{ "learnerDashboard.unavailable" | t }}</p>
+          } @else if (!observations.length) {
+            <p class="mt-3 text-sm text-[#637083]">{{ "learnerDashboard.noObservations" | t }}</p>
+          }
           @for (o of observations; track o.id) {
             @if (o.enrollmentId === sam.enrollmentId) {
               <div class="mt-4 rounded-[17px] border border-[#dfe5ec] p-4">
@@ -681,6 +642,13 @@
           <p class="mt-0.5 text-[13px] text-[#768295]">
             {{ "home.student.timeline.subtitle" | t }}
           </p>
+          @if (studentDashboardLoading()) {
+            <p role="status" class="mt-3 text-sm text-[#637083]">{{ "home.student.progress.loading" | t }}</p>
+          } @else if (!timelineAvailable()) {
+            <p role="status" class="mt-3 text-sm text-[#637083]">{{ "learnerDashboard.partialHistory" | t }}</p>
+          } @else if (!timeline.length) {
+            <p class="mt-3 text-sm text-[#637083]">{{ "learnerDashboard.noHistory" | t }}</p>
+          }
           <ol
             class="relative mt-4 ml-2 space-y-4 border-l border-[#dfe5ec] pl-5"
           >
