@@ -1,3 +1,5 @@
+import { acquisitionProgress } from "../models/competency-acquisition";
+import { ReportingApiService } from "../reporting/reporting-api.service";
 import {
   Injectable,
   computed,
@@ -33,6 +35,7 @@ export interface SkillStudentOption {
 @Injectable({ providedIn: "root" })
 export class SkillsApiStoreService {
   private readonly api = inject(StudentProfileApiService);
+  private readonly reporting = inject(ReportingApiService);
   private readonly workspace = inject(WorkspaceContextService);
   private readonly session = inject(SessionService);
   private readonly notifications = inject(ApplicationNotificationService);
@@ -62,6 +65,7 @@ export class SkillsApiStoreService {
     void this.realtime.start().catch(() => undefined);
 
     effect(() => {
+      this.contextKey();
       const ready = this.workspace.remoteWorkspaceLoaded();
       const cohortApiId = this.text(this.workspace.cohort()?.apiId);
       const referentialVersionId = this.text(
@@ -70,6 +74,9 @@ export class SkillsApiStoreService {
       const selfOnly = this.session.role() === "stagiaire";
       const generation = ++this.contextGeneration;
 
+      this.loading.set(false);
+      this.historyLoading.set(false);
+      ++this.historyGeneration;
       this.rowsSignal.set([]);
       this.definitionsSignal.set([]);
       this.historySignal.set([]);
@@ -77,7 +84,7 @@ export class SkillsApiStoreService {
       this.loadError.set(false);
       this.historyError.set(false);
 
-      if (!ready || !referentialVersionId || (!selfOnly && !cohortApiId))
+      if (!ready || !referentialVersionId || !cohortApiId)
         return;
       void this.loadContext(
         cohortApiId,
@@ -98,7 +105,7 @@ export class SkillsApiStoreService {
             this.workspace.cohort()?.referentialVersionId,
           );
           const selfOnly = this.session.role() === "stagiaire";
-          if (referentialVersionId && (selfOnly || cohortApiId)) {
+          if (referentialVersionId && cohortApiId) {
             void this.loadContext(
               cohortApiId,
               referentialVersionId,
@@ -130,7 +137,7 @@ export class SkillsApiStoreService {
     const cohortApiId = this.text(this.workspace.cohort()?.apiId);
     const referentialVersionId = this.text(this.workspace.cohort()?.referentialVersionId);
     const selfOnly = this.session.role() === "stagiaire";
-    if (!referentialVersionId || (!selfOnly && !cohortApiId)) return;
+    if (!referentialVersionId || !cohortApiId) return;
     void this.loadContext(cohortApiId, referentialVersionId, selfOnly, ++this.contextGeneration, notify);
   }
 
@@ -151,9 +158,6 @@ export class SkillsApiStoreService {
       .filter((item) => !this.text(item.parentId))
       .slice()
       .sort((a, b) => this.number(a.sortOrder) - this.number(b.sortOrder));
-    const ecsrRoots = roots.filter((item) =>
-      /^C[1-4]$/i.test(this.text(item.code)),
-    );
     const row = this.row(enrollmentId);
     const progress = new Map(
       (Array.isArray(row?.competencies) ? row!.competencies : []).map(
@@ -161,7 +165,7 @@ export class SkillsApiStoreService {
       ),
     );
 
-    return (ecsrRoots.length ? ecsrRoots : roots).map((root) => {
+    return roots.map((root) => {
       const children = definitions
         .filter((item) => this.text(item.parentId) === this.text(root.id))
         .slice()
@@ -186,38 +190,7 @@ export class SkillsApiStoreService {
     );
     if (!definition) return 0;
 
-    const row = this.row(enrollmentId);
-    const progress = Array.isArray(row?.competencies) ? row!.competencies : [];
-    const rootRecord = progress.find(
-      (item) =>
-        this.text(item.competencyDefinitionId) === definition.definitionId,
-    );
-    if (
-      rootRecord?.score !== null &&
-      rootRecord?.score !== undefined &&
-      Number.isFinite(Number(rootRecord.score))
-    ) {
-      return this.clamp(Math.round(Number(rootRecord.score)));
-    }
-
-    if (!definition.criteria.length) return 0;
-    const points = definition.criteria.map((criterion) => {
-      switch (criterion.level) {
-        case "acquired":
-          return 100;
-        case "in_progress":
-          return 60;
-        case "rework":
-          return 25;
-        default:
-          return 0;
-      }
-    });
-    return this.clamp(
-      Math.round(
-        points.reduce<number>((sum, value) => sum + value, 0) / points.length,
-      ),
-    );
+    return acquisitionProgress(definition.criteria) ?? 0;
   }
 
   linkedSessions(
@@ -246,6 +219,12 @@ export class SkillsApiStoreService {
       }));
   }
 
+  private contextKey(): string {
+    const user = this.session.session();
+    return JSON.stringify([user?.userId, user?.organizationId, this.session.role(),
+      this.workspace.selection(), this.workspace.cohort()?.apiId, this.workspace.cohort()?.referentialVersionId]);
+  }
+
   private async loadContext(
     cohortApiId: string,
     referentialVersionId: string,
@@ -254,19 +233,24 @@ export class SkillsApiStoreService {
     notify = true,
   ): Promise<void> {
     this.loading.set(true);
+    const context = this.contextKey();
+    const current = () => generation === this.contextGeneration && context === this.contextKey();
     try {
       const definitionsPromise = firstValueFrom(
         this.api.competencyDefinitions(referentialVersionId),
       );
       const rowsPromise = selfOnly
-        ? this.loadSelfRow()
+        ? this.loadSelfRow(cohortApiId)
         : firstValueFrom(this.api.cohortCompetencies(cohortApiId));
 
       const [definitions, rows] = await Promise.all([
         definitionsPromise,
         rowsPromise,
       ]);
-      if (generation !== this.contextGeneration) return;
+      if (!current()) return;
+      if (!Array.isArray(definitions) || !Array.isArray(rows) || rows.some(row => !Array.isArray(row?.competencies))) {
+        throw new Error("Invalid competency response");
+      }
 
       this.definitionsSignal.set(
         (Array.isArray(definitions) ? definitions : []).map((row) =>
@@ -278,23 +262,23 @@ export class SkillsApiStoreService {
       );
       this.loadError.set(false);
 
-      const current = this.selectedEnrollmentSignal();
+      const previousSelection = this.selectedEnrollmentSignal();
       const selected = this.rowsSignal().some(
-        (row) => row.enrollmentId === current,
+        (row) => row.enrollmentId === previousSelection,
       )
-        ? current
+        ? previousSelection
         : (this.rowsSignal()[0]?.enrollmentId ?? "");
       this.selectedEnrollmentSignal.set(selected);
       // A same-cohort competency refresh must not blank the current learner's
       // confirmed evaluation history while its independent GET is pending.
-      if (selected !== current) {
+      if (selected !== previousSelection) {
         ++this.historyGeneration;
         this.historySignal.set([]);
       }
       if (selected)
         void this.loadHistory(selected, ++this.historyGeneration, notify);
     } catch {
-      if (generation === this.contextGeneration) {
+      if (current()) {
         // On refresh failure retain previously confirmed data in the SAME context.
         // The workspace effect clears these signals before a context change.
         this.loadError.set(true);
@@ -302,17 +286,18 @@ export class SkillsApiStoreService {
           this.notifications.error("skills.real.failed", "/competences");
       }
     } finally {
-      if (generation === this.contextGeneration) this.loading.set(false);
+      if (current()) this.loading.set(false);
     }
   }
 
-  private async loadSelfRow(): Promise<CohortCompetencyRowApi[]> {
-    const learner = await firstValueFrom(this.api.self());
+  private async loadSelfRow(cohortApiId: string): Promise<CohortCompetencyRowApi[]> {
+    const learner = await firstValueFrom(this.reporting.myLearnerDashboard(cohortApiId));
     const enrollmentId = this.text(learner?.enrollmentId);
-    if (!enrollmentId) return [];
+    if (!enrollmentId || enrollmentId === "00000000-0000-0000-0000-000000000000") return [];
     const competencies = await firstValueFrom(
       this.api.competencies(enrollmentId),
     );
+    if (!Array.isArray(competencies)) throw new Error("Invalid competency response");
     return [
       {
         enrollmentId,
@@ -329,10 +314,11 @@ export class SkillsApiStoreService {
     notify = true,
   ): Promise<void> {
     this.historyLoading.set(true);
+    const context = this.contextKey();
     try {
       const rows = await firstValueFrom(this.api.driving(enrollmentId));
       if (
-        generation !== this.historyGeneration ||
+        generation !== this.historyGeneration || context !== this.contextKey() ||
         enrollmentId !== this.selectedEnrollmentSignal()
       )
         return;
@@ -344,7 +330,7 @@ export class SkillsApiStoreService {
       this.historyError.set(false);
     } catch {
       if (
-        generation === this.historyGeneration &&
+        generation === this.historyGeneration && context === this.contextKey() &&
         enrollmentId === this.selectedEnrollmentSignal()
       ) {
         // Preserve the last confirmed history for the current learner.
@@ -353,7 +339,7 @@ export class SkillsApiStoreService {
           this.notifications.error("skills.real.drivingFailed", "/competences");
       }
     } finally {
-      if (generation === this.historyGeneration) this.historyLoading.set(false);
+      if (generation === this.historyGeneration && context === this.contextKey()) this.historyLoading.set(false);
     }
   }
 
@@ -460,10 +446,6 @@ export class SkillsApiStoreService {
       month: "2-digit",
       year: "numeric",
     }).format(date);
-  }
-
-  private clamp(value: number): number {
-    return Math.max(0, Math.min(100, Number.isFinite(value) ? value : 0));
   }
 
   private nullableText(value: unknown): string | null {

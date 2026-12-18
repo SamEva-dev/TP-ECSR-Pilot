@@ -1,3 +1,5 @@
+import { ccpLabel, validAcquisitionProgress } from "../../../core/models/competency-acquisition";
+import { AcquisitionCountsComponent } from "../../../shared/ui/acquisition-counts.component";
 import { LearnerDashboardSummaryComponent } from "../../../shared/ui/learner-dashboard-summary.component";
 import { LearnerPerformanceHistoryComponent } from "../../session-execution/learner-performance-history.component";
 import { inApiScope } from "../../../core/workspace/context-scope";
@@ -57,7 +59,7 @@ interface ExamCandidateView {
 
 @Component({
   selector: 'app-student-detail',
-  imports: [RouterLink, TranslatePipe, DatePipe, ProgressBarComponent, FormsModule, LearnerPerformanceHistoryComponent, LearnerDashboardSummaryComponent],
+  imports: [RouterLink, TranslatePipe, DatePipe, ProgressBarComponent, FormsModule, LearnerPerformanceHistoryComponent, LearnerDashboardSummaryComponent, AcquisitionCountsComponent],
   templateUrl: './student-detail.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -190,6 +192,9 @@ export class StudentDetailComponent {
 
   canViewPerformanceHistory(): boolean { return this.access.can("sessions.view") && (this.access.can("sessions.manage") || this.access.hasAnyRole("student")); }
   get student(): StudentDetailProfile { return this.mapStudent(this.detail()); }
+  readonly ccpLabel = ccpLabel;
+  readonly acquisitionBlocks = computed(() => this.detailAvailable() ? this.mapSkills(this.detail()) : []);
+  readonly ccpBlocks = computed(() => this.acquisitionBlocks().filter(block => ccpLabel(block.code) !== null));
   get skillDefinitions(): SkillDefinition[] { return this.mapSkills(this.detail()); }
   get drivingCriteria(): DrivingCriterion[] { return this.mapDrivingCriteria(this.detail()); }
   get sheets(): PedagogicalSheet[] { return this.mapSheets(this.detail()); }
@@ -242,7 +247,7 @@ export class StudentDetailComponent {
       const ready = this.workspace.remoteWorkspaceLoaded();
       const user = this.sessionService.session();
       const self = this.isSelfView();
-      const cohortId = self ? this.workspace.cohort()?.apiId ?? '' : '';
+      const cohortId = this.workspace.cohort()?.apiId ?? '';
       this.detailContextKey(); // Track workspace changes, including non-student views.
       if (!ready || !user) {
         ++this.detailLoadGeneration;
@@ -256,7 +261,7 @@ export class StudentDetailComponent {
     effect(() => {
       const event = this.realtime.lastEvent();
       if (!event || !/^pedagora\.(training\.(attendance|enrollment|session)|learning\.|workplace\.|document\.|certification\.|signature\.(requested|completed|declined))/.test(event.typeKey)) return;
-      untracked(() => void this.load(this.isSelfView(), this.isSelfView() ? this.workspace.cohort()?.apiId ?? '' : ''));
+      untracked(() => void this.load(this.isSelfView(), this.workspace.cohort()?.apiId ?? ''));
     });
   }
 
@@ -272,7 +277,7 @@ export class StudentDetailComponent {
       const result = self
         ? await firstValueFrom(this.reporting.myLearnerDetail(cohortId || undefined))
         : this.requestedId
-          ? await firstValueFrom(this.reporting.learnerDetail(this.requestedId))
+          ? await firstValueFrom(this.reporting.learnerDetail(this.requestedId, cohortId || undefined))
           : null;
       if (!current()) return;
       if (result && !inApiScope(result.cohortId, this.workspace.contextCohorts())) {
@@ -383,30 +388,14 @@ export class StudentDetailComponent {
     return status === 'good' ? 'bg-[#d8f8df] text-[#18a547]' : status === 'warning' ? 'bg-[#fff0c9] text-[#8b5e00]' : 'bg-[#ffe1df] text-[#f22b2b]';
   }
   studentStatusKey(): string { return this.detail() ? `students.status.${this.student.status}` : ''; }
-  // Use the same criterion-level scoring as the Compétences screen. The
-  // reporting summary can lag behind a newly persisted driving evaluation.
-  // Do not treat an old summary value of zero as the actual criterion progress.
-  skillProgress(code: string): number {
-    const definition = this.skillDefinitions.find((item) =>
-      item.code.toUpperCase() === code.toUpperCase());
-    if (definition?.criteria.length) {
-      const levels = definition.criteria.map((criterion) => criterion.level);
-      if (levels.some((level) => level !== 'not_assessed')) {
-        const points = levels.map((level) =>
-          level === 'acquired' ? 100 :
-          level === 'in_progress' ? 60 :
-          level === 'rework' ? 25 : 0);
-        return Math.round(points.reduce<number>((sum, point) => sum + point, 0) / points.length * 100) / 100;
-      }
-    }
-    return this.student.skills[code.toUpperCase() as 'C1' | 'C2' | 'C3' | 'C4'] ?? 0;
-  }
-  skillCriterionLevel(code: string, index: number): SkillCriterionLevel {
-    const skill = this.skillDefinitions.find((item) => item.code.toUpperCase() === code);
-    return skill?.criteria[index]?.level ?? 'not_assessed';
+  // The reporting summary is the source of truth for block progress, including explicit zero.
+  skillProgress(code: string): number | null {
+    const row = this.dashboardSummary()?.competencies;
+    const match = Object.keys(row ?? {}).find(key => key.toUpperCase() === code.toUpperCase());
+    return validAcquisitionProgress(match ? row?.[match] : undefined);
   }
   skillLevelClasses(level: SkillCriterionLevel): string {
-    return level === 'acquired' ? 'bg-[#d8f8df] text-[#18a547]' : level === 'in_progress' ? 'bg-[#fff0c9] text-[#8b5e00]' : 'bg-[#ffe1df] text-[#f22b2b]';
+    return level === 'acquired' ? 'bg-emerald-100 text-emerald-900' : level === 'in_progress' ? 'bg-blue-100 text-blue-900' : level === 'rework' ? 'bg-amber-100 text-amber-900' : 'bg-slate-100 text-slate-700';
   }
   drivingLevelClasses(level: DrivingLevel): string {
     return level === 'acquired' ? 'bg-[#d8f8df] text-[#18a547]' : level === 'progress' ? 'bg-[#fff0c9] text-[#8b5e00]' : 'bg-[#ffe1df] text-[#f22b2b]';
@@ -495,7 +484,13 @@ export class StudentDetailComponent {
   }
 
   private mapSkills(detail: LearnerDetailReport | null): SkillDefinition[] {
-    return (detail?.skills ?? []).map((skill) => ({ definitionId: this.text(skill.id), code: this.text(skill.code), titleKey: this.text(skill.title), criteria: (skill.criteria ?? []).map((c) => ({ definitionId: this.text(c.id), labelKey: this.text(c.title), level: this.skillLevel(c.level) })) }));
+    return (detail?.skills ?? []).map((skill) => {
+      // A block evaluation is not an extra competency when child competencies exist.
+      const criteria = (skill.criteria ?? []);
+      const visible = criteria.some(c => c.id !== skill.id) ? criteria.filter(c => c.id !== skill.id) : criteria;
+      return { definitionId: this.text(skill.id), code: this.text(skill.code), titleKey: this.text(skill.title),
+        criteria: visible.map(c => ({ definitionId: this.text(c.id), labelKey: this.text(c.title), level: this.skillLevel(c.level) })) };
+    });
   }
   private mapDrivingCriteria(detail: LearnerDetailReport | null): DrivingCriterion[] {
     const map = new Map<string, string>();

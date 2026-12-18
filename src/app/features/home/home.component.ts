@@ -1,3 +1,4 @@
+import { ccpLabel } from "../../core/models/competency-acquisition";
 import { LearnerDashboardSummaryComponent } from "../../shared/ui/learner-dashboard-summary.component";
 import {
   ChangeDetectionStrategy,
@@ -41,6 +42,7 @@ interface HomeAlert {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HomeComponent {
+  readonly ccpLabel = ccpLabel;
   readonly sessionService = inject(SessionService);
   private readonly workspace = inject(WorkspaceContextService);
   private readonly dashboard = inject(HomeDashboardApiStoreService);

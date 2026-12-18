@@ -1,3 +1,5 @@
+import { ccpLabel } from "../../core/models/competency-acquisition";
+import { AcquisitionCountsComponent } from "../../shared/ui/acquisition-counts.component";
 import { LearnerPerformanceHistoryComponent } from "../session-execution/learner-performance-history.component";
 import { AccessPolicyService } from "../../core/access/access-policy.service";
 import {
@@ -37,7 +39,7 @@ const EMPTY_DEFINITION: SkillDefinition = {
 
 @Component({
   selector: "app-skills",
-  imports: [LearnerPerformanceHistoryComponent,TranslatePipe, ProgressBarComponent],
+  imports: [LearnerPerformanceHistoryComponent,TranslatePipe, ProgressBarComponent, AcquisitionCountsComponent],
   templateUrl: "./skills.component.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -45,6 +47,7 @@ export class SkillsComponent {
   private readonly historyAccess = inject(AccessPolicyService);
   readonly canViewPerformanceHistory = computed(()=>this.historyAccess.can("sessions.view") &&
     (this.historyAccess.can("sessions.manage") || this.historyAccess.hasAnyRole("student")));
+  readonly ccpLabel = ccpLabel;
   readonly sessionService = inject(SessionService);
   readonly store = inject(SkillsApiStoreService);
   readonly students = this.store.students;
@@ -160,11 +163,9 @@ export class SkillsComponent {
   }
 
   criterionClasses(level: SkillCriterionLevel): string {
-    return level === "acquired"
-      ? "bg-[#d8f8df] text-[#18a547]"
-      : level === "in_progress" || level === "not_assessed"
-        ? "bg-[#fff0c9] text-[#8b5e00]"
-        : "bg-[#ffe1df] text-[#f04438]";
+    return level === "acquired" ? "bg-emerald-100 text-emerald-900"
+      : level === "in_progress" ? "bg-blue-100 text-blue-900"
+      : level === "rework" ? "bg-amber-100 text-amber-900" : "bg-slate-100 text-slate-700";
   }
 
   cardClasses(code: string): string {
