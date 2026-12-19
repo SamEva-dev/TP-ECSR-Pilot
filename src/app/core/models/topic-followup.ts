@@ -44,3 +44,14 @@ export function canEvaluateLearnerTopic(role: string | null | undefined, permiss
   const has = (code: string) => permissions.some(p => p.toLowerCase() === code || p.toLowerCase() === "pedagora." + code);
   return has("sheets.manage") || (has("sheets.view") && has("skills.evaluate"));
 }
+
+/** Dialog scope is tied to the exact confirmed enrollment/context, not to the
+ * loading indicator (background refresh is allowed without closing the dialog). */
+export function sheetDrawerInScope(openedScope: string, currentScope: string): boolean {
+  return !!openedScope && openedScope === currentScope;
+}
+
+/** A row-specific target must never silently become another topic. */
+export function drawerTopicId<T extends {topicId: string}>(rows: readonly T[], requested: string, current: string): string {
+  return requested || (current && rows.some(row => row.topicId === current) ? current : (rows[0]?.topicId ?? ""));
+}

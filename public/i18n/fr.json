@@ -1245,6 +1245,7 @@
     }
   },
   "sheets": {
+    "drawer": {"unavailable": "Cette fiche n’est pas disponible pour le contexte sélectionné. Attendez l’actualisation ou sélectionnez à nouveau le stagiaire.", "emptyPreparation": "Aucun contenu de préparation enregistré pour cette fiche."},
     "title": "Fiches / Exposés",
     "subtitle": "Fiches pédagogiques de {{student}}",
     "evaluate": "Évaluer un exposé",

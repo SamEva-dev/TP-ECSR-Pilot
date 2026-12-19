@@ -89,6 +89,12 @@ export class SheetsApiStoreService {
   private readonly confirmedRosterContext = signal("");
   private readonly confirmedTopicsContext = signal("");
   readonly dataAvailable = computed(() => this.confirmedTopicsContext() === this.contextKey() && this.confirmedRosterContext() === this.contextKey() && !!this.selectedEnrollmentSignal() && !this.loading() && !this.loadError() && !this.topicsLoading() && !this.topicsError());
+  // A background reload may temporarily disable writes without invalidating the
+  // last confirmed read for the same identity, organization and enrollment.
+  readonly confirmedTopicSnapshot = computed(() => this.confirmedTopicsContext() === this.contextKey() &&
+    this.confirmedRosterContext() === this.contextKey() && !!this.selectedEnrollmentSignal() &&
+    !this.loadError() && !this.topicsError());
+  readonly drawerContext = computed(() => JSON.stringify([this.contextKey(), this.selectedEnrollmentSignal()]));
   readonly sheetTotal = computed(() => this.topicsSignal().length);
 
   readonly currentEvaluator = computed(() => {
@@ -99,29 +105,34 @@ export class SheetsApiStoreService {
     );
   });
 
+  private readonly rosterFingerprint = computed(() => JSON.stringify([
+    this.workspace.remoteWorkspaceLoaded(), this.contextKey(), this.reloadRoster()
+  ]));
+
   constructor() {
     void this.realtime.start().catch(() => undefined);
 
     effect(() => {
-      const ready = this.workspace.remoteWorkspaceLoaded();
-      const cohortApiIds = this.contextCohortIds();
-      const selfOnly = this.session.role() === "stagiaire";
-      this.session.session(); // Identity and grant changes invalidate the roster.
-      this.reloadRoster();
-      const generation = ++this.contextGeneration;
+      this.rosterFingerprint();
+      untracked(() => {
+        const ready = this.workspace.remoteWorkspaceLoaded();
+        const cohortApiIds = this.contextCohortIds();
+        const selfOnly = this.session.role() === "stagiaire";
+        const generation = ++this.contextGeneration;
 
-      ++this.topicsGeneration;
-      this.topicsLoading.set(false);
-      this.learnersSignal.set([]);
-      this.confirmedRosterContext.set("");
-      this.confirmedTopicsContext.set("");
-      this.topicsSignal.set([]);
-      this.selectedEnrollmentSignal.set("");
-      this.loadError.set(false);
-      this.topicsError.set(false);
+        ++this.topicsGeneration;
+        this.topicsLoading.set(false);
+        this.learnersSignal.set([]);
+        this.confirmedRosterContext.set("");
+        this.confirmedTopicsContext.set("");
+        this.topicsSignal.set([]);
+        this.selectedEnrollmentSignal.set("");
+        this.loadError.set(false);
+        this.topicsError.set(false);
 
-      if (!ready || !cohortApiIds.length || (selfOnly && !this.workspace.cohort()?.apiId)) { this.loading.set(false); return; }
-      void this.loadLearners(cohortApiIds, selfOnly, generation);
+        if (!ready || !cohortApiIds.length || (selfOnly && !this.workspace.cohort()?.apiId)) { this.loading.set(false); return; }
+        void this.loadLearners(cohortApiIds, selfOnly, generation);
+      });
     });
 
     effect(() => {
@@ -300,7 +311,7 @@ export class SheetsApiStoreService {
 
   private contextKey(): string {
     const user = this.session.session();
-    return JSON.stringify([user?.userId, user?.organizationId, this.session.role(), this.workspace.selection(), this.contextCohortIds()]);
+    return JSON.stringify([user?.userId, user?.organizationId, this.session.role(), this.workspace.selection(), this.contextCohortIds(), [...(user?.roles ?? [])].sort(), [...(user?.permissions ?? [])].sort()]);
   }
 
   private async ownLearner(cohortId: string): Promise<LearnerProfileApi[]> {

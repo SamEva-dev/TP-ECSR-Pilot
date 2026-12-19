@@ -9,6 +9,8 @@ import {
   output,
   signal,
 } from "@angular/core";
+import { drawerTopicId } from "../../../core/models/topic-followup";
+import { ModalDrawerDirective } from "../../../shared/ui/modal-drawer.directive";
 import { SheetsApiStoreService } from "../../../core/api-data/sheets-api-store.service";
 import { TranslatePipe } from "../../../core/i18n/translate.pipe";
 import {
@@ -35,7 +37,7 @@ export interface SheetEvaluationSavedEvent {
 
 @Component({
   selector: "app-evaluate-sheet-drawer",
-  imports: [TranslatePipe],
+  imports: [TranslatePipe,ModalDrawerDirective],
   templateUrl: "./evaluate-sheet-drawer.component.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -72,8 +74,8 @@ export class EvaluateSheetDrawerComponent implements OnInit {
   readonly saving = signal(false);
   readonly prerequisite = computed(() => {
     if (!this.store.dataAvailable()) return "learnerDashboard.unavailable";
-    if (!this.students.some(item => item.id === this.studentId())) return "s07.sheets.studentRequired";
-    if (!this.sheets().some(item => item.topicId === this.selectedTopicId() && !!item.topicId)) return "s07.sheets.sheetRequired";
+    if (this.store.selectedEnrollmentId() !== this.studentId() || !this.students.some(item => item.id === this.studentId())) return "s07.sheets.studentRequired";
+    if ((this.initialTopicId() && this.initialTopicId() !== this.selectedTopicId()) || !this.sheets().some(item => item.topicId === this.selectedTopicId() && !!item.topicId)) return "s07.sheets.sheetRequired";
     if (!this.store.currentEvaluator()) return "s07.sheets.evaluatorRequired";
     if (!this.presentationDate() || !Number.isFinite(this.durationMinutes()) || this.durationMinutes() < 1 || this.durationMinutes() > 180) return "s07.sheets.dateDurationRequired";
     return "";
@@ -132,11 +134,14 @@ export class EvaluateSheetDrawerComponent implements OnInit {
       const available = this.sheets();
       const current = this.selectedTopicId();
       const requested = this.initialTopicId();
-      const selectedId = current && available.some(sheet => sheet.topicId === current)
-        ? current : (requested && available.some(sheet => sheet.topicId === requested) ? requested : (available[0]?.topicId ?? ""));
+      // Row drawer is locked to the exact requested topic. Never fall back to
+      // another topic because a refresh temporarily removed it.
+      const selectedId = drawerTopicId(available, requested, current);
+      if (!this.store.confirmedTopicSnapshot() || this.studentId() !== this.store.selectedEnrollmentId()) return;
       if (selectedId !== current) this.selectedTopicId.set(selectedId);
       const selectedSheet = available.find(sheet => sheet.topicId === selectedId) ?? null;
-      const selectionKey = `${this.studentId()}|${selectedSheet?.topicId ?? ""}`;
+      if (!selectedSheet) return;
+      const selectionKey = `${this.studentId()}|${selectedSheet.topicId}`;
       if (selectionKey !== this.hydratedSelection) {
         this.hydratedSelection = selectionKey;
         this.hydrate(selectedSheet);
@@ -162,6 +167,7 @@ export class EvaluateSheetDrawerComponent implements OnInit {
   }
 
   updateSheet(event: Event): void {
+    if (this.initialTopicId()) return;
     this.selectedTopicId.set((event.target as HTMLSelectElement).value ?? "");
     this.saved.set(false);
   }

@@ -136,6 +136,7 @@
             <p class="documentary-muted mt-2 text-xs">{{ 'documentary.unclassified' | t }}</p>
           }
           @if (row.progressLabelKey) { <p class="mt-2 text-xs font-semibold"><i [class]="'ph ' + (row.progressIcon ?? 'ph-circle')" aria-hidden="true"></i> {{ 'documentary.progress' | t }} : {{ row.progressLabelKey | t }}</p> }
+          @if (openTopics()) { <button type="button" class="documentary-control mt-3 rounded-lg border px-3 py-2 text-xs font-semibold" (click)="topicOpened.emit(row.id)">{{ "sheets.preparation.view" | t }}</button> }
         </div>
       }
     </div>

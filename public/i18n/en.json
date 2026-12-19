@@ -1245,6 +1245,7 @@
     }
   },
   "sheets": {
+    "drawer": {"unavailable": "This sheet is unavailable in the selected context. Wait for the refresh or select the learner again.", "emptyPreparation": "No preparation content has been saved for this sheet."},
     "title": "Sheets / Presentations",
     "subtitle": "Pedagogical topics for {{student}}",
     "evaluate": "Assess a presentation",

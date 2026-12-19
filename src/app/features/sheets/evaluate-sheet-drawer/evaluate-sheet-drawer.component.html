@@ -1,13 +1,7 @@
-<div
-  class="fixed inset-0 z-[90] bg-[#0f172a]/35 backdrop-blur-[1px]"
-></div>
-
-<aside
-  class="fixed inset-y-0 right-0 z-[100] flex w-full max-w-[780px] flex-col bg-[#f7f9fc] shadow-[-24px_0_55px_rgba(15,23,42,0.18)]"
-  role="dialog"
-  aria-modal="true"
-  [attr.aria-label]="'sheets.evaluation.title' | t"
->
+<dialog appModalDrawer
+  class="fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-full max-w-[780px] overflow-hidden bg-[#f7f9fc] p-0 text-[#172033] shadow-[-24px_0_55px_rgba(15,23,42,0.18)] backdrop:bg-[#0f172a]/35"
+  aria-modal="true" [attr.aria-label]="'sheets.evaluation.title' | t" (cancel)="$event.preventDefault(); close()">
+  <div class="flex h-full flex-col">
   <header
     class="flex items-start justify-between gap-4 border-b border-[#dfe5ec] bg-white px-5 py-5 sm:px-7"
   >
@@ -88,7 +82,7 @@
           }}</span>
           <div class="relative">
             <select
-              [value]="selectedTopicId()"
+              [value]="selectedTopicId()" [disabled]="!!initialTopicId() || !store.confirmedTopicSnapshot()"
               (change)="updateSheet($event)"
               class="h-[42px] w-full appearance-none rounded-[11px] border border-[#dce3eb] bg-white pl-3 pr-9 text-[13px] text-[#334155] outline-none focus:border-[#9ab8d7] focus:ring-2 focus:ring-blue-100"
             >
@@ -350,4 +344,5 @@
       >{{ "sheets.evaluation.save" | t }}
     </button>
   </footer>
-</aside>
+  </div>
+</dialog>

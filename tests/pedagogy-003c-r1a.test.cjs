@@ -51,7 +51,7 @@ test('stopped timer uses actual API flag but leaves lifecycle and filters unchan
 test('topic content opens in right drawer and direct evaluate action is available',()=>{
  const template=read('src/app/features/sheets/sheets.component.html');
  assert.match(template,/click\)="openPreparation\(sheet.topicId\)"/);
- assert.match(template,/fixed inset-0 z-50 flex justify-end/);
+ assert.match(template,/<dialog appModalDrawer[^>]*right-0/);
  assert.match(template,/openEvaluation\(selected.topicId\)/);
 });
 test('all new labels are present in FR and EN',()=>{

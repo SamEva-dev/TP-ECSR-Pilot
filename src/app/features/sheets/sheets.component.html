@@ -21,7 +21,7 @@
       <button
         type="button"
         (click)="openEvaluation()"
-        [disabled]="store.loading() || store.loadError() || !students().length || store.topicsLoading() || store.topicsError() || !sheetTotal()"
+        [disabled]="!store.confirmedTopicSnapshot() || !sheetTotal()"
         class="ecsr-primary-action self-start sm:self-auto"
       >
         <i class="ph ph-presentation-chart text-[17px]"></i>
@@ -29,6 +29,8 @@
       </button>
     }
   </div>
+
+  @if (actionError()) { <p role="alert" class="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">{{ actionError() | t }}</p> }
 
   @if (!isStudent()) {
 
@@ -130,12 +132,13 @@
       }
     </div>
 
-    @if (store.dataAvailable() && allSheets().length) {
+    @if (store.confirmedTopicSnapshot() && allSheets().length) {
       <app-documentary-topic-map [rows]="documentaryRows()" [matchingIds]="documentaryMatchingIds()"
-        [filters]="documentaryFilters()" (filtersChange)="documentaryFilters.set($event)" />
+        [filters]="documentaryFilters()" (filtersChange)="documentaryFilters.set($event)"
+        [openTopics]="true" (topicOpened)="openPreparation($event)" />
     }
 
-    @if (store.dataAvailable()) {
+    @if (store.confirmedTopicSnapshot()) {
     <div class="mt-3 overflow-x-auto">
       <table class="w-full min-w-[900px] text-left text-[12.5px]">
         <thead>
@@ -227,7 +230,7 @@
   </article>
 </section>
 
-@if (evaluationOpen()) {
+@if (evaluationOpen() && drawerInScope() && canEvaluate()) {
   <app-evaluate-sheet-drawer
     [initialStudentId]="selectedStudentId()"
     [initialTopicId]="evaluationTopicId()"
@@ -235,10 +238,11 @@
   />
 }
 
-@if (preparationTopic(); as selected) {
-  <div class="fixed inset-0 z-50 flex justify-end" (keydown.escape)="closePreparation()">
-    <div class="absolute inset-0 bg-[#172033]/55" (click)="closePreparation()" aria-hidden="true"></div>
-    <section role="dialog" aria-modal="true" [attr.aria-label]="'sheets.preparation.title' | t" class="relative h-full w-full max-w-2xl overflow-y-auto bg-white p-6 shadow-xl">
+@if (preparationDrawerOpen()) {
+  <dialog appModalDrawer class="fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-full max-w-2xl overflow-y-auto bg-white p-0 text-[#172033] shadow-xl backdrop:bg-[#172033]/55"
+      aria-modal="true" [attr.aria-label]="'sheets.preparation.title' | t" (cancel)="$event.preventDefault(); closePreparation()">
+    <section class="min-h-full p-6">
+      @if (preparationTopic(); as selected) {
       <div class="flex items-start justify-between gap-3">
         <div>
           <h2 class="text-lg font-bold">{{ 'sheets.preparation.title' | t }}</h2>
@@ -249,10 +253,12 @@
       <label class="mt-5 block text-sm font-semibold" for="sheet-preparation-content">{{ 'sheets.preparation.content' | t }}</label>
       <textarea id="sheet-preparation-content" rows="12" maxlength="8000"
         class="mt-2 w-full rounded-xl border border-[#cbd5e1] p-3 text-sm outline-none focus:border-[#3979bd]"
-        [value]="preparationContent()" (input)="updatePreparation($event)"
+        [value]="isStudent() ? preparationContent() : selected.preparationContent" (input)="updatePreparation($event)"
         [readonly]="!preparationEditable()"
         [placeholder]="'sheets.preparation.placeholder' | t"></textarea>
-      <p class="mt-1 text-right text-xs text-[#64748b]">{{ preparationContent().length }} / 8000</p>
+      @if (isStudent()) { <p class="mt-1 text-right text-xs text-[#64748b]">{{ preparationContent().length }} / 8000</p> }
+      @if (!selected.preparationContent.trim() && !isStudent()) { <p class="mt-2 text-sm text-slate-600">{{ "sheets.drawer.emptyPreparation" | t }}</p> }
+      @if (store.topicsLoading()) { <p role="status" class="mt-2 text-sm text-slate-600">{{ "execution.loading" | t }}</p> }
       @if (selected.status === 'ready') {
         <p class="mt-2 text-sm text-[#245783]">{{ 'sheets.preparation.submitted' | t }}</p>
       }
@@ -280,6 +286,10 @@
       @if (canViewPerformanceHistory() && selectedStudentId()) {
         <app-learner-performance-history [enrollmentId]="selectedStudentId()" [topicId]="selected.topicId" />
       }
+      } @else {
+        <p role="status" class="text-sm text-amber-800">{{ "sheets.drawer.unavailable" | t }}</p>
+        <button type="button" class="mt-4 rounded-lg border px-4 py-2" (click)="closePreparation()">{{ "sheets.preparation.close" | t }}</button>
+      }
     </section>
-  </div>
+  </dialog>
 }

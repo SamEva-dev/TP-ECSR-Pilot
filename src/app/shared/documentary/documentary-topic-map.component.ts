@@ -20,6 +20,8 @@ export class DocumentaryTopicMapComponent {
   readonly matchingIds = input.required<ReadonlySet<string>>();
   readonly filters = input.required<DocumentaryFilters>();
   readonly filtersChange = output<DocumentaryFilters>();
+  readonly openTopics = input(false);
+  readonly topicOpened = output<string>();
   private readonly palette = signal<readonly DocumentaryGroup[]>([]);
   readonly paletteLoading = signal(false);
   readonly paletteError = signal(false);
@@ -76,5 +78,12 @@ export class DocumentaryTopicMapComponent {
   setPriority(event: Event): void { const value = (event.target as HTMLSelectElement).value; this.patchFilters({ priority: value === "all" ? null : Number(value) }); }
   setSort(event: Event): void { this.patchFilters({ sort: (event.target as HTMLSelectElement).value === "priority" ? "priority" : "number" }); }
   resetFilters(): void { this.filtersChange.emit(defaultDocumentaryFilters()); }
-  selectTile(row: DocumentaryTopicRow): void { this.selectedId.set(this.selectedId() === row.id ? null : row.id); }
+  selectTile(row: DocumentaryTopicRow): void {
+    if (this.openTopics()) {
+      this.selectedId.set(row.id);
+      this.topicOpened.emit(row.id);
+      return;
+    }
+    this.selectedId.set(this.selectedId() === row.id ? null : row.id);
+  }
 }
