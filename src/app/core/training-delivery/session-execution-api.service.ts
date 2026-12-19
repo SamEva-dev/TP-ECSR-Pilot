@@ -5,7 +5,7 @@ import { environment } from "../../environments/environment";
 
 export type PerformanceLevel = "rework" | "in_progress" | "acquired";
 export type PerformanceKind = "lecture" | "presentation" | "practice" | "driving";
-export interface ExecutionSessionChoice { id: string; cohortId: string; title: string; type: string; status: string; startsAtUtc: string; endsAtUtc: string; trainerDisplayName?: string | null; startedByName?: string | null; actualStartedAtUtc?: string | null; actualEndedAtUtc?: string | null; endedByName?: string | null; lifecycleReason?: string | null; overtimeSeconds?: number | null; }
+export interface ExecutionSessionChoice { id: string; cohortId: string; title: string; type: string; status: string; startsAtUtc: string; endsAtUtc: string; trainerDisplayName?: string | null; startedByName?: string | null; actualStartedAtUtc?: string | null; actualEndedAtUtc?: string | null; endedByName?: string | null; lifecycleReason?: string | null; overtimeSeconds?: number | null; hasActivePerformance?: boolean | null; }
 export interface ExecutionCatalogChoice { id: string; code: string; title: string; }
 export interface ExecutionAssessment { id: string; competencyId: string; level: PerformanceLevel; comment?: string | null; positive?: string | null; difficulty?: string | null; nextGoal?: string | null; evaluatorName: string; evaluatedAtUtc: string; }
 export interface SessionPerformance {

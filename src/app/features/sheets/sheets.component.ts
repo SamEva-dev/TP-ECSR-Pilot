@@ -1,3 +1,4 @@
+import { canEvaluateLearnerTopic } from "../../core/models/topic-followup";
 import { TopicFollowupSummaryComponent } from "../../shared/ui/topic-followup-summary.component";
 import { LearnerPerformanceHistoryComponent } from "../session-execution/learner-performance-history.component";
 import { AccessPolicyService } from "../../core/access/access-policy.service";
@@ -128,8 +129,7 @@ export class SheetsComponent {
     () => this.sessionService.role() === "stagiaire",
   );
   readonly canEvaluate = computed(() => {
-    return !this.isStudent() && (this.sessionService.session()?.permissions ?? []).some(value =>
-      /^(pedagora\.)?sheets\.manage$/i.test(value));
+    return canEvaluateLearnerTopic(this.sessionService.role(), this.sessionService.session()?.permissions ?? []);
   });
 
   updateQuery(event: Event): void {
@@ -204,6 +204,7 @@ export class SheetsComponent {
   openEvaluation(topicId = ""): void {
     if (!this.canEvaluate() || !this.store.dataAvailable() || this.store.loading() || this.store.loadError() || !this.students().length || this.store.topicsLoading() || this.store.topicsError() || !this.sheetTotal()) return;
     if (topicId && !this.allSheets().some(sheet => sheet.topicId === topicId)) return;
+    this.closePreparation();
     this.evaluationTopicId.set(topicId);
     this.evaluationOpen.set(true);
   }

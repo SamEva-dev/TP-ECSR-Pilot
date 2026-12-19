@@ -167,9 +167,9 @@
                 @if (sheet.number > 0) { <app-documentary-topic-badge [number]="sheet.number" [metadata]="sheet.documentaryClassification" /> } @else { — }
               </td>
               <td class="py-3 pr-4">
-                <p class="font-semibold text-[#172033]">
+                <button type="button" (click)="openPreparation(sheet.topicId)" class="text-left font-semibold text-[#245783] hover:underline focus-visible:underline">
                   {{ sheet.titleKey | t }}
-                </p>
+                </button>
                 @if (sheet.commentKey) {
                   <p class="mt-0.5 text-[11px] text-[#748094]">
                     {{ sheet.commentKey | t }}
@@ -236,9 +236,9 @@
 }
 
 @if (preparationTopic(); as selected) {
-  <div class="fixed inset-0 z-50 flex items-center justify-center bg-[#172033]/55 p-4" role="dialog" aria-modal="true"
-       [attr.aria-label]="'sheets.preparation.title' | t">
-    <section class="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
+  <div class="fixed inset-0 z-50 flex justify-end" (keydown.escape)="closePreparation()">
+    <div class="absolute inset-0 bg-[#172033]/55" (click)="closePreparation()" aria-hidden="true"></div>
+    <section role="dialog" aria-modal="true" [attr.aria-label]="'sheets.preparation.title' | t" class="relative h-full w-full max-w-2xl overflow-y-auto bg-white p-6 shadow-xl">
       <div class="flex items-start justify-between gap-3">
         <div>
           <h2 class="text-lg font-bold">{{ 'sheets.preparation.title' | t }}</h2>
@@ -267,6 +267,9 @@
       }
       <div class="mt-5 flex flex-wrap justify-end gap-2">
         <button type="button" (click)="closePreparation()" class="rounded-xl border px-4 py-2">{{ 'sheets.preparation.close' | t }}</button>
+        @if (canEvaluate()) {
+          <button type="button" (click)="openEvaluation(selected.topicId)" class="rounded-xl bg-[#245783] px-4 py-2 font-semibold text-white">{{ "sheets.evaluate" | t }}</button>
+        }
         @if (preparationEditable()) {
           <button type="button" (click)="savePreparation(false)" [disabled]="preparationSaving()"
             class="rounded-xl border border-[#3979bd] px-4 py-2 text-[#245783] disabled:opacity-50">{{ 'sheets.preparation.draft' | t }}</button>

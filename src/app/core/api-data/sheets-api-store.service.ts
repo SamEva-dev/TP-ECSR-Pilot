@@ -1,4 +1,4 @@
-import { resolveTopic, validTopicRows } from "../models/topic-followup";
+import { canEvaluateLearnerTopic, resolveTopic, validTopicRows } from "../models/topic-followup";
 import { ReportingApiService } from "../reporting/reporting-api.service";
 import {
   Injectable,
@@ -221,7 +221,7 @@ export class SheetsApiStoreService {
     value: SaveSheetEvaluationValue,
   ): Promise<PedagogicalSheet | null> {
     const enrollmentId = this.text(value.studentId);
-    if (this.session.role() === "stagiaire" || !this.dataAvailable() || !(this.session.session()?.permissions ?? []).some(value => /^(pedagora\.)?sheets\.manage$/i.test(value)) ||
+    if (!this.dataAvailable() || !canEvaluateLearnerTopic(this.session.role(), this.session.session()?.permissions ?? []) ||
         !this.students().some(item => item.id === enrollmentId) || !this.currentEvaluator()) {
       this.notifications.error("s07.sheets.invalidContext", "/fiches");
       return null;

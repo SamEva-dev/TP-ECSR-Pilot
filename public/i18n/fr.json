@@ -6702,6 +6702,21 @@
     "action": "Action"
   },
   "execution": {
+    "betweenPerformances": "Séance ouverte — prestation arrêtée",
+    "betweenPerformancesHint": "Le chronomètre est arrêté. Vous pouvez démarrer une autre prestation ou terminer la séance.",
+    "performanceStopped": "Prestation arrêtée",
+    "historySearch": "Recherche",
+    "historySearchPlaceholder": "Thème, formateur, compétence…",
+    "historyType": "Type de prestation",
+    "historyState": "État de la prestation",
+    "historyAll": "Tous",
+    "historySort": "Trier par",
+    "historyOrder": {
+      "recent": "Plus récentes",
+      "oldest": "Plus anciennes",
+      "duration": "Durée décroissante (prestations arrêtées)"
+    },
+    "historyNoMatch": "Aucune prestation ne correspond aux filtres.",
     "unknownLearner": "Stagiaire réservé",
     "otherReservation": "Autre réservation (détails hors périmètre)",
     "reservedLearners": "Stagiaires déjà réservés",

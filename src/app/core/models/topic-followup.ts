@@ -37,3 +37,10 @@ export function resolveTopic<T extends {topicId: string; number: number}>(rows: 
   const matches = rows.filter(row => row.number === number);
   return matches.length === 1 ? matches[0] : undefined;
 }
+
+/** Evaluation is narrower than managing the referential catalogue. */
+export function canEvaluateLearnerTopic(role: string | null | undefined, permissions: readonly string[]): boolean {
+  if (role === "stagiaire") return false;
+  const has = (code: string) => permissions.some(p => p.toLowerCase() === code || p.toLowerCase() === "pedagora." + code);
+  return has("sheets.manage") || (has("sheets.view") && has("skills.evaluate"));
+}

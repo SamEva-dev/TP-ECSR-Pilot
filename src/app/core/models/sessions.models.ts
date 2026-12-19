@@ -18,6 +18,7 @@ export type SessionModality =
 export interface ProgrammedSession {
   id: string;
   status: "planned" | "inprogress" | "completed" | "cancelled";
+  hasActivePerformance?: boolean | null;
   titleKey: string;
   date: string;
   start: string;

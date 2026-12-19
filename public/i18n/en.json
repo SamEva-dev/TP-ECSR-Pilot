@@ -6702,6 +6702,21 @@
     "action": "Action"
   },
   "execution": {
+    "betweenPerformances": "Session open — performance stopped",
+    "betweenPerformancesHint": "The timer is stopped. You can start another performance or close the session.",
+    "performanceStopped": "Performance stopped",
+    "historySearch": "Search",
+    "historySearchPlaceholder": "Topic, trainer, competency…",
+    "historyType": "Performance type",
+    "historyState": "Performance status",
+    "historyAll": "All",
+    "historySort": "Sort by",
+    "historyOrder": {
+      "recent": "Newest first",
+      "oldest": "Oldest first",
+      "duration": "Longest first (stopped performances)"
+    },
+    "historyNoMatch": "No performances match the filters.",
     "unknownLearner": "Reserved learner",
     "otherReservation": "Other reservation (details outside scope)",
     "reservedLearners": "Learners already reserved",

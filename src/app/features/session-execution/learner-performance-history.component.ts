@@ -4,6 +4,7 @@ import { TranslatePipe } from "../../core/i18n/translate.pipe";
 import { SessionExecutionApiService, type LearnerPerformanceHistory, type SessionPerformance } from "../../core/training-delivery/session-execution-api.service";
 import { WorkspaceContextService } from "../../core/workspace/workspace-context.service";
 import { SessionService } from "../../core/session/session.service";
+import { filterPerformanceHistory } from "./performance-history-filter";
 import { RealtimeService } from "../../core/realtime/realtime.service";
 
 @Component({
@@ -15,6 +16,31 @@ import { RealtimeService } from "../../core/realtime/realtime.service";
       <button type="button" class="rounded border px-3 py-2 text-sm" [disabled]="loading()" (click)="reload()">{{ "execution.refresh" | t }}</button></div>
     @if (loading()) { <p class="mt-3 text-sm text-slate-600" role="status">{{ "execution.loading" | t }}</p> }
     @if (error()) { <p role="alert" class="mt-3 rounded bg-amber-50 p-3 text-sm">{{ "execution.error" | t }}</p> }
+    @if (!error()) {
+      <div class="mt-3 grid gap-2 sm:grid-cols-2">
+        <label class="text-sm">{{ "execution.historySearch" | t }}
+          <input type="search" class="mt-1 w-full rounded-lg border px-3 py-2" [value]="query()" (input)="query.set($any($event.target).value)" [placeholder]="'execution.historySearchPlaceholder' | t">
+        </label>
+        <label class="text-sm">{{ "execution.historyType" | t }}
+          <select class="mt-1 w-full rounded-lg border px-3 py-2" [value]="kind()" (change)="kind.set($any($event.target).value)">
+            <option value="">{{ "execution.historyAll" | t }}</option>
+            @for (k of ["lecture","presentation","practice","driving"]; track k) { <option [value]="k">{{ ("execution.kind."+k) | t }}</option> }
+          </select>
+        </label>
+        <label class="text-sm">{{ "execution.historyState" | t }}
+          <select class="mt-1 w-full rounded-lg border px-3 py-2" [value]="state()" (change)="state.set($any($event.target).value)">
+            <option value="">{{ "execution.historyAll" | t }}</option>
+            <option value="running">{{ "execution.running" | t }}</option>
+            <option value="stopped">{{ "execution.performanceStopped" | t }}</option>
+          </select>
+        </label>
+        <label class="text-sm">{{ "execution.historySort" | t }}
+          <select class="mt-1 w-full rounded-lg border px-3 py-2" [value]="sort()" (change)="sort.set($any($event.target).value)">
+            @for (order of ["recent","oldest","duration"]; track order) { <option [value]="order">{{ ("execution.historyOrder."+order) | t }}</option> }
+          </select>
+        </label>
+      </div>
+    }
     @for (row of visibleRows(); track row.performance.id) {
       <div class="mt-3 rounded-xl border p-3">
         <div class="flex flex-wrap justify-between gap-2"><div><p class="font-bold">{{ row.session.title }} — {{ row.performance.theme }}</p>
@@ -34,7 +60,7 @@ import { RealtimeService } from "../../core/realtime/realtime.service";
           </div>
         }
       </div>
-    } @empty { @if (!loading() && !error()) { <p class="mt-3 text-sm text-slate-600">{{ "execution.emptyHistory" | t }}</p> } }
+    } @empty { @if (!loading() && !error()) { <p class="mt-3 text-sm text-slate-600">{{ (topicRows().length ? "execution.historyNoMatch" : "execution.emptyHistory") | t }}</p> } }
   </article>`,
 })
 export class LearnerPerformanceHistoryComponent {
@@ -45,7 +71,12 @@ export class LearnerPerformanceHistoryComponent {
   private readonly session=inject(SessionService);
   private readonly realtime=inject(RealtimeService);
   readonly rows=signal<LearnerPerformanceHistory[]>([]);
-  readonly visibleRows=computed(()=>this.topicId() ? this.rows().filter(row=>row.performance.topicId===this.topicId()) : this.rows());
+  readonly query=signal("");
+  readonly kind=signal("");
+  readonly state=signal("");
+  readonly sort=signal("recent");
+  readonly topicRows=computed(()=>this.topicId() ? this.rows().filter(row=>row.performance.topicId===this.topicId()) : this.rows());
+  readonly visibleRows=computed(()=>filterPerformanceHistory(this.topicRows(),this.query(),this.kind(),this.state(),this.sort()));
   readonly loading=signal(false);
   readonly error=signal(false);
   private generation=0;

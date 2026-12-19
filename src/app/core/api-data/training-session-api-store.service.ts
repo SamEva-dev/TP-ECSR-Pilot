@@ -388,6 +388,7 @@ export class TrainingSessionApiStoreService {
     return {
       id: this.text(row.id),
       status: row.status,
+      hasActivePerformance: this.session.role() === "stagiaire" ? null : row.hasActivePerformance,
       titleKey: this.text(row.title),
       date: local.displayDate,
       start: local.start,
