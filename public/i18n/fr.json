@@ -1245,7 +1245,7 @@
     }
   },
   "sheets": {
-    "drawer": {"unavailable": "Cette fiche n’est pas disponible pour le contexte sélectionné. Attendez l’actualisation ou sélectionnez à nouveau le stagiaire.", "emptyPreparation": "Aucun contenu de préparation enregistré pour cette fiche."},
+    "drawer": {"unavailable": "Cette fiche n’est pas disponible pour le contexte sélectionné. Attendez l’actualisation ou sélectionnez à nouveau le stagiaire.", "emptyPreparation": "Aucun contenu de préparation enregistré pour cette fiche.", "contextChanged": "Le contexte de consultation a changé. Fermez ce panneau et sélectionnez à nouveau le stagiaire.", "evaluationDenied": "Votre profil ne dispose pas du droit d’évaluer cette fiche.", "openFailed": "Impossible d’ouvrir le panneau de la fiche. Réessayez après avoir actualisé la page (SHEETS_DRAWER_OPEN_FAILED)."},
     "title": "Fiches / Exposés",
     "subtitle": "Fiches pédagogiques de {{student}}",
     "evaluate": "Évaluer un exposé",

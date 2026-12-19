@@ -23,8 +23,8 @@ test('one learner selection source, scoped modal open independent of loading fla
  const c=read('src/app/features/sheets/sheets.component.ts');
  assert.match(c,/selectedStudentId = this.store.selectedEnrollmentId/);
  assert.doesNotMatch(c,/selectedStudentId\.set/);
- assert.match(c,/preparationDrawerOpen = computed\(\(\) => this.drawerInScope\(\)/);
- assert.match(c,/if \(this.drawerScope\(\) && this.drawerScope\(\) !== scope\)/);
+ assert.match(c,/preparationDrawerOpen = computed\(\(\) => this.drawerMode\(\) === "preparation" && this.drawerInScope\(\)/);
+ assert.match(c,/if \(this.drawerVisible\(\) && this.drawerScope\(\) && this.drawerScope\(\) !== scope\)/);
  const s=read('src/app/core/api-data/sheets-api-store.service.ts');
  const snapshot=s.split('readonly confirmedTopicSnapshot =')[1].split('readonly drawerContext')[0];
  assert.match(snapshot,/confirmedTopicsContext\(\) === this.contextKey\(\)/);
@@ -33,16 +33,16 @@ test('one learner selection source, scoped modal open independent of loading fla
  assert.match(s,/rosterFingerprint/);
  assert.match(s,/user\?\.permissions/);
 });
-test('both drawers use native modal top layer, and explicit cancel handlers',()=>{
- for (const p of ['features/sheets/sheets.component.html','features/sheets/evaluate-sheet-drawer/evaluate-sheet-drawer.component.html']){
-  const s=read('src/app/'+p);
-  assert.match(s,/<dialog appModalDrawer/);
-  assert.match(s,/\(cancel\)="\$event.preventDefault\(\);/);
- }
- const directive=read('src/app/shared/ui/modal-drawer.directive.ts');
- assert.match(directive,/afterNextRender/);
- assert.match(directive,/this.dialog.showModal\(\)/);
- assert.match(directive,/this.dialog.close\(\)/);
+test('one mounted native modal serves both views with explicit cancel and sync open',()=>{
+ const s=read('src/app/features/sheets/sheets.component.html');
+ const child=read('src/app/features/sheets/evaluate-sheet-drawer/evaluate-sheet-drawer.component.html');
+ assert.match(s,/<dialog #sheetDrawer/);
+ assert.match(s,/\(cancel\)="\$event.preventDefault\(\);/);
+ assert.doesNotMatch(child,/<dialog/);
+ const parent=read('src/app/features/sheets/sheets.component.ts');
+ assert.match(parent,/openSheetNativeDialog\(this.sheetDrawer\?\.nativeElement\)/);
+ const helper=read('src/app/shared/ui/sheet-native-dialog.ts');
+ assert.match(helper,/dialog.showModal\(\)/);
 });
 test('map tiles and table open the same exact topic, without changing admin map behavior',()=>{
  const c=read('src/app/features/sheets/sheets.component.html');

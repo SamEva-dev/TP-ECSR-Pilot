@@ -1,4 +1,4 @@
-import { ModalDrawerDirective } from "../../shared/ui/modal-drawer.directive";
+import { openSheetNativeDialog } from "../../shared/ui/sheet-native-dialog";
 import { canEvaluateLearnerTopic, sheetDrawerInScope } from "../../core/models/topic-followup";
 import { TopicFollowupSummaryComponent } from "../../shared/ui/topic-followup-summary.component";
 import { LearnerPerformanceHistoryComponent } from "../session-execution/learner-performance-history.component";
@@ -6,6 +6,8 @@ import { AccessPolicyService } from "../../core/access/access-policy.service";
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
+  ViewChild,
   computed,
   effect,
   inject,
@@ -28,7 +30,7 @@ import { EvaluateSheetDrawerComponent } from "./evaluate-sheet-drawer/evaluate-s
 
 @Component({
   selector: "app-sheets",
-  imports: [ModalDrawerDirective,LearnerPerformanceHistoryComponent,TranslatePipe, EvaluateSheetDrawerComponent, TopicFollowupSummaryComponent, DocumentaryTopicMapComponent, DocumentaryTopicBadgeComponent],
+  imports: [LearnerPerformanceHistoryComponent,TranslatePipe, EvaluateSheetDrawerComponent, TopicFollowupSummaryComponent, DocumentaryTopicMapComponent, DocumentaryTopicBadgeComponent],
   templateUrl: "./sheets.component.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -46,15 +48,19 @@ export class SheetsComponent {
   readonly documentaryFilters = signal(defaultDocumentaryFilters());
   readonly statusFilter = signal<"all" | SheetStatus>("all");
   readonly selectedStudentId = this.store.selectedEnrollmentId;
-  readonly evaluationOpen = signal(false);
+  @ViewChild("sheetDrawer", { static: true }) private sheetDrawer?: ElementRef<HTMLDialogElement>;
+  readonly drawerMode = signal<"preparation" | "evaluation" | null>(null);
+  readonly drawerVisible = computed(() => this.drawerMode() !== null);
+  readonly drawerMessage = signal("");
+  readonly evaluationOpen = computed(() => this.drawerMode() === "evaluation");
   readonly evaluationTopicId = signal("");
   readonly preparationTopicId = signal("");
   readonly preparationContent = signal("");
   readonly preparationSaving = signal(false);
   readonly drawerScope = signal("");
   readonly actionError = signal("");
-  readonly drawerInScope = computed(() => sheetDrawerInScope(this.drawerScope(), this.store.drawerContext()));
-  readonly preparationDrawerOpen = computed(() => this.drawerInScope() && !!this.preparationTopicId());
+  readonly drawerInScope = computed(() => !this.drawerMessage() && sheetDrawerInScope(this.drawerScope(), this.store.drawerContext()));
+  readonly preparationDrawerOpen = computed(() => this.drawerMode() === "preparation" && this.drawerInScope() && !!this.preparationTopicId());
   readonly preparationTopic = computed(() => this.preparationDrawerOpen() && this.store.confirmedTopicSnapshot() ? this.allSheets().find(item => item.topicId === this.preparationTopicId()) : undefined);
   readonly preparationEditable = computed(() => this.isStudent() && this.store.dataAvailable() &&
     ["not_started", "in_progress", "rework"].includes(this.preparationTopic()?.status ?? ""));
@@ -65,11 +71,10 @@ export class SheetsComponent {
     effect(() => {
       const scope = this.store.drawerContext();
       untracked(() => {
-        if (this.drawerScope() && this.drawerScope() !== scope) {
-          this.closePreparation();
-          this.closeEvaluation();
+        if (this.drawerVisible() && this.drawerScope() && this.drawerScope() !== scope) {
+          this.drawerMessage.set("sheets.drawer.contextChanged");
+          this.preparationContent.set("");
         }
-        this.actionError.set("");
         this.documentaryFilters.set(defaultDocumentaryFilters());
       });
     });
@@ -176,23 +181,49 @@ export class SheetsComponent {
     }
   }
 
-  openPreparation(topicId: string): void {
-    const topic = this.allSheets().find(item => item.topicId === topicId);
-    if (!topic || !this.store.confirmedTopicSnapshot()) {
-      this.actionError.set("sheets.drawer.unavailable");
-      return;
-    }
-    this.closeEvaluation();
+  // The dialog shell is always in the DOM. Open it synchronously in the
+  // click handler, before Angular renders the contextual content.
+  private openDrawer(mode: "preparation" | "evaluation"): void {
+    this.drawerMode.set(mode);
     this.actionError.set("");
-    this.drawerScope.set(this.store.drawerContext());
-    this.preparationTopicId.set(topicId);
-    this.preparationContent.set(topic.preparationContent);
+    try {
+      openSheetNativeDialog(this.sheetDrawer?.nativeElement);
+      console.info("PEDAGOGIE-003C-R3A: SHEETS_DRAWER_OPEN", mode);
+    } catch (error) {
+      // Keep an explicit in-page error instead of silently abandoning a click.
+      console.error("SHEETS_DRAWER_OPEN_FAILED", error);
+      this.actionError.set("sheets.drawer.openFailed");
+      this.closeDrawer();
+    }
   }
 
-  closePreparation(): void {
-    this.preparationTopicId.set("");
+  openPreparation(topicId: string): void {
+    this.drawerScope.set(this.store.drawerContext());
+    this.drawerMessage.set("");
+    this.preparationTopicId.set(topicId);
+    this.evaluationTopicId.set("");
+    const topic = this.allSheets().find(item => item.topicId === topicId);
     this.preparationContent.set("");
+    if (!topic || !this.store.confirmedTopicSnapshot()) {
+      this.drawerMessage.set("sheets.drawer.unavailable");
+    } else {
+      this.preparationContent.set(topic.preparationContent);
+    }
+    this.openDrawer("preparation");
   }
+
+  closeDrawer(): void {
+    this.drawerMode.set(null);
+    this.drawerScope.set("");
+    this.drawerMessage.set("");
+    this.preparationTopicId.set("");
+    this.evaluationTopicId.set("");
+    this.preparationContent.set("");
+    const dialog = this.sheetDrawer?.nativeElement;
+    if (dialog?.open) dialog.close();
+  }
+
+  closePreparation(): void { this.closeDrawer(); }
 
   updatePreparation(event: Event): void {
     this.preparationContent.set((event.target as HTMLTextAreaElement).value);
@@ -205,25 +236,24 @@ export class SheetsComponent {
     this.preparationSaving.set(true);
     try {
       if (await this.store.savePreparation(topicId, this.preparationContent(), submit) &&
-          this.drawerScope() === scope && this.preparationTopicId() === topicId) this.closePreparation();
+          this.drawerInScope() && this.drawerScope() === scope && this.preparationTopicId() === topicId) this.closePreparation();
     } finally { this.preparationSaving.set(false); }
   }
 
   openEvaluation(topicId = ""): void {
-    if (!this.canEvaluate() || !this.store.confirmedTopicSnapshot() || !this.selectedStudentId() || !this.sheetTotal() ||
-        (topicId && !this.allSheets().some(sheet => sheet.topicId === topicId))) {
-      this.actionError.set("sheets.drawer.unavailable");
-      return;
-    }
-    this.closePreparation();
-    this.actionError.set("");
     this.drawerScope.set(this.store.drawerContext());
+    this.drawerMessage.set("");
+    this.preparationTopicId.set("");
+    this.preparationContent.set("");
     this.evaluationTopicId.set(topicId);
-    this.evaluationOpen.set(true);
+    if (!this.canEvaluate()) {
+      this.drawerMessage.set("sheets.drawer.evaluationDenied");
+    } else if (!this.store.confirmedTopicSnapshot() || !this.selectedStudentId() || !this.sheetTotal() ||
+        (topicId && !this.allSheets().some(sheet => sheet.topicId === topicId))) {
+      this.drawerMessage.set("sheets.drawer.unavailable");
+    }
+    this.openDrawer("evaluation");
   }
 
-  closeEvaluation(): void {
-    this.evaluationOpen.set(false);
-    this.evaluationTopicId.set("");
-  }
+  closeEvaluation(): void { this.closeDrawer(); }
 }

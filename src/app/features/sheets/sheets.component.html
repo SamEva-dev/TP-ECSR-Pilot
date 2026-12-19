@@ -1,4 +1,4 @@
-<section class="ecsr-page">
+<section class="ecsr-page" data-ui-revision="PEDAGOGIE-003C-R3A">
   <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
     <div>
       <h1 class="ecsr-page-title">
@@ -30,7 +30,12 @@
     }
   </div>
 
-  @if (actionError()) { <p role="alert" class="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">{{ actionError() | t }}</p> }
+  @if (actionError()) {
+    <div role="alert" class="fixed bottom-4 right-4 z-[110] max-w-[min(420px,calc(100vw-2rem))] rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 shadow-lg">
+      <p>{{ actionError() | t }}</p>
+      <button type="button" class="mt-2 rounded-lg border px-3 py-1" (click)="actionError.set('')">{{ "sheets.preparation.close" | t }}</button>
+    </div>
+  }
 
   @if (!isStudent()) {
 
@@ -228,19 +233,28 @@
     }
     }
   </article>
+  <p class="mt-3 text-right text-xs text-slate-500">PEDAGOGIE-003C-R3A</p>
 </section>
 
-@if (evaluationOpen() && drawerInScope() && canEvaluate()) {
-  <app-evaluate-sheet-drawer
-    [initialStudentId]="selectedStudentId()"
-    [initialTopicId]="evaluationTopicId()"
-    (closed)="closeEvaluation()"
-  />
-}
-
-@if (preparationDrawerOpen()) {
-  <dialog appModalDrawer class="fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-full max-w-2xl overflow-y-auto bg-white p-0 text-[#172033] shadow-xl backdrop:bg-[#172033]/55"
-      aria-modal="true" [attr.aria-label]="'sheets.preparation.title' | t" (cancel)="$event.preventDefault(); closePreparation()">
+<!-- The shell remains mounted for every profile; native open is synchronous. -->
+<dialog #sheetDrawer data-testid="sheet-drawer"
+  class="fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-full max-w-[780px] overflow-y-auto bg-white p-0 text-[#172033] shadow-xl backdrop:bg-[#172033]/55"
+  aria-modal="true" [attr.aria-label]="(evaluationOpen() ? 'sheets.evaluation.title' : 'sheets.preparation.title') | t"
+  (cancel)="$event.preventDefault(); closeDrawer()">
+  @if (drawerVisible()) {
+    @if (drawerMessage() || !drawerInScope()) {
+      <div class="p-6" role="alert">
+        <h2 class="text-lg font-bold">{{ "sheets.preparation.title" | t }}</h2>
+        <p class="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">{{ (drawerMessage() || "sheets.drawer.contextChanged") | t }}</p>
+        <button type="button" class="mt-4 rounded-lg border px-4 py-2" (click)="closeDrawer()">{{ "sheets.preparation.close" | t }}</button>
+      </div>
+    } @else if (evaluationOpen()) {
+      @if (canEvaluate() && store.confirmedTopicSnapshot()) {
+        <app-evaluate-sheet-drawer [initialStudentId]="selectedStudentId()" [initialTopicId]="evaluationTopicId()" (closed)="closeEvaluation()" />
+      } @else {
+        <div class="p-6"><p role="status">{{ "sheets.drawer.unavailable" | t }}</p><button type="button" class="mt-4 rounded-lg border px-4 py-2" (click)="closeDrawer()">{{ "sheets.preparation.close" | t }}</button></div>
+      }
+    } @else {
     <section class="min-h-full p-6">
       @if (preparationTopic(); as selected) {
       <div class="flex items-start justify-between gap-3">
@@ -291,5 +305,6 @@
         <button type="button" class="mt-4 rounded-lg border px-4 py-2" (click)="closePreparation()">{{ "sheets.preparation.close" | t }}</button>
       }
     </section>
-  </dialog>
-}
+    }
+  }
+</dialog>

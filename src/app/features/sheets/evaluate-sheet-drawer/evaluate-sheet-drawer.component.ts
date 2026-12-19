@@ -10,7 +10,6 @@ import {
   signal,
 } from "@angular/core";
 import { drawerTopicId } from "../../../core/models/topic-followup";
-import { ModalDrawerDirective } from "../../../shared/ui/modal-drawer.directive";
 import { SheetsApiStoreService } from "../../../core/api-data/sheets-api-store.service";
 import { TranslatePipe } from "../../../core/i18n/translate.pipe";
 import {
@@ -37,7 +36,7 @@ export interface SheetEvaluationSavedEvent {
 
 @Component({
   selector: "app-evaluate-sheet-drawer",
-  imports: [TranslatePipe,ModalDrawerDirective],
+  imports: [TranslatePipe],
   templateUrl: "./evaluate-sheet-drawer.component.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
