@@ -479,94 +479,11 @@
       }
 
       @case ("sheets") {
-        @if (topicsAvailable()) {
-          <app-topic-followup-summary class="mt-4 block" [rows]="topicRows()" />
+        @if (sheetsEnrollment(); as target) {
+          <app-sheets class="mt-4 block" [lockedEnrollmentId]="target.enrollmentId"
+            [lockedCohortId]="target.cohortId" (progressChanged)="refreshAfterSheetProgress()" />
         } @else {
           <p role="status" class="mt-4 rounded-xl bg-slate-100 p-4 text-sm">{{ "learnerDashboard.unavailable" | t }}</p>
-        }
-        <article
-          class="mt-4 overflow-hidden rounded-[17px] border border-[#dfe5ec] bg-white p-5 shadow-sm"
-        >
-          <h2 class="text-[16px] font-bold">
-            {{ "studentDetail.sheets.title" | t }}
-          </h2>
-          <div class="mt-4 grid gap-2 sm:grid-cols-2">
-            <label class="block">
-              <span class="sr-only">{{ "sheets.filters.search" | t }}</span>
-              <input type="search" class="w-full rounded-xl border p-2 text-sm" [placeholder]="'sheets.filters.searchPlaceholder' | t" [value]="topicSearch()" (input)="topicSearch.set($any($event.target).value)" />
-            </label>
-            <label class="block">
-              <span class="sr-only">{{ "sheets.filters.status" | t }}</span>
-              <select class="w-full rounded-xl border p-2 text-sm" [value]="topicFilter()" (change)="topicFilter.set($any($event.target).value)">
-                <option value="all">{{ "sheets.filters.allStatuses" | t }}</option>
-                @for (status of ["not_started","in_progress","ready","presented","validated","rework"]; track status) {
-                  <option [value]="status">{{ "sheets.status." + status | t }}</option>
-                }
-              </select>
-            </label>
-          </div>
-          <div class="mt-4 max-h-[650px] overflow-auto">
-            <table class="min-w-[760px] w-full text-left text-[12px]">
-              <thead class="sticky top-0 bg-white">
-                <tr
-                  class="border-b border-[#e2e7ed] text-[10.5px] uppercase text-[#687589]"
-                >
-                  <th class="pb-2">{{ "sheets.table.number" | t }}</th>
-                  <th class="pb-2">
-                    {{ "studentDetail.sheets.columns.title" | t }}
-                  </th>
-                  <th class="pb-2">
-                    {{ "studentDetail.sheets.columns.prepared" | t }}
-                  </th>
-                  <th class="pb-2">
-                    {{ "studentDetail.sheets.columns.presented" | t }}
-                  </th>
-                  <th class="pb-2">
-                    {{ "studentDetail.sheets.columns.status" | t }}
-                  </th>
-                  @if (canViewPerformanceHistory()) { <th class="pb-2">{{ "execution.history" | t }}</th> }
-                </tr>
-              </thead>
-              <tbody>
-                @for (sheet of filteredTopics(); track sheet.topicId) {
-                  <tr class="border-b border-[#edf1f5]">
-                    <td class="py-3 font-bold">{{ sheet.number > 0 ? sheet.number : "—" }}</td>
-                    <td class="py-3 font-semibold">{{ sheet.titleKey | t }}</td>
-                    <td class="py-3 text-[#748094]">
-                      {{ formatDate(sheet.preparationDate) }}
-                    </td>
-                    <td class="py-3 text-[#748094]">
-                      {{ formatDate(sheet.presentationDate) }}
-                      @if (sheet.presentationDate && sheet.durationMinutes > 0) { <p class="text-xs">{{ sheet.durationMinutes }} min · {{ sheet.evaluator }}</p> }
-
-                    </td>
-                    <td class="py-3">
-                      <span
-                        [class]="
-                          'rounded-full px-2.5 py-1 text-[10.5px] font-semibold ' +
-                          sheetStatusClasses(sheet.status)
-                        "
-                        >{{ "sheets.status." + sheet.status | t }}</span
-                      >
-                    </td>
-                    @if (canViewPerformanceHistory()) {
-                      <td class="py-3"><button type="button" class="rounded-lg bg-blue-50 px-3 py-1.5 font-semibold text-blue-800" (click)="topicHistoryId.set(sheet.topicId)" [attr.aria-pressed]="topicHistoryId() === sheet.topicId">{{ "execution.history" | t }}</button></td>
-                    }
-                  </tr>
-                } @empty {
-                  <tr><td class="py-4 text-slate-600" [attr.colspan]="canViewPerformanceHistory() ? 6 : 5">{{ (topicsAvailable() ? "sheets.empty.title" : "learnerDashboard.unavailable") | t }}</td></tr>
-                }
-              </tbody>
-            </table>
-          </div>
-        </article>
-        @if (canViewPerformanceHistory() && s.enrollmentId) {
-        @if (selectedHistoryTopic(); as topic) {
-          <article class="mt-4 rounded-xl border border-blue-100 bg-blue-50 p-4">
-            <div class="flex items-center justify-between gap-2"><h2 class="font-bold text-blue-900">{{ topic.titleKey | t }}</h2><button type="button" class="rounded-lg border bg-white px-3 py-1.5 text-sm" (click)="topicHistoryId.set('')">{{ "sheets.preparation.close" | t }}</button></div>
-            <app-learner-performance-history [enrollmentId]="s.enrollmentId" [topicId]="topic.topicId" />
-          </article>
-        }
         }
       }
 

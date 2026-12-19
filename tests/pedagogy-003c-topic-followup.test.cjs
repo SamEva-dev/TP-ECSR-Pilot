@@ -29,9 +29,11 @@ test('topic identity wins over number, ambiguous number cannot silently select a
   assert.equal(resolveTopic(data,undefined,42).topicId,'c');
 });
 test('sheets and dossier share status summary and history filters by exact topic identity',()=>{
-  for(const name of ['features/sheets/sheets.component.html','features/students/student-detail/student-detail.component.html']){
-    const s=read('src/app/'+name);assert.match(s,/app-topic-followup-summary/);assert.match(s,/\[topicId\]="(?:selected|topic).topicId"/);
-  }
+  const shared=read('src/app/features/sheets/sheets.component.html');
+  assert.match(shared,/app-topic-followup-summary/);
+  assert.match(shared,/\[topicId\]="selected.topicId"/);
+  const dossier=read('src/app/features/students/student-detail/student-detail.component.html');
+  assert.match(dossier,/<app-sheets[^>]*\[lockedEnrollmentId\]="target.enrollmentId"/);
   assert.match(read('src/app/features/session-execution/learner-performance-history.component.ts'),/row.performance.topicId===this.topicId\(\)/);
 });
 test('self topic enrollment scoped to selected cohort, stale responses guarded including writes',()=>{

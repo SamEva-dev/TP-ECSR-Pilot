@@ -55,3 +55,13 @@ export function sheetDrawerInScope(openedScope: string, currentScope: string): b
 export function drawerTopicId<T extends {topicId: string}>(rows: readonly T[], requested: string, current: string): string {
   return requested || (current && rows.some(row => row.topicId === current) ? current : (rows[0]?.topicId ?? ""));
 }
+
+/** In a dossier, the API receipt must match both the confirmed enrollment and
+ * its cohort. A different learner in the same cohort is never a fallback. */
+export function matchesSheetDossierEnrollment(
+  row: {enrollmentId: string; cohortId: string},
+  locked: {enrollmentId: string; cohortId: string} | null,
+): boolean {
+  return !locked?.enrollmentId || (!!locked.cohortId &&
+    row.enrollmentId === locked.enrollmentId && row.cohortId === locked.cohortId);
+}

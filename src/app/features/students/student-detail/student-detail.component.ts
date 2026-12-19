@@ -1,5 +1,5 @@
 import { validTopicRows } from "../../../core/models/topic-followup";
-import { TopicFollowupSummaryComponent } from "../../../shared/ui/topic-followup-summary.component";
+import { SheetsComponent } from "../../sheets/sheets.component";
 import { ccpLabel, validAcquisitionProgress } from "../../../core/models/competency-acquisition";
 import { AcquisitionCountsComponent } from "../../../shared/ui/acquisition-counts.component";
 import { LearnerDashboardSummaryComponent } from "../../../shared/ui/learner-dashboard-summary.component";
@@ -61,7 +61,7 @@ interface ExamCandidateView {
 
 @Component({
   selector: 'app-student-detail',
-  imports: [RouterLink, TranslatePipe, DatePipe, ProgressBarComponent, FormsModule, LearnerPerformanceHistoryComponent, LearnerDashboardSummaryComponent, AcquisitionCountsComponent, TopicFollowupSummaryComponent],
+  imports: [RouterLink, TranslatePipe, DatePipe, ProgressBarComponent, FormsModule, LearnerPerformanceHistoryComponent, LearnerDashboardSummaryComponent, AcquisitionCountsComponent, SheetsComponent],
   templateUrl: './student-detail.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -216,6 +216,15 @@ export class StudentDetailComponent {
       (!query || row.titleKey.toLowerCase().includes(query) || String(row.number) === query));
   });
   readonly selectedHistoryTopic = computed(() => this.topicRows().find(row => row.topicId === this.topicHistoryId()));
+  readonly sheetsEnrollment = computed(() => {
+    if (!this.detailAvailable() || !this.access.can("sheets.view")) return null;
+    const detail = this.detail();
+    if (!detail?.enrollmentId || detail.enrollmentId === "00000000-0000-0000-0000-000000000000" || !detail.cohortId) return null;
+    return {enrollmentId: detail.enrollmentId, cohortId: detail.cohortId};
+  });
+  refreshAfterSheetProgress(): void {
+    void this.load(this.isSelfView(), this.workspace.cohort()?.apiId ?? "");
+  }
   get sheets(): PedagogicalSheet[] { return this.mapSheets(this.detail()); }
   get drivingHistory(): DrivingHistoryItem[] { return this.mapDriving(this.detail()); }
   readonly uploadingAgreement = signal(false);

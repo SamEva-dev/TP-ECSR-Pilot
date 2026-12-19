@@ -1,8 +1,11 @@
-<section class="ecsr-page" data-ui-revision="PEDAGOGIE-003C-R3A">
+<section class="ecsr-page" data-ui-revision="PEDAGOGIE-003C-R4A">
   <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
     <div>
+      @if (embedded()) {
+        <h2 class="text-lg font-bold text-[#172033]">{{ "studentDetail.sheets.title" | t }}</h2>
+      } @else {
       <h1 class="ecsr-page-title">
-        {{ "sheets.title" | t }} ({{ store.dataAvailable() ? sheetTotal() : "—" }})
+        {{ "sheets.title" | t }} ({{ viewDataAvailable() ? sheetTotal() : "—" }})
       </h1>
       <p class="ecsr-page-subtitle">
         {{
@@ -16,12 +19,13 @@
                 }
         }}
       </p>
+      }
     </div>
     @if (canEvaluate()) {
       <button
         type="button"
         (click)="openEvaluation()"
-        [disabled]="!store.confirmedTopicSnapshot() || !sheetTotal()"
+        [disabled]="!viewSnapshot() || !sheetTotal()"
         class="ecsr-primary-action self-start sm:self-auto"
       >
         <i class="ph ph-presentation-chart text-[17px]"></i>
@@ -37,7 +41,7 @@
     </div>
   }
 
-  @if (!isStudent()) {
+  @if (!isStudent() && !embedded()) {
 
   @if (!store.selectedCohortId()) {
     <div class="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm" role="status">
@@ -60,7 +64,7 @@
   }
   }
 
-  @if (store.dataAvailable()) {
+  @if (viewDataAvailable()) {
     <app-topic-followup-summary class="mt-5 block" [rows]="allSheets()" />
   } @else {
     <div role="status" class="mt-4 rounded-xl border bg-slate-50 p-4 text-sm">
@@ -80,7 +84,7 @@
 
     <div
       [class]="
-        isStudent()
+        (isStudent() || embedded())
           ? 'mt-4 grid gap-3 sm:grid-cols-2'
           : 'mt-4 grid gap-3 sm:grid-cols-3'
       "
@@ -116,7 +120,7 @@
         ></i>
       </label>
 
-      @if (!isStudent()) {
+      @if (!isStudent() && !embedded()) {
         <label class="relative block">
           <span class="sr-only">{{ "sheets.filters.student" | t }}</span>
           <select
@@ -137,13 +141,13 @@
       }
     </div>
 
-    @if (store.confirmedTopicSnapshot() && allSheets().length) {
+    @if (viewSnapshot() && allSheets().length) {
       <app-documentary-topic-map [rows]="documentaryRows()" [matchingIds]="documentaryMatchingIds()"
         [filters]="documentaryFilters()" (filtersChange)="documentaryFilters.set($event)"
         [openTopics]="true" (topicOpened)="openPreparation($event)" />
     }
 
-    @if (store.confirmedTopicSnapshot()) {
+    @if (viewSnapshot()) {
     <div class="mt-3 overflow-x-auto">
       <table class="w-full min-w-[900px] text-left text-[12.5px]">
         <thead>
@@ -233,7 +237,7 @@
     }
     }
   </article>
-  <p class="mt-3 text-right text-xs text-slate-500">PEDAGOGIE-003C-R3A</p>
+  <p class="mt-3 text-right text-xs text-slate-500">PEDAGOGIE-003C-R4A</p>
 </section>
 
 <!-- The shell remains mounted for every profile; native open is synchronous. -->
@@ -249,8 +253,8 @@
         <button type="button" class="mt-4 rounded-lg border px-4 py-2" (click)="closeDrawer()">{{ "sheets.preparation.close" | t }}</button>
       </div>
     } @else if (evaluationOpen()) {
-      @if (canEvaluate() && store.confirmedTopicSnapshot()) {
-        <app-evaluate-sheet-drawer [initialStudentId]="selectedStudentId()" [initialTopicId]="evaluationTopicId()" (closed)="closeEvaluation()" />
+      @if (canEvaluate() && viewSnapshot()) {
+        <app-evaluate-sheet-drawer [initialStudentId]="selectedStudentId()" [initialTopicId]="evaluationTopicId()" (closed)="closeEvaluation()" (evaluationSaved)="progressChanged.emit()" />
       } @else {
         <div class="p-6"><p role="status">{{ "sheets.drawer.unavailable" | t }}</p><button type="button" class="mt-4 rounded-lg border px-4 py-2" (click)="closeDrawer()">{{ "sheets.preparation.close" | t }}</button></div>
       }

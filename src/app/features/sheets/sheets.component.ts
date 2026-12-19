@@ -11,6 +11,8 @@ import {
   computed,
   effect,
   inject,
+  input,
+  output,
   signal,
   untracked,
 } from "@angular/core";
@@ -30,6 +32,7 @@ import { EvaluateSheetDrawerComponent } from "./evaluate-sheet-drawer/evaluate-s
 
 @Component({
   selector: "app-sheets",
+  providers: [SheetsApiStoreService],
   imports: [LearnerPerformanceHistoryComponent,TranslatePipe, EvaluateSheetDrawerComponent, TopicFollowupSummaryComponent, DocumentaryTopicMapComponent, DocumentaryTopicBadgeComponent],
   templateUrl: "./sheets.component.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -42,6 +45,14 @@ export class SheetsComponent {
   readonly store = inject(SheetsApiStoreService);
   private readonly translate = inject(TranslateService);
 
+  readonly lockedEnrollmentId = input("");
+  readonly lockedCohortId = input("");
+  readonly embedded = computed(() => !!this.lockedEnrollmentId());
+  readonly targetMatches = computed(() => this.store.scopeMatches(this.lockedEnrollmentId(), this.lockedCohortId()) &&
+    (!this.embedded() || this.selectedStudentId() === this.lockedEnrollmentId()));
+  readonly viewSnapshot = computed(() => this.targetMatches() && this.store.confirmedTopicSnapshot());
+  readonly viewDataAvailable = computed(() => this.targetMatches() && this.store.dataAvailable());
+  readonly progressChanged = output<void>();
   readonly students = this.store.students;
   readonly statuses = ALL_SHEET_STATUSES;
   readonly query = signal("");
@@ -59,15 +70,19 @@ export class SheetsComponent {
   readonly preparationSaving = signal(false);
   readonly drawerScope = signal("");
   readonly actionError = signal("");
-  readonly drawerInScope = computed(() => !this.drawerMessage() && sheetDrawerInScope(this.drawerScope(), this.store.drawerContext()));
+  readonly drawerInScope = computed(() => this.targetMatches() && !this.drawerMessage() && sheetDrawerInScope(this.drawerScope(), this.store.drawerContext()));
   readonly preparationDrawerOpen = computed(() => this.drawerMode() === "preparation" && this.drawerInScope() && !!this.preparationTopicId());
-  readonly preparationTopic = computed(() => this.preparationDrawerOpen() && this.store.confirmedTopicSnapshot() ? this.allSheets().find(item => item.topicId === this.preparationTopicId()) : undefined);
-  readonly preparationEditable = computed(() => this.isStudent() && this.store.dataAvailable() &&
+  readonly preparationTopic = computed(() => this.preparationDrawerOpen() && this.viewSnapshot() ? this.allSheets().find(item => item.topicId === this.preparationTopicId()) : undefined);
+  readonly preparationEditable = computed(() => this.isStudent() && this.viewDataAvailable() &&
     ["not_started", "in_progress", "rework"].includes(this.preparationTopic()?.status ?? ""));
   readonly sheetTotal = this.store.sheetTotal;
 
   constructor() {
-    this.store.retryRoster();
+    effect(() => {
+      const enrollmentId = this.lockedEnrollmentId();
+      const cohortId = this.lockedCohortId();
+      untracked(() => this.store.configureScope(enrollmentId, cohortId));
+    });
     effect(() => {
       const scope = this.store.drawerContext();
       untracked(() => {
@@ -188,7 +203,7 @@ export class SheetsComponent {
     this.actionError.set("");
     try {
       openSheetNativeDialog(this.sheetDrawer?.nativeElement);
-      console.info("PEDAGOGIE-003C-R3A: SHEETS_DRAWER_OPEN", mode);
+      console.info("PEDAGOGIE-003C-R4A: SHEETS_DRAWER_OPEN", mode);
     } catch (error) {
       // Keep an explicit in-page error instead of silently abandoning a click.
       console.error("SHEETS_DRAWER_OPEN_FAILED", error);
@@ -204,7 +219,7 @@ export class SheetsComponent {
     this.evaluationTopicId.set("");
     const topic = this.allSheets().find(item => item.topicId === topicId);
     this.preparationContent.set("");
-    if (!topic || !this.store.confirmedTopicSnapshot()) {
+    if (!topic || !this.viewSnapshot()) {
       this.drawerMessage.set("sheets.drawer.unavailable");
     } else {
       this.preparationContent.set(topic.preparationContent);
@@ -236,7 +251,10 @@ export class SheetsComponent {
     this.preparationSaving.set(true);
     try {
       if (await this.store.savePreparation(topicId, this.preparationContent(), submit) &&
-          this.drawerInScope() && this.drawerScope() === scope && this.preparationTopicId() === topicId) this.closePreparation();
+          this.drawerInScope() && this.drawerScope() === scope && this.preparationTopicId() === topicId) {
+        this.progressChanged.emit();
+        this.closePreparation();
+      }
     } finally { this.preparationSaving.set(false); }
   }
 
@@ -248,7 +266,7 @@ export class SheetsComponent {
     this.evaluationTopicId.set(topicId);
     if (!this.canEvaluate()) {
       this.drawerMessage.set("sheets.drawer.evaluationDenied");
-    } else if (!this.store.confirmedTopicSnapshot() || !this.selectedStudentId() || !this.sheetTotal() ||
+    } else if (!this.viewSnapshot() || !this.selectedStudentId() || !this.sheetTotal() ||
         (topicId && !this.allSheets().some(sheet => sheet.topicId === topicId))) {
       this.drawerMessage.set("sheets.drawer.unavailable");
     }

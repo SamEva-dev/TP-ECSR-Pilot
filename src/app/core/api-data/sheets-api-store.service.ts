@@ -1,4 +1,4 @@
-import { canEvaluateLearnerTopic, resolveTopic, validTopicRows } from "../models/topic-followup";
+import { canEvaluateLearnerTopic, matchesSheetDossierEnrollment, resolveTopic, validTopicRows } from "../models/topic-followup";
 import { ReportingApiService } from "../reporting/reporting-api.service";
 import {
   Injectable,
@@ -63,6 +63,19 @@ export class SheetsApiStoreService {
   private readonly learnersSignal = signal<LearnerProfileApi[]>([]);
   private readonly topicsSignal = signal<PedagogicalSheet[]>([]);
   private readonly selectedEnrollmentSignal = signal("");
+  // Each SheetsComponent supplies its own scope. Null means not configured yet;
+  // an empty enrollment explicitly means the standalone roster screen.
+  private readonly configuredScope = signal<{enrollmentId: string; cohortId: string} | null>(null);
+  scopeMatches(enrollmentId: string, cohortId: string): boolean {
+    const current = this.configuredScope();
+    return !!current && current.enrollmentId === enrollmentId && current.cohortId === cohortId;
+  }
+  configureScope(enrollmentId: string, cohortId: string): void {
+    const next = {enrollmentId: this.text(enrollmentId), cohortId: this.text(cohortId)};
+    const current = this.configuredScope();
+    if (current?.enrollmentId === next.enrollmentId && current.cohortId === next.cohortId) return;
+    this.configuredScope.set(next);
+  }
 
   readonly selectedCohortId = computed(() => this.text(this.workspace.cohort()?.id));
   readonly cohortChoices = computed(() => this.workspace.contextCohorts());
@@ -130,7 +143,7 @@ export class SheetsApiStoreService {
         this.loadError.set(false);
         this.topicsError.set(false);
 
-        if (!ready || !cohortApiIds.length || (selfOnly && !this.workspace.cohort()?.apiId)) { this.loading.set(false); return; }
+        if (!this.configuredScope() || !ready || !cohortApiIds.length || (selfOnly && !this.workspace.cohort()?.apiId)) { this.loading.set(false); return; }
         void this.loadLearners(cohortApiIds, selfOnly, generation);
       });
     });
@@ -149,6 +162,8 @@ export class SheetsApiStoreService {
 
   selectStudent(enrollmentId: string): void {
     const normalized = this.text(enrollmentId);
+    const locked = this.configuredScope()?.enrollmentId;
+    if (locked && normalized !== locked) return;
     if (normalized === this.selectedEnrollmentSignal()) return;
     if (normalized && (this.confirmedRosterContext() !== this.contextKey() || !this.students().some(item => item.id === normalized))) return;
     ++this.topicsGeneration;
@@ -311,7 +326,7 @@ export class SheetsApiStoreService {
 
   private contextKey(): string {
     const user = this.session.session();
-    return JSON.stringify([user?.userId, user?.organizationId, this.session.role(), this.workspace.selection(), this.contextCohortIds(), [...(user?.roles ?? [])].sort(), [...(user?.permissions ?? [])].sort()]);
+    return JSON.stringify([user?.userId, user?.organizationId, this.session.role(), this.workspace.selection(), this.contextCohortIds().sort(), this.configuredScope(), [...(user?.roles ?? [])].sort(), [...(user?.permissions ?? [])].sort()]);
   }
 
   private async ownLearner(cohortId: string): Promise<LearnerProfileApi[]> {
@@ -330,11 +345,19 @@ export class SheetsApiStoreService {
     this.loading.set(true);
     const context = this.contextKey();
     try {
+      const locked = this.configuredScope();
+      // The dossier comes with a verified enrollment and cohort. Fetch exactly
+      // that enrollment, never the first row of a promotion or another learner.
+      if (locked?.enrollmentId && (!locked.cohortId || !cohortApiIds.includes(locked.cohortId))) {
+        throw new Error("SHEET_DOSSIER_COHORT_OUT_OF_SCOPE");
+      }
       const outcomes = selfOnly
-        ? [{ status: "fulfilled" as const, value: await this.ownLearner(cohortApiIds[0]) }]
-        : await Promise.allSettled(
-            cohortApiIds.map((id) => firstValueFrom(this.api.cohortLearners(id))),
-          );
+        ? [{ status: "fulfilled" as const, value: await this.ownLearner(locked?.cohortId || cohortApiIds[0]) }]
+        : locked?.enrollmentId
+          ? [{ status: "fulfilled" as const, value: [await firstValueFrom(this.api.enrollment(locked.enrollmentId))] }]
+          : await Promise.allSettled(
+              cohortApiIds.map((id) => firstValueFrom(this.api.cohortLearners(id))),
+            );
       const failed = outcomes.some((result) => result.status === "rejected");
       const rows = outcomes.flatMap((result) =>
         result.status === "fulfilled" && Array.isArray(result.value)
@@ -349,13 +372,15 @@ export class SheetsApiStoreService {
             rows.map((row) => {
               const learner = this.normalizeLearner(row);
               return [learner.enrollmentId, learner] as const;
-            }).filter(([id, learner]) => Boolean(id) && (selfOnly || cohortApiIds.includes(learner.cohortId))),
+            }).filter(([id, learner]) => Boolean(id) && (selfOnly || cohortApiIds.includes(learner.cohortId)) &&
+              matchesSheetDossierEnrollment(learner, locked)),
           ).values(),
         ),
       );
+      const lockedUnavailable = !!locked?.enrollmentId && this.learnersSignal().length !== 1;
       this.confirmedRosterContext.set(context);
-      this.loadError.set(failed);
-      if (failed) this.notifications.error("sheets.real.rosterFailed", "/fiches");
+      this.loadError.set(failed || lockedUnavailable);
+      if (failed || lockedUnavailable) this.notifications.error("sheets.real.rosterFailed", "/fiches");
 
       const current = this.selectedEnrollmentSignal();
       const selected = this.learnersSignal().some(
