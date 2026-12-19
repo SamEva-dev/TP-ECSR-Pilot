@@ -13,7 +13,7 @@
             <dd class="mt-1 break-words text-[33px] leading-tight font-extrabold tabular-nums tracking-tight sm:text-[38px]">{{ minutes(row.completedMinutes) }}</dd>
           </div>
           <div class="rounded-xl bg-white/10 p-3">
-            <dt class="text-xs text-blue-100">{{ "learnerDashboard.planned" | t }}</dt>
+            <dt class="text-xs text-blue-100">{{ "trainingVolume.target" | t }}</dt>
             <dd class="mt-1 font-bold tabular-nums sm:text-lg">{{ minutes(row.plannedMinutes) }}</dd>
           </div>
           <div class="rounded-xl bg-[#ffedc5] p-3 text-[#754a05]">
@@ -25,7 +25,7 @@
       <dl class="grid grid-cols-1 gap-2 p-4 sm:grid-cols-3">
         <div class="flex min-w-0 items-center gap-2 rounded-xl bg-blue-50 p-3 sm:flex-col sm:items-start">
           <i class="ph ph-chalkboard-teacher text-xl text-blue-700" aria-hidden="true"></i>
-          <div class="min-w-0"><dt class="text-xs text-slate-600">{{ "studentDetail.hours.categories.classroom" | t }}</dt><dd class="mt-1 font-bold text-blue-900 tabular-nums">{{ minutes(row.classroomMinutes) }}</dd></div>
+          <div class="min-w-0"><dt class="text-xs text-slate-600">{{ "trainingVolume.otherActivities" | t }}</dt><dd class="mt-1 font-bold text-blue-900 tabular-nums">{{ minutes(row.classroomMinutes) }}</dd></div>
         </div>
         <div class="flex min-w-0 items-center gap-2 rounded-xl bg-violet-50 p-3 sm:flex-col sm:items-start">
           <i class="ph ph-car text-xl text-violet-700" aria-hidden="true"></i>
@@ -93,6 +93,10 @@
         <div class="min-w-0 rounded-xl bg-amber-50 p-3"><dt class="text-xs text-amber-900">{{ "studentDetail.overview.rework" | t }}</dt><dd class="mt-2 text-2xl font-extrabold text-amber-900 tabular-nums">{{ count(row.reworkTopics) }}</dd></div>
       </dl>
     </article>
+    <details class="min-w-0 rounded-[20px] border border-slate-200 bg-white p-4 lg:col-span-2">
+      <summary class="cursor-pointer font-semibold text-blue-900">{{ 'trainingVolume.expand' | t }}</summary>
+      <div class="mt-4"><app-learner-training-volume [summary]="row" /></div>
+    </details>
   </section>
 } @else {
   <p role="status" class="rounded-[20px] border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700"><i class="ph ph-info mr-2" aria-hidden="true"></i>{{ "learnerDashboard.unavailable" | t }}</p>

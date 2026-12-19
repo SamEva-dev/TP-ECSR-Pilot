@@ -1,4 +1,39 @@
 {
+  "trainingVolume": {
+    "title": "Hours by activity",
+    "target": "Curriculum target",
+    "expand": "View detailed hours and performances",
+    "otherActivities": "Other training activities",
+    "expected": "Expected (recorded)",
+    "present": "Recorded attendance",
+    "attendanceHint": "Hours come from recorded attendance for sessions whose scheduled start has passed and that are not cancelled. Pending attendance and future bookings are excluded. The curriculum target is separate.",
+    "attendanceTotal": "Total attendance",
+    "workplace": "Completed workplace training",
+    "workplaceHint": "Workplace training hours replace internship-session attendance in the training total; they are not added to it.",
+    "creditedTotal": "Total credited training time",
+    "performanceTitle": "Timed individual performances",
+    "performanceHint": "Durations of stopped individual performances or performances that reached the timer limit. These are not added to attendance hours.",
+    "performanceCount": "Count",
+    "duration": "Actual duration",
+    "noPerformances": "No completed individual performance.",
+    "unavailable": "Detailed hours unavailable. Refresh the page or check the server version.",
+    "categories": {
+      "classroom": "Classroom",
+      "distance": "Distance learning",
+      "driving": "Driving",
+      "evaluation": "Assessment",
+      "internship": "Internship (sessions)",
+      "presentation": "Presentations",
+      "catchup": "Catch-up",
+      "sensitization": "Awareness",
+      "event": "Event"
+    },
+    "kinds": {
+      "presentation": "Presentations",
+      "practice": "Practice",
+      "driving": "Driving"
+    }
+  },
   "topicFollowup": { "lastDuration": "Last duration", "started": "Topics started", "validationRate": "Topic validation rate", "feedback": "Learning feedback", "positive": "Strengths", "improvements": "Areas for improvement"} ,
   "acquisition": { "pedagogicalOnly": "Learning progress does not constitute official CCP certification by the examination panel." },
   "learnerDashboard": {

@@ -1,0 +1,94 @@
+<section class="min-w-0 space-y-4" [attr.aria-label]="'trainingVolume.title' | t">
+  @if (summary(); as row) {
+    @if (showTotals()) {
+      <div class="grid grid-cols-2 gap-3 xl:grid-cols-4">
+        <article class="rounded-2xl bg-slate-100 p-4 text-slate-800">
+          <p class="text-xs">{{ 'trainingVolume.target' | t }}</p>
+          <p class="mt-2 text-xl font-extrabold tabular-nums">{{ minutes(row.plannedMinutes) }}</p>
+        </article>
+        <article class="rounded-2xl bg-blue-50 p-4 text-blue-900">
+          <p class="text-xs">{{ 'learnerDashboard.completed' | t }}</p>
+          <p class="mt-2 text-xl font-extrabold tabular-nums">{{ minutes(row.completedMinutes) }}</p>
+        </article>
+        <article class="rounded-2xl bg-violet-50 p-4 text-violet-900">
+          <p class="text-xs">{{ 'studentDetail.hours.remaining' | t }}</p>
+          <p class="mt-2 text-xl font-extrabold tabular-nums">{{ minutes(remaining()) }}</p>
+        </article>
+        <article class="rounded-2xl bg-amber-50 p-4 text-amber-900">
+          <p class="text-xs">{{ 'learnerDashboard.catchup' | t }}</p>
+          <p class="mt-2 text-xl font-extrabold tabular-nums">{{ minutes(row.catchupMinutes) }}</p>
+        </article>
+      </div>
+    }
+    @if (detail(); as volume) {
+      <article class="rounded-[20px] border border-blue-100 bg-white p-5 shadow-sm">
+        <h2 class="flex items-center gap-2 text-base font-bold text-slate-900">
+          <i class="ph ph-chart-bar text-xl text-blue-700" aria-hidden="true"></i>{{ 'trainingVolume.title' | t }}
+        </h2>
+        <p class="mt-1 text-xs text-slate-600">{{ 'trainingVolume.attendanceHint' | t }}</p>
+        <div class="mt-4 overflow-x-auto">
+          <table class="w-full min-w-[520px] text-left text-sm">
+            <thead class="border-b border-slate-200 text-xs text-slate-600">
+              <tr><th scope="col" class="py-2">{{ 'studentDetail.hours.columns.category' | t }}</th>
+                <th scope="col" class="py-2 text-right">{{ 'trainingVolume.expected' | t }}</th>
+                <th scope="col" class="py-2 text-right">{{ 'trainingVolume.present' | t }}</th>
+                <th scope="col" class="py-2 text-right">{{ 'learnerDashboard.catchup' | t }}</th></tr>
+            </thead>
+            <tbody>
+              @for (activity of volume.activities; track activity.category) {
+                <tr class="border-b border-slate-100">
+                  <th scope="row" class="py-3 font-medium">{{ 'trainingVolume.categories.' + activity.category | t }}</th>
+                  <td class="py-3 text-right tabular-nums">{{ minutes(activity.expectedMinutes) }}</td>
+                  <td class="py-3 text-right font-semibold text-blue-900 tabular-nums">{{ minutes(activity.presentMinutes) }}</td>
+                  <td class="py-3 text-right tabular-nums">{{ minutes(activity.catchupMinutes) }}</td>
+                </tr>
+              }
+            </tbody>
+            <tfoot class="bg-blue-50 font-semibold text-blue-900">
+              <tr><th scope="row" class="py-3 pl-2">{{ 'trainingVolume.attendanceTotal' | t }}</th>
+                <td class="py-3 text-right tabular-nums">{{ minutes(row.attendanceExpectedMinutes) }}</td>
+                <td class="py-3 text-right tabular-nums">{{ minutes(row.attendancePresentMinutes) }}</td>
+                <td class="py-3 text-right tabular-nums">{{ minutes(row.catchupMinutes) }}</td></tr>
+            </tfoot>
+          </table>
+        </div>
+        @if (volume.workplaceCompletedMinutes !== null) {
+          <div class="mt-4 rounded-xl bg-teal-50 p-3 text-sm text-teal-900">
+            <p class="font-semibold">{{ 'trainingVolume.workplace' | t }} : {{ minutes(volume.workplaceCompletedMinutes) }}</p>
+            <p class="mt-1 text-xs">{{ 'trainingVolume.workplaceHint' | t }}</p>
+          </div>
+        }
+        <p class="mt-3 text-xs text-slate-600">{{ 'trainingVolume.creditedTotal' | t }} : <strong>{{ minutes(row.completedMinutes) }}</strong></p>
+      </article>
+      <article class="rounded-[20px] border border-violet-100 bg-white p-5 shadow-sm">
+        <h2 class="flex items-center gap-2 text-base font-bold text-slate-900"><i class="ph ph-timer text-xl text-violet-700" aria-hidden="true"></i>{{ 'trainingVolume.performanceTitle' | t }}</h2>
+        <p class="mt-1 text-xs text-slate-600">{{ 'trainingVolume.performanceHint' | t }}</p>
+        @if (volume.individualPerformances.length) {
+          <div class="mt-4 overflow-x-auto">
+            <table class="w-full min-w-[360px] text-left text-sm">
+              <thead class="border-b border-slate-200 text-xs text-slate-600"><tr>
+                <th scope="col" class="py-2">{{ 'studentDetail.hours.columns.category' | t }}</th>
+                <th scope="col" class="py-2 text-right">{{ 'trainingVolume.performanceCount' | t }}</th>
+                <th scope="col" class="py-2 text-right">{{ 'trainingVolume.duration' | t }}</th></tr></thead>
+              <tbody>
+                @for (performance of volume.individualPerformances; track performance.kind) {
+                  <tr class="border-b border-slate-100">
+                    <th scope="row" class="py-3 font-medium">{{ 'trainingVolume.kinds.' + performance.kind | t }}</th>
+                    <td class="py-3 text-right tabular-nums">{{ count(performance.count) }}</td>
+                    <td class="py-3 text-right font-semibold text-violet-900 tabular-nums">{{ seconds(performance.durationSeconds) }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <p class="mt-4 rounded-xl bg-slate-50 p-3 text-sm text-slate-600">{{ 'trainingVolume.noPerformances' | t }}</p>
+        }
+      </article>
+    } @else {
+      <p role="status" class="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm">{{ 'trainingVolume.unavailable' | t }}</p>
+    }
+  } @else {
+    <p role="status" class="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm">{{ 'learnerDashboard.unavailable' | t }}</p>
+  }
+</section>

@@ -1,4 +1,39 @@
 {
+  "trainingVolume": {
+    "title": "Volumes par activité",
+    "target": "Objectif du référentiel",
+    "expand": "Consulter le détail des heures et prestations",
+    "otherActivities": "Autres activités de formation",
+    "expected": "Attendu (saisi)",
+    "present": "Présence saisie",
+    "attendanceHint": "Les heures proviennent des présences renseignées sur des séances dont le créneau a commencé et qui ne sont pas annulées. Les présences en attente et les réservations futures ne sont pas comptées. L’objectif du référentiel est distinct.",
+    "attendanceTotal": "Total des présences",
+    "workplace": "Stage réalisé (suivi en entreprise)",
+    "workplaceHint": "Le volume de stage du suivi en entreprise remplace les présences de type stage dans le total de formation ; il ne s’y ajoute pas.",
+    "creditedTotal": "Total réalisé retenu pour la formation",
+    "performanceTitle": "Prestations individuelles chronométrées",
+    "performanceHint": "Durées des prestations individuelles arrêtées ou arrivées à la limite du chronomètre. Elles ne s’ajoutent pas aux heures de présence.",
+    "performanceCount": "Nombre",
+    "duration": "Durée réelle",
+    "noPerformances": "Aucune prestation individuelle terminée.",
+    "unavailable": "Détail des volumes indisponible. Actualisez la page ou vérifiez la version du serveur.",
+    "categories": {
+      "classroom": "Salle",
+      "distance": "Formation à distance",
+      "driving": "Conduite",
+      "evaluation": "Évaluation",
+      "internship": "Stage (séances)",
+      "presentation": "Exposés",
+      "catchup": "Rattrapage",
+      "sensitization": "Sensibilisation",
+      "event": "Événement"
+    },
+    "kinds": {
+      "presentation": "Exposés",
+      "practice": "Pratique",
+      "driving": "Conduite"
+    }
+  },
   "topicFollowup": { "lastDuration": "Dernière durée", "started": "Thèmes commencés", "validationRate": "Taux de validation des thèmes", "feedback": "Retour pédagogique", "positive": "Points positifs", "improvements": "Axes d’amélioration"} ,
   "acquisition": { "pedagogicalOnly": "Progression pédagogique : elle ne vaut pas validation officielle du CCP par le jury." },
   "learnerDashboard": {

@@ -2,6 +2,7 @@ import { validTopicRows } from "../../../core/models/topic-followup";
 import { SheetsComponent } from "../../sheets/sheets.component";
 import { ccpLabel, validAcquisitionProgress } from "../../../core/models/competency-acquisition";
 import { AcquisitionCountsComponent } from "../../../shared/ui/acquisition-counts.component";
+import { LearnerTrainingVolumeComponent } from "../../../shared/ui/learner-training-volume.component";
 import { LearnerDashboardSummaryComponent } from "../../../shared/ui/learner-dashboard-summary.component";
 import { LearnerPerformanceHistoryComponent } from "../../session-execution/learner-performance-history.component";
 import { inApiScope } from "../../../core/workspace/context-scope";
@@ -61,7 +62,7 @@ interface ExamCandidateView {
 
 @Component({
   selector: 'app-student-detail',
-  imports: [RouterLink, TranslatePipe, DatePipe, ProgressBarComponent, FormsModule, LearnerPerformanceHistoryComponent, LearnerDashboardSummaryComponent, AcquisitionCountsComponent, SheetsComponent],
+  imports: [RouterLink, TranslatePipe, DatePipe, ProgressBarComponent, FormsModule, LearnerPerformanceHistoryComponent, LearnerDashboardSummaryComponent, LearnerTrainingVolumeComponent, AcquisitionCountsComponent, SheetsComponent],
   templateUrl: './student-detail.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

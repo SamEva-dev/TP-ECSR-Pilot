@@ -78,7 +78,27 @@ export interface PagedAudit {
   total: number;
 }
 
+export interface LearnerActivityVolume {
+  category: string;
+  expectedMinutes: number;
+  presentMinutes: number;
+  catchupMinutes: number;
+}
+
+export interface LearnerPerformanceVolume {
+  kind: string;
+  count: number;
+  durationSeconds: number;
+}
+
+export interface LearnerTrainingVolume {
+  activities: LearnerActivityVolume[];
+  workplaceCompletedMinutes: number | null;
+  individualPerformances: LearnerPerformanceVolume[];
+}
+
 export interface CohortLearnerDashboard {
+  trainingVolume?: LearnerTrainingVolume | null;
   enrollmentId: string;
   learnerProfileId: string;
   firstName: string;
