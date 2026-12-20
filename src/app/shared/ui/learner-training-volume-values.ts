@@ -33,6 +33,16 @@ export function detailedVolume(summary: CohortLearnerDashboard | null): LearnerT
   return volume;
 }
 
+/**
+ * A performance is a different measurement from attendance by session type.
+ * An oral presentation during a classroom lesson is still visible on the
+ * presentation row, without increasing the attendance minutes of either row.
+ */
+export function activityPerformanceSeconds(volume: LearnerTrainingVolume, category: string): number | null {
+  if (category !== 'presentation' && category !== 'driving') return null;
+  return volume.individualPerformances.find(row => row.kind === category)?.durationSeconds ?? 0;
+}
+
 export function secondsLabel(value: unknown): string {
   if (!integer(value)) return '—';
   return `${Math.floor(value / 3600)} h ${String(Math.floor(value / 60) % 60).padStart(2, '0')} min ${String(value % 60).padStart(2, '0')} s`;

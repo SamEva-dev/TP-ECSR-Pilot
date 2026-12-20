@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import type { CohortLearnerDashboard } from '../../core/reporting/reporting.models';
 import { minuteLabel, countLabel } from './learner-dashboard-values';
-import { detailedVolume, remainingMinutes, secondsLabel } from './learner-training-volume-values';
+import { activityPerformanceSeconds, detailedVolume, remainingMinutes, secondsLabel } from './learner-training-volume-values';
 
 @Component({
   selector: 'app-learner-training-volume',
@@ -17,5 +17,6 @@ export class LearnerTrainingVolumeComponent {
   readonly remaining = computed(() => remainingMinutes(this.summary()));
   readonly minutes = minuteLabel;
   readonly seconds = secondsLabel;
+  readonly activityPerformanceSeconds = activityPerformanceSeconds;
   readonly count = countLabel;
 }

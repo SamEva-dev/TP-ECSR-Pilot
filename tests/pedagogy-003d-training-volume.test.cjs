@@ -2,7 +2,7 @@ const {test} = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const {activityCategories, performanceKinds, detailedVolume, remainingMinutes, secondsLabel} = require('../src/app/shared/ui/learner-training-volume-values.ts');
+const {activityCategories, performanceKinds, activityPerformanceSeconds, detailedVolume, remainingMinutes, secondsLabel} = require('../src/app/shared/ui/learner-training-volume-values.ts');
 const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
 function summary() {
   const values = {classroom:[60,45,15],distance:[30,30,0],driving:[60,60,0],internship:[60,60,0],presentation:[20,20,0]};
@@ -40,4 +40,36 @@ test('shared component is used in both dossier and dashboard, with translations'
     for(const kind of performanceKinds) assert.equal(typeof dict.trainingVolume.kinds[kind],'string');
     for(const [,key] of template.matchAll(/['"](trainingVolume\.\w+)['"]/g)) assert.equal(typeof key.split('.').reduce((x,k)=>x?.[k],dict),'string');
   }
+});
+
+test('individual presentation during classroom updates the presentation row without doubling attendance',()=>{
+  const row=summary();
+  const presentation=row.trainingVolume.activities.find(x=>x.category==='presentation');
+  const classroom=row.trainingVolume.activities.find(x=>x.category==='classroom');
+  // Simulate the same attendance recorded as classroom instead of a dedicated presentation session.
+  classroom.expectedMinutes+=presentation.expectedMinutes;
+  classroom.presentMinutes+=presentation.presentMinutes;
+  Object.assign(presentation,{expectedMinutes:0,presentMinutes:0,catchupMinutes:0});
+  assert.ok(detailedVolume(row));
+  assert.equal(activityPerformanceSeconds(row.trainingVolume,'presentation'),90);
+  assert.equal(activityPerformanceSeconds(row.trainingVolume,'driving'),725);
+  assert.equal(activityPerformanceSeconds(row.trainingVolume,'classroom'),null);
+  assert.equal(row.attendancePresentMinutes,215);
+  assert.equal(row.completedMinutes,275);
+  row.trainingVolume.individualPerformances[0].durationSeconds+=60;
+  assert.equal(activityPerformanceSeconds(row.trainingVolume,'presentation'),150);
+  assert.ok(detailedVolume(row));
+  row.trainingVolume.individualPerformances=[];
+  assert.equal(activityPerformanceSeconds(row.trainingVolume,'presentation'),0);
+  assert.equal(activityPerformanceSeconds(row.trainingVolume,'driving'),0);
+  assert.equal(activityPerformanceSeconds(row.trainingVolume,'classroom'),null);
+  assert.ok(detailedVolume(row));
+});
+test('activity table renders independent time from individual performances',()=>{
+  const template=read('src/app/shared/ui/learner-training-volume.component.html');
+  assert.match(template,/seconds\(activityPerformanceSeconds\(volume, activity.category\)\)/);
+  assert.match(template,/trainingVolume.timedNotAdded/);
+  const footer=template.slice(template.indexOf('<tfoot'),template.indexOf('</tfoot>'));
+  assert.doesNotMatch(footer,/activityPerformanceSeconds/);
+  assert.match(footer,/row.attendancePresentMinutes/);
 });
