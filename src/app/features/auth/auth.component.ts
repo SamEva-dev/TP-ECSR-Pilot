@@ -437,7 +437,7 @@ export class AuthComponent {
             await this.oidc.begin("/register?mode=partial", email);
           } else {
             // No password-less registration for an identity not authenticated by OIDC.
-            this.error.set("Un compte AuthGate existe. Connectez-vous à cette identité avant de rejoindre PedagoraPilot.");
+            this.error.set("Un compte AuthGate existe. Connectez-vous à cette identité avant de rejoindre PedaPilot.");
           }
           return;
         }

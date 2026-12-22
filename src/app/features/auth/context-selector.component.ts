@@ -21,7 +21,7 @@ import { AuthTokenStore } from "../../core/session/auth-token.store";
     <main class="min-h-screen bg-slate-50 px-4 py-12 text-slate-900 sm:px-6 lg:py-20">
       <section class="mx-auto max-w-3xl overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xl shadow-slate-200/50">
         <header class="bg-gradient-to-br from-blue-900 via-blue-800 to-indigo-800 px-6 py-8 text-white sm:px-10">
-          <p class="mb-2 text-xs font-semibold uppercase tracking-[.2em] text-blue-100">PedagoraPilot</p>
+          <p class="mb-2 text-xs font-semibold uppercase tracking-[.2em] text-blue-100">PedaPilot</p>
           <h1 class="text-3xl font-bold tracking-tight">{{ "myOrganizations.title" | t }}</h1>
           <p class="mt-2 text-sm text-blue-100">Vos rôles et permissions sont indépendants dans chaque organisation.</p>
         </header>
@@ -48,7 +48,7 @@ import { AuthTokenStore } from "../../core/session/auth-token.store";
               <button type="button" class="rounded-xl bg-blue-800 px-4 py-2 text-white disabled:opacity-50" [disabled]="loading()" (click)="createViaSso()">{{ "myOrganizations.createViaSso" | t }}</button>
             </div>
           }
-          <p class="text-xs text-slate-500">Les espaces proposés correspondent à vos appartenances PedagoraPilot actives.</p>
+          <p class="text-xs text-slate-500">Les espaces proposés correspondent à vos appartenances PedaPilot actives.</p>
         </div>
       </section>
     </main>

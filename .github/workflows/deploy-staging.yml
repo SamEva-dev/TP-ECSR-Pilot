@@ -29,7 +29,7 @@ jobs:
         run: echo 'pedagora-web@${{ steps.image.outputs.digest }}' >> "$GITHUB_STEP_SUMMARY"
       - name: Publish candidate and notify coordinator
         env:
-          GH_TOKEN: ${{ secrets.PEDAPILOT_RELEASE_TOKEN }}
+          GH_TOKEN: ${{ secrets.PEDAPILOT_DISPATCH_TOKEN }}
           SOURCE_TOKEN: ${{ github.token }}
           COORDINATOR_REPO: ${{ vars.PEDAPILOT_API_REPOSITORY }}
           IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/pedagora-web
@@ -44,4 +44,6 @@ jobs:
             exit 0
           fi
           docker buildx imagetools create --prefer-index=false --tag "$IMAGE:candidate-main" "$IMAGE@$DIGEST"
-          gh api --method POST "repos/$COORDINATOR_REPO/dispatches" -f event_type=pedapilot-candidate-ready
+          gh api --method POST \
+          repos/SamEva-dev/PedagoraPilot/dispatches \
+          -f event_type=pedapilot-candidate-ready

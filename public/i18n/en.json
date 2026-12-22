@@ -149,7 +149,7 @@
     "restore": "Restore",
     "revokeInvitation": "Cancel this invitation?",
     "revokeMember": "Remove this member’s access to this organization? Educational contributions will be retained.",
-    "resetBranding": "Restore the original PedagoraPilot design for this organization? Previous revisions will be retained."
+    "resetBranding": "Restore the original PedaPilot design for this organization? Previous revisions will be retained."
   },
   "workspaceAccessSync": {
     "expiring": "Your SSO session is about to expire. Save your current work. You may need to sign in again.",
@@ -177,7 +177,7 @@
     "closeCentralSession": "Close the central AuthGate session",
     "legacyContextUnavailable": "Unable to verify your workspace. Try again when the connection is available. If the problem persists, sign in again.",
     "LOGOUT_TITLE": "Sign out",
-    "LOGOUT_LOCAL": "Sign out of PedagoraPilot",
+    "LOGOUT_LOCAL": "Sign out of PedaPilot",
     "LOGOUT_LOCAL_HINT": "The central AuthGate session may remain active.",
     "LOGOUT_GLOBAL_HINT": "Request closure of the central AuthGate session.",
     "LOGOUT_BACK": "Back to sign-in",
@@ -190,7 +190,7 @@
   },
   "oidcGate": {
     "title": "Secure AuthGate sign-in",
-    "invitationPrompt": "Do you have a PedagoraPilot invitation?",
+    "invitationPrompt": "Do you have a PedaPilot invitation?",
     "invitationToken": "Invitation token",
     "acceptInvitation": "Accept invitation",
     "retry": "Retry loading my access",
@@ -198,7 +198,7 @@
     "initializing": "Initializing session…",
     "noSession": "No active session. Use the sign-in form to verify your email address.",
     "checking": "Checking your application access again…",
-    "noAccess": "Your AuthGate identity is recognized, but you have no active PedagoraPilot access. Contact your administrator or accept a valid invitation, then reload your access.",
+    "noAccess": "Your AuthGate identity is recognized, but you have no active PedaPilot access. Contact your administrator or accept a valid invitation, then reload your access.",
     "chooseWorkspace": "Select an authorized workspace.",
     "incomplete": "Your identity is recognized, but your workspace permissions have not yet been validated."
   },
@@ -222,10 +222,10 @@
     "noAccess": "Your AuthGate identity is verified. Create your organization or accept a valid invitation."
   },
   "brand": {
-    "name": "Pedagora Pilot",
+    "name": "PedaPilot",
     "tagline": "Manage training journeys from learning to certification.",
     "description": "One platform for TP ECSR Pilot, Motorcycle Pilot, Heavy Vehicle Pilot, Bus Pilot, Ambulance Pilot, First Aid Pilot and future programmes.",
-    "centre": "Pedagora Pilot · Professional training platform"
+    "centre": "PedaPilot · Professional training platform"
   },
   "benefits": {
     "hours": "Completed, remaining and make-up hours calculated automatically",
@@ -269,8 +269,8 @@
       "OIDC_WORKSPACE_NOT_AVAILABLE": "This workspace is not accessible.",
       "OIDC_WORKSPACE_CONTEXT_MISMATCH": "The workspace could not be verified.",
       "OIDC_NAVIGATION_FAILED": "Unable to open the requested page. Try again.",
-      "OIDC_BOOTSTRAP_INVALID": "Unable to verify your PedagoraPilot access.",
-      "OIDC_BOOTSTRAP_CONTRACT_MISMATCH": "Unable to verify your PedagoraPilot access.",
+      "OIDC_BOOTSTRAP_INVALID": "Unable to verify your PedaPilot access.",
+      "OIDC_BOOTSTRAP_CONTRACT_MISMATCH": "Unable to verify your PedaPilot access.",
       "PEDAGORA_INVITATION_FAILED": "Unable to accept this invitation. Check its validity.",
       "PEDAGORA_INVITATION_TOKEN_INVALID": "The invitation token is invalid.",
       "AUTHGATE_CONFIGURATION_INVALID": "Invalid sign-in configuration.",
@@ -309,14 +309,14 @@
       "preloginUnavailable": "Unable to determine your account status.",
       "invalidCredentials": "Invalid email address or password.",
       "loginFailed": "Sign-in could not be completed.",
-      "applicationAlreadyRegistered": "You already have access to PedagoraPilot. Sign in to your existing account.",
+      "applicationAlreadyRegistered": "You already have access to PedaPilot. Sign in to your existing account.",
       "registrationRequiresSso": "Use SSO to continue with your existing identity.",
       "registrationIncomplete": "Registration could not be completed. Contact your administrator if the issue persists.",
       "registrationAccessInactive": "This access is inactive. Contact your administrator.",
       "registrationRejected": "Registration was rejected. Check the information you entered.",
       "registrationRateLimited": "Too many attempts. Try again later.",
       "technical": "The authentication service is temporarily unavailable.",
-      "mfaNotYetSupported": "This account requires MFA validation. The Pedagora Pilot MFA screen will be connected in the next step.",
+      "mfaNotYetSupported": "This account requires MFA validation. The PedaPilot MFA screen will be connected in the next step.",
       "invalidMfaCode": "Enter a 6-digit verification code.",
       "passwordTooShort": "The new password must contain at least 8 characters.",
       "logoutFailed": "The remote session could not be revoked. The local session was closed.",
@@ -350,12 +350,12 @@
       }
     },
     "forgotPassword": "Forgot password?",
-    "registerTitle": "Create your Pedagora Pilot workspace",
+    "registerTitle": "Create your PedaPilot workspace",
     "registerSubtitle": "Create your organisation and administrator account.",
     "changeEmail": "Change email address",
     "rememberMe": "Keep me signed in",
-    "registrationReady": "Your organisation has been created. Welcome to Pedagora Pilot.",
-    "applicationAdded": "Pedagora Pilot has been added to your existing account.",
+    "registrationReady": "Your organisation has been created. Welcome to PedaPilot.",
+    "applicationAdded": "PedaPilot has been added to your existing account.",
     "registrationPending": "Your registration has been recorded. Complete account verification to continue.",
     "demoCredentialsEditable": "Demo credentials can be edited before signing in.",
     "demoSubtitle": "Choose a demo profile, then sign in through AuthGate.",
@@ -367,7 +367,7 @@
     "newPassword": "New password",
     "changePassword": "Update password",
     "passwordChangePrompt": "You must change your password before continuing.",
-    "existingAccountRegistrationHint": "If you already have an AuthGate account (MobiOne, LocaGuest or another application), use the same password to link PedagoraPilot to your existing account. Otherwise, check your credentials or use “Forgot password?” on the sign-in page.",
+    "existingAccountRegistrationHint": "If you already have an AuthGate account (MobiOne, LocaGuest or another application), use the same password to link PedaPilot to your existing account. Otherwise, check your credentials or use “Forgot password?” on the sign-in page.",
     "passwordRecovery": {
       "title": "Reset your password",
       "emailHint": "Enter your email address to receive a reset link.",
@@ -2062,7 +2062,7 @@
       "attendanceCertificate": "Individual certificate summarising the student’s attendance over the relevant period.",
       "interrogativeMethod": "Methodological material for preparing and delivering teaching sessions using the questioning method.",
       "internshipAssessment": "Teaching assessment of the workplace placement including completed activities, tutor observations and progress areas.",
-      "generic": "Document managed by Pedagora Pilot."
+      "generic": "Document managed by PedaPilot."
     },
     "real": {
       "loadError": "Unable to load documents. Check your access and try again.",
@@ -2533,7 +2533,7 @@
       "unavailable": "The check is temporarily unavailable. No changes were made."
     },
     "api": {
-      "loadError": "Unable to load PedagoraPilot accounts and access settings.",
+      "loadError": "Unable to load PedaPilot accounts and access settings.",
       "updateError": "Unable to update this account access status.",
       "deleteError": "Unable to revoke this access.",
       "permissionError": "Unable to save this permission.",
@@ -4967,7 +4967,7 @@
     "CERTIFICATION_SCHEME_LOCKED": "Only a draft scheme can be edited or deleted."
   },
   "platformBrand": {
-    "name": "Pedagora Pilot",
+    "name": "PedaPilot",
     "tagline": "Manage training journeys from learning to certification."
   },
   "errors": {
@@ -5350,7 +5350,7 @@
     "COMMON_UNEXPECTED_ERROR": "The operation failed. Refresh the schemes to check their state before retrying. If the problem persists, contact support."
   },
   "reporting": {
-    "liveData": "Data from the Pedagora Pilot database",
+    "liveData": "Data from the PedaPilot database",
     "attendanceRate": "Attendance rate",
     "averageProgress": "Average progress",
     "certificationSuccess": "Certification success",
@@ -5711,7 +5711,7 @@
       "sheet": "Sheet",
       "user": "User"
     },
-    "ariaLabel": "Search Pedagora Pilot",
+    "ariaLabel": "Search PedaPilot",
     "empty": "No results.",
     "quickAccess": "Quick access",
     "results": "Results"
@@ -6060,7 +6060,7 @@
   },
   "invitationAcceptance": {
     "email": "Email address",
-    "title": "Accept your invitation to Pedagora Pilot",
+    "title": "Accept your invitation to PedaPilot",
     "description": "Choose a password to activate access to the organization that invited you.",
     "password": "Password",
     "confirmPassword": "Confirm password",
@@ -6068,7 +6068,7 @@
     "mismatch": "Passwords do not match.",
     "submit": "Accept and activate my access",
     "processing": "Activating…",
-    "success": "Invitation accepted. Your access was created with the assigned role. Sign in to Pedagora Pilot.",
+    "success": "Invitation accepted. Your access was created with the assigned role. Sign in to PedaPilot.",
     "login": "Sign in",
     "invalidLink": "This invitation is invalid, expired or already used. Contact your administrator.",
     "failed": "Unable to activate access. Try again or contact your administrator.",
@@ -6219,7 +6219,7 @@
   },
   "accountSecurity": {
     "title": "Change my password",
-    "ssoHint": "SSO password changes take place on AuthGate. After success, return to PedagoraPilot and sign in again.",
+    "ssoHint": "SSO password changes take place on AuthGate. After success, return to PedaPilot and sign in again.",
     "openAuthGate": "Change on AuthGate",
     "current": "Current password",
     "new": "New password",
