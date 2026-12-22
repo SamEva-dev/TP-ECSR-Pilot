@@ -1,15 +1,16 @@
-name: Pedagora Web - Staging
+name: Build PedaPilot web candidate
 on:
   push:
     branches: [main]
   workflow_dispatch:
+concurrency:
+  group: pedapilot-build-web
+  cancel-in-progress: false
 permissions:
   contents: read
-concurrency:
-  group: pedagora-web-staging
-  cancel-in-progress: false
 jobs:
-  build_push:
+  build:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -19,96 +20,28 @@ jobs:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
       - uses: docker/build-push-action@v6
+        id: image
         with:
           context: .
           push: true
           tags: ${{ secrets.DOCKERHUB_USERNAME }}/pedagora-web:sha-${{ github.sha }}
-  deploy_staging:
-    needs: build_push
-    runs-on: ubuntu-latest
-    environment: staging
-    steps:
-      - name: Deploy immutable staging image over SSH
-        uses: appleboy/ssh-action@v1.2.0
-        with:
-          host: ${{ secrets.VPS_HOST }}
-          username: ${{ secrets.VPS_USER }}
-          port: ${{ secrets.VPS_PORT }}
-          key: ${{ secrets.VPS_SSH_KEY }}
-          command_timeout: 25m
-          script: |
-            set -eu
-            /opt/pedagora/scripts/deploy-staging.sh web sha-${{ github.sha }}
-
-            # TECH-FIX-003: wait for the intended image, Docker health and public readiness.
-            SERVICE="pedagora-web-staging"
-            EXPECTED_TAG="sha-${{ github.sha }}"
-            EXPECTED_REPOSITORY="pedagora-web"
-            DEADLINE=$(( $(date +%s) + 300 ))
-            STABLE=0
-            PREVIOUS=""
-            LAST_REASON="not ready"
-
-            snapshot() {
-              timeout 10s docker inspect --type container --format '{{.Id}}|{{.Config.Image}}|{{.State.Status}}|{{if .State.Health}}{{.State.Health.Status}}{{else}}missing{{end}}|{{.RestartCount}}|{{.Image}}' "$SERVICE" 2>/dev/null
-            }
-
-            public_ready() {
-              for url in "https://pedagora.staging.locaguest.com/" "https://pedagora.api.staging.locaguest.com/api/system/ready" "https://auth.staging.locaguest.com/.well-known/openid-configuration"; do
-                code=$(curl --silent --show-error --connect-timeout 4 --max-time 8 --output /dev/null --write-out '%{http_code}' "$url" 2>/dev/null) || code=000
-                if [ "$code" != 200 ]; then
-                  LAST_REASON="public endpoint $url returned $code"
-                  return 1
-                fi
-              done
-            }
-
-            while [ "$(date +%s)" -lt "$DEADLINE" ]; do
-              CURRENT=$(snapshot) || CURRENT=""
-              IFS='|' read -r CID IMAGE STATUS HEALTH RESTARTS IMAGE_ID <<EOF
-            $CURRENT
-            EOF
-              READY=0
-              case "$IMAGE" in
-                */"$EXPECTED_REPOSITORY:$EXPECTED_TAG"|"$EXPECTED_REPOSITORY:$EXPECTED_TAG")
-                  if [ "$STATUS" = running ] && [ "$HEALTH" = healthy ]; then
-                    TARGET_ID=$(timeout 10s docker image inspect --format '{{.Id}}' "$IMAGE" 2>/dev/null) || TARGET_ID=""
-                    if [ -n "$TARGET_ID" ] && [ "$IMAGE_ID" = "$TARGET_ID" ]; then
-                      if public_ready; then
-                        AFTER=$(snapshot) || AFTER=""
-                        if [ "$CURRENT" = "$AFTER" ]; then
-                          READY=1
-                        else
-                          LAST_REASON="container changed during readiness probes"
-                        fi
-                      fi
-                    else
-                      LAST_REASON="running image ID does not match local immutable tag"
-                    fi
-                  else
-                    LAST_REASON="container status=$STATUS health=$HEALTH"
-                  fi
-                  ;;
-                *) LAST_REASON="expected image tag not running" ;;
-              esac
-              if [ "$READY" = 1 ]; then
-                if [ "$CURRENT" != "$PREVIOUS" ]; then STABLE=0; fi
-                STABLE=$(( STABLE + 1 ))
-                PREVIOUS="$CURRENT"
-                echo "$(date -u +%FT%TZ) $SERVICE readiness $STABLE/3 ($EXPECTED_TAG)"
-                if [ "$STABLE" -ge 3 ] && [ "$(date +%s)" -lt "$DEADLINE" ]; then
-                  echo "$(date -u +%FT%TZ) DEPLOYMENT_READY service=$SERVICE image=$IMAGE container=$CID restarts=$RESTARTS"
-                  break
-                fi
-              else
-                STABLE=0
-                PREVIOUS=""
-                echo "$(date -u +%FT%TZ) $SERVICE waiting: $LAST_REASON"
-              fi
-              sleep 5
-            done
-            if [ "$STABLE" -lt 3 ] || [ "$(date +%s)" -ge "$DEADLINE" ]; then
-              echo "ERROR: readiness timeout for $SERVICE ($EXPECTED_TAG): $LAST_REASON" >&2
-              exit 1
-            fi
-
+      - name: Record digest
+        run: echo 'pedagora-web@${{ steps.image.outputs.digest }}' >> "$GITHUB_STEP_SUMMARY"
+      - name: Publish candidate and notify coordinator
+        env:
+          GH_TOKEN: ${{ secrets.PEDAPILOT_RELEASE_TOKEN }}
+          SOURCE_TOKEN: ${{ github.token }}
+          COORDINATOR_REPO: ${{ vars.PEDAPILOT_API_REPOSITORY }}
+          IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/pedagora-web
+          DIGEST: ${{ steps.image.outputs.digest }}
+        run: |
+          set -euo pipefail
+          [[ "$DIGEST" =~ ^sha256:[a-f0-9]{64}$ ]]
+          [[ "$COORDINATOR_REPO" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]
+          head=$(GH_TOKEN="$SOURCE_TOKEN" gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          if [[ "$head" != "$GITHUB_SHA" ]]; then
+            echo 'Superseded build; candidate not published'
+            exit 0
+          fi
+          docker buildx imagetools create --prefer-index=false --tag "$IMAGE:candidate-main" "$IMAGE@$DIGEST"
+          gh api --method POST "repos/$COORDINATOR_REPO/dispatches" -f event_type=pedapilot-candidate-ready
