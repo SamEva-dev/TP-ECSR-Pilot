@@ -361,7 +361,10 @@ export class AccessComponent {
     "read_only",
   ];
 
+  readonly filterRoleOptions = [...this.roleOptions, "internship_tutor" as const];
+
   canAssignRole(role: MembershipRole): boolean {
+    if (role === "internship_tutor") return false;
     return role !== "organization_admin" || this.accessPolicy.can("access.privileged.manage");
   }
 
@@ -372,7 +375,7 @@ export class AccessComponent {
 
   async changeRole(account: AccessAccount, role: string): Promise<void> {
     if (account.isInvitation) { this.notifications.error("access.api.pendingActionError", "/acces"); return; }
-    if (!this.canManageAccount(account)) return;
+    if (!this.canManageAccount(account) || account.role === "internship_tutor") return;
     const nextRole = role as MembershipRole;
     if (!this.roleOptions.includes(nextRole) || !this.canAssignRole(nextRole) || nextRole === account.role) return;
     try {
@@ -441,7 +444,7 @@ export class AccessComponent {
 
   async togglePermission(permission: AccessPermissionKey): Promise<void> {
     const selected = this.selectedAccount();
-    if (!selected || !this.canManageAccount(selected) || selected.role === "read_only") return;
+    if (!selected || !this.canManageAccount(selected) || selected.role === "read_only" || selected.role === "internship_tutor") return;
     if (selected.isInvitation || selected.access === "invited") { this.notifications.error("access.api.pendingActionError", "/acces"); return; }
     const current = selected.permissions.find((entry) => entry.key === permission)?.enabled ?? false;
     try {
@@ -760,6 +763,7 @@ export class AccessComponent {
     if (values.some((value) => value.includes("trainer"))) return "trainer";
     if (values.some((value) => value.includes("student"))) return "student";
     if (values.some((value) => value.includes("jury"))) return "jury";
+    if (values.some(value => value === "pedagorapilot.internshiptutor" || value === "internship_tutor")) return "internship_tutor";
     return "read_only";
   }
 }

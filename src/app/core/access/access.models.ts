@@ -38,6 +38,7 @@ export type AppPermission =
   | "attendance.view"
   | "signatures.view"
   | "internships.view"
+  | "internships.tutor.evaluateAssigned"
   | "internships.tutor.viewAssigned"
   | "documents.view"
   | "certification.view"
@@ -58,6 +59,8 @@ import type { MembershipRole, WorkspaceMembership } from "../models/workspace.mo
 
 export type AccessState = "active" | "invited" | "suspended";
 export type AccessPermissionKey =
+  | "tutorViewAssigned"
+  | "tutorEvaluateAssigned"
   | "students"
   | "sessions"
   | "sessionsOthers"

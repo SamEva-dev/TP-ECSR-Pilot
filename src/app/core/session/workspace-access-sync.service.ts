@@ -47,6 +47,7 @@ export class WorkspaceAccessSyncService {
   private identityKey = "";
   private lastBinding: Binding | null = null;
   private lastLoss = this.realtime.connectionLossRevision();
+  private lastValidation = this.realtime.accessValidationRevision();
   private refreshWorkspace = false;
   private lostWithoutBaseline = false;
   private readonly binding = computed<Binding | null>(() => {
@@ -63,7 +64,7 @@ export class WorkspaceAccessSyncService {
     void this.realtime.start().catch(() => undefined);
     effect(onCleanup => {
       const binding = this.binding();
-      this.realtime.accessValidationRevision();
+      const validation = this.realtime.accessValidationRevision();
       const loss = this.realtime.connectionLossRevision();
       this.retryRevision();
       if (this.stopped) return;
@@ -92,21 +93,23 @@ export class WorkspaceAccessSyncService {
           if (this.baseline === null) this.lostWithoutBaseline = true;
         }
         this.lastLoss = loss;
+        const validationRequested = validation !== this.lastValidation;
+        this.lastValidation = validation;
         const bindingChanged = !sameBinding(binding, this.lastBinding);
         this.lastBinding = binding;
         // Regular background checks leave a valid view usable. A loss, new
         // credential or previous failure gates it until the authority responds.
-        if (bindingChanged || this.refreshWorkspace || this.state() !== "ready") this.state.set("checking");
+        if (bindingChanged || validationRequested || this.refreshWorkspace || this.state() !== "ready") this.state.set("checking");
         this.running = true;
         void this.verify(binding, run, cancel).finally(() => {
           if (this.sequence === run) this.running = false;
         });
       });
     });
-    // Fallback when no hub can be established, including after its bounded
-    // retries. Do not depend on SignalR connectivity for ordinary API access.
+    // A connected hub is not proof of unchanged authorization. Poll /me even
+    // while connected: an administrator may revoke a grant without a hub event.
     const timer = setInterval(() => {
-      if (this.state() !== "changed" && (!this.realtime.connected() || this.blocked())) this.retry();
+      if (this.state() !== "changed") this.retry();
     }, 30_000);
     const visible = () => { if (document.visibilityState === "visible" && this.state() !== "changed") this.retry(); };
     document.addEventListener("visibilitychange", visible);

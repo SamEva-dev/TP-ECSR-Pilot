@@ -61,7 +61,14 @@ function fixture(options = {}) {
   const workspace={organization:()=>state.org, remoteWorkspaceLoaded:()=>state.ready, isLocked:()=>state.locked,
     activeLevel:()=>state.level, site:()=>state.site, program:()=>state.program, sites:()=>state.sites,
     siteCohorts:()=>[], sitePrograms:id=>state.rows.filter(p=>p.siteKeys.includes(id)).map(p=>({id:p.key,apiId:p.id})),
-    remoteWorkspaceError:()=>false, reload:async()=>{calls.reloads++;}};
+    contextProgramApiIds: (unlinked=[]) => {
+      if (!state.ready || !state.org || state.locked) return new Set();
+      const sites=state.level==='organization'?state.sites:state.site?[state.site]:[];
+      const ids=new Set(sites.flatMap(site=>workspace.sitePrograms(site.id).map(p=>p.apiId)));
+      if(state.level==='organization') for(const id of unlinked) ids.add(id);
+      if(['program','cohort'].includes(state.level)) return new Set([...ids].filter(id=>id===state.program?.apiId));
+      return ids;
+    }, remoteWorkspaceError:()=>false, reload:async()=>{calls.reloads++;}};
   const api={list:async org=>{calls.list.push(org); return state.rows;},
     create:async value=>{calls.create.push(value);const created=dto('new',[],true);state.rows=[...state.rows,created];return created;},
     assignResponsible:async(...args)=>{calls.responsible.push(args);},setOffering:async(...args)=>{calls.offering.push(args);},

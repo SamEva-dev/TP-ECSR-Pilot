@@ -54,7 +54,7 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
   // Preparation is public: a stale browser token must never block it.
   // Acceptance is different: existing identities MUST submit a valid bearer token.
   if (isPedagoraApi && /\/api\/v1\/access\/invitations\/prepare(?:\?|$)/.test(request.url)) {
-    return next(request);
+    return next(request.clone({headers: request.headers.delete("Authorization").delete("X-Workspace-Id")}));
   }
   const shouldAuthorize = isPedagoraApi || isProtectedAuthGateCall;
 

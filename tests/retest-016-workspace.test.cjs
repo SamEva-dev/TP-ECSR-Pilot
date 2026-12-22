@@ -6,6 +6,8 @@ const ts=require('typescript');
 const src=fs.readFileSync(path.join(__dirname,'../src/app/core/workspace/workspace-context.service.ts'),'utf8');
 const compiled=ts.transpileModule(src,{reportDiagnostics:true,compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,experimentalDecorators:true}});
 assert.deepEqual(compiled.diagnostics.filter(d=>d.category===ts.DiagnosticCategory.Error),[]);
+const scopeModule={exports:{}};
+new Function('module','exports',ts.transpileModule(fs.readFileSync(path.join(__dirname,'../src/app/core/workspace/context-scope.ts'),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(scopeModule,scopeModule.exports);
 function signal(initial){let v=initial;const f=()=>v;f.set=x=>{v=x};f.update=fn=>f.set(fn(v));f.asReadonly=()=>f;return f;}
 const root={organizationId:'org',siteId:'',programId:'',cohortId:'',level:'organization'};
 const site={...root,siteId:'site',level:'site'};
@@ -23,6 +25,7 @@ function make({role='stagiaire',restored=root,cohorts=1,broken=false,oidc=false,
  if(foreign){dto.sites[0].organizationId='foreign-api';dto.sites[0].organizationKey='foreign';}
  const user={userId:'user',organizationId:'org-api'};
  const mods={
+ './context-scope':scopeModule.exports,
  '../session/auth-token.store':{AuthTokenStore:{isOidc:()=>oidc}},
  '@angular/core':{Injectable:()=>c=>c,inject:x=>x,signal,computed:f=>f,effect:f=>effects.push(f),untracked:f=>f()},
  '../realtime/realtime.service':{RealtimeService:{lastEvent:()=>null}},

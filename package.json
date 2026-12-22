@@ -7,7 +7,8 @@
     "start": "ng serve",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test"
+    "test": "ng test",
+    "test:regression": "node --experimental-strip-types --test tests/*.test.cjs"
   },
   "dependencies": {
     "@angular/common": "22.1.7",
@@ -16,7 +17,7 @@
     "@angular/forms": "22.1.7",
     "@angular/platform-browser": "22.1.7",
     "@angular/router": "22.1.7",
-    "@itech-core/authgate": "^1.0.7",
+    "@itech-core/authgate": "1.0.1",
     "@microsoft/signalr": "^10.0.11",
     "@phosphor-icons/web": "^2.1.2",
     "oidc-client-ts": "3.5.0",

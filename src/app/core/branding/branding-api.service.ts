@@ -21,7 +21,7 @@ export interface BrandConfiguration {
   textPosition: "front" | "back"; backgroundPosition: string; layers?: BrandLayer[];
 }
 export interface BrandRevision { id: string; organizationId: string; configuration: BrandConfiguration; createdAtUtc: string; }
-export interface BrandState { organizationId: string; draftRevisionId: string | null; publishedRevisionId: string | null; draft: BrandRevision | null; published: BrandRevision | null; }
+export interface BrandState { organizationId: string; hasStoredState: boolean; draftRevisionId: string | null; publishedRevisionId: string | null; draft: BrandRevision | null; published: BrandRevision | null; }
 export interface BrandAsset { id: string; contentType: string; sizeBytes: number; }
 @Injectable({providedIn: "root"})
 export class BrandingApiService {

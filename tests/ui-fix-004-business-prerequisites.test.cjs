@@ -86,7 +86,7 @@ test('store resolves exact persisted version/program UUIDs even if an external k
   const {ReferentialApiStoreService}=load('src/app/core/api-data/referential-api-store.service.ts',{
     '../errors/api-error-code':{apiErrorCode:()=>''},'../catalog/referential-api.service':{ReferentialApiService:api},
     '../notifications/application-notification.service':{ApplicationNotificationService:{error:(...a)=>errors.push(a)}},
-    '../realtime/realtime.service':{RealtimeService:{start:async()=>{},lastEvent:()=>null}},'../session/session.service':{SessionService:{session:()=>({userId:'user-a',organizationId:'org-a'}),hasValidToken:()=>true}}
+    '../realtime/realtime.service':{RealtimeService:{start:async()=>{},lastEvent:()=>null}},'../session/session.service':{SessionService:{session:()=>({userId:'user-a',organizationId:'org-a',permissions:['referentials.view']}),hasValidToken:()=>true}}
   },[]);
   const store=new ReferentialApiStoreService();await store.reload();
   const form={sourceReferentialId:'target-version',programId:'program-a',version:'V2',code:'CODE',effectiveFrom:'2027-01-01',status:'draft'};
@@ -126,7 +126,7 @@ test('store seeds ECSR with null sourceVersionId, never publishes, rejects other
   const {ReferentialApiStoreService}=load('src/app/core/api-data/referential-api-store.service.ts',{
     '../errors/api-error-code':{apiErrorCode:()=>''},'../catalog/referential-api.service':{ReferentialApiService:api},
     '../notifications/application-notification.service':{ApplicationNotificationService:{error:(...a)=>errors.push(a)}},
-    '../realtime/realtime.service':{RealtimeService:{start:async()=>{},lastEvent:()=>null}},'../session/session.service':{SessionService:{session:()=>({userId:'user-a',organizationId:'org-a'}),hasValidToken:()=>true}}
+    '../realtime/realtime.service':{RealtimeService:{start:async()=>{},lastEvent:()=>null}},'../session/session.service':{SessionService:{session:()=>({userId:'user-a',organizationId:'org-a',permissions:['referentials.view']}),hasValidToken:()=>true}}
   },[]);
   const store=new ReferentialApiStoreService();await store.reload();
   const form={sourceReferentialId:'ecsr-version',programId:'ecsr-program',initializeEcsr:true,version:'QA-C027',code:'RNCP41862',effectiveFrom:'2027-01-01',status:'draft'};

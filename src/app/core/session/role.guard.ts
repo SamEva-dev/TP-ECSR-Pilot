@@ -41,20 +41,15 @@ export const roleGuard: CanActivateFn = (route, state) => {
 
   const membershipRoles = (route.data?.["membershipRoles"] ??
     []) as MembershipRole[];
-  if (permission) {
-    return access.can(permission) && access.hasAnyRole(...membershipRoles)
-      ? true
-      : router.createUrlTree([access.defaultPath()]);
-  }
-
-  if (membershipRoles.length && !access.hasAnyRole(...membershipRoles))
-    return router.createUrlTree([access.defaultPath()]);
-
+  const denied = () => {
+    const fallback = access.defaultPath();
+    return router.createUrlTree([state.url.split(/[?#]/, 1)[0] === fallback ? "/connexion" : fallback]);
+  };
+  if (permission && !access.can(permission)) return denied();
+  if (membershipRoles.length && !access.hasAnyRole(...membershipRoles)) return denied();
   const roles = (route.data?.["roles"] ?? []) as UserRole[];
-  const currentRole = session.role();
-  if (!roles.length || roles.includes(currentRole)) return true;
-
-  return router.createUrlTree([access.defaultPath()]);
+  if (roles.length && !roles.includes(session.role())) return denied();
+  return true;
 };
 
 /** Own learner workspace only; the parent auth guard and roleGuard remain required. */
@@ -62,7 +57,7 @@ export const studentSelfGuard: CanActivateFn = () => {
   const session = inject(SessionService);
   const access = inject(AccessPolicyService);
   const router = inject(Router);
-  return session.session() && session.role() === "stagiaire"
+  return session.session() && session.role() === "stagiaire" && !access.isDedicatedTutor()
     ? true
     : router.createUrlTree([access.defaultPath()]);
 };

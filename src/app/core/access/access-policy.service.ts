@@ -173,6 +173,7 @@ const ROLE_PERMISSIONS: Record<MembershipRole, readonly AppPermission[]> = {
     "candidateCertification.view",
   ],
   jury: ["candidateCertification.view", "jury.view"],
+  internship_tutor: [], // AuthGate grants only; never use demo defaults.
   read_only: [
     "home.view",
     "referentials.view",
@@ -228,6 +229,7 @@ export class AccessPolicyService {
       else if (role.includes("trainer")) push("trainer");
       else if (role.includes("student")) push("student");
       else if (role.includes("jury")) push("jury");
+      else if (role === "pedagorapilot.internshiptutor") push("internship_tutor");
       else if (role.includes("readonly")) push("read_only");
     }
     return mapped;
@@ -242,6 +244,8 @@ export class AccessPolicyService {
   can(permission: AppPermission): boolean {
     const session = this.sessionService.session();
     if (!session) return false;
+    if (this.effectiveRoles().includes("internship_tutor") &&
+        (!this.isDedicatedTutor() || !["internships.tutor.viewAssigned", "internships.tutor.evaluateAssigned"].includes(permission))) return false;
     if (this.isReadOnly() && !ROLE_PERMISSIONS.read_only.includes(permission)) return false;
     const permissions = new Set(session.permissions ?? []);
     const roles = this.effectiveRoles();
@@ -325,6 +329,7 @@ export class AccessPolicyService {
       "attendance.view": ["pedagora.attendance.view", "attendance.view"],
       "signatures.view": ["pedagora.signatures.view", "signatures.view"],
       "internships.view": ["pedagora.internships.view", "internships.view"],
+      "internships.tutor.evaluateAssigned": ["pedagora.internships.tutor.evaluateAssigned", "internships.tutor.evaluateAssigned"],
       "internships.tutor.viewAssigned": ["pedagora.internships.tutor.viewAssigned", "internships.tutor.viewAssigned"],
       "documents.view": ["pedagora.documents.view", "documents.view"],
       "certification.view": ["pedagora.certification.view", "certification.view"],
@@ -369,6 +374,7 @@ export class AccessPolicyService {
   }
 
   defaultPath(): string {
+    if (this.isDedicatedTutor() && this.canOpenTutorWorkspace()) return "/mes-stages-tuteur";
     if (this.canOpenTutorWorkspace() && !this.can("home.view")) return "/mes-stages-tuteur";
     if (this.hasAnyRole("jury") && this.can("jury.view") && !this.can("home.view")) return "/jury";
     if (this.can("home.view")) return "/accueil";

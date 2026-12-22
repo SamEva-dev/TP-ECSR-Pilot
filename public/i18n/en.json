@@ -37,8 +37,17 @@
       "driving": "Driving"
     }
   },
-  "topicFollowup": { "lastDuration": "Last duration", "started": "Topics started", "validationRate": "Topic validation rate", "feedback": "Learning feedback", "positive": "Strengths", "improvements": "Areas for improvement"} ,
-  "acquisition": { "pedagogicalOnly": "Learning progress does not constitute official CCP certification by the examination panel." },
+  "topicFollowup": {
+    "lastDuration": "Last duration",
+    "started": "Topics started",
+    "validationRate": "Topic validation rate",
+    "feedback": "Learning feedback",
+    "positive": "Strengths",
+    "improvements": "Areas for improvement"
+  },
+  "acquisition": {
+    "pedagogicalOnly": "Learning progress does not constitute official CCP certification by the examination panel."
+  },
   "learnerDashboard": {
     "refresh": "Refresh",
     "title": "Individual learning overview",
@@ -1283,7 +1292,13 @@
     }
   },
   "sheets": {
-    "drawer": {"unavailable": "This sheet is unavailable in the selected context. Wait for the refresh or select the learner again.", "emptyPreparation": "No preparation content has been saved for this sheet.", "contextChanged": "The consultation context changed. Close this panel and select the learner again.", "evaluationDenied": "Your profile does not have permission to evaluate this sheet.", "openFailed": "Could not open the sheet panel. Refresh the page and try again (SHEETS_DRAWER_OPEN_FAILED)."},
+    "drawer": {
+      "unavailable": "This sheet is unavailable in the selected context. Wait for the refresh or select the learner again.",
+      "emptyPreparation": "No preparation content has been saved for this sheet.",
+      "contextChanged": "The consultation context changed. Close this panel and select the learner again.",
+      "evaluationDenied": "Your profile does not have permission to evaluate this sheet.",
+      "openFailed": "Could not open the sheet panel. Refresh the page and try again (SHEETS_DRAWER_OPEN_FAILED)."
+    },
     "title": "Sheets / Presentations",
     "subtitle": "Pedagogical topics for {{student}}",
     "evaluate": "Assess a presentation",
@@ -1978,6 +1993,10 @@
       "validate": "Confirm",
       "dismiss": "Back",
       "error": "Could not change placement status."
+    },
+    "filter": {
+      "student": "Learner",
+      "all": "All learners"
     }
   },
   "documents": {
@@ -2304,7 +2323,8 @@
       "pedagogical_manager": "Educational manager",
       "trainer": "Trainer",
       "student": "Student",
-      "read_only": "Read only"
+      "read_only": "Read only",
+      "internship_tutor": "Internship tutor"
     },
     "states": {
       "active": "Active access",
@@ -2376,11 +2396,21 @@
         "drivingOthers": {
           "title": "View other trainers’ driving records",
           "description": "Allows this trainer to view driving evaluations recorded by other trainers within their scope."
+        },
+        "tutorViewAssigned": {
+          "title": "View assigned internships",
+          "description": "Access only assigned periods"
+        },
+        "tutorEvaluateAssigned": {
+          "title": "Track and evaluate",
+          "description": "Hours, activities and evaluations for assigned periods"
         }
       },
       "studentRule": "A student can never edit an assessment entered by a trainer, even if other permissions are granted.",
       "scopeHint": "These permissions define allowed actions; assignments define where they apply.",
-      "effectiveRule": "Effective access = allowed permissions × assignment perimeter. A Read-only assignment blocks edits even when a global permission is enabled."
+      "effectiveRule": "Effective access = allowed permissions × assignment perimeter. A Read-only assignment blocks edits even when a global permission is enabled.",
+      "tutorHint": "Automatic tutor rights, limited to assigned periods. The invitation must be accepted before activation.",
+      "tutorUnavailable": "Effective permissions are not available yet."
     },
     "multiScopeSubtitle": "Accounts, roles and assignments by organization, site, training program and cohort",
     "assignments": {
@@ -6047,6 +6077,7 @@
     "passwordDescription": "Set your new account password to accept this invitation."
   },
   "tutorWorkspace": {
+    "forbidden": "Access denied: check that your invitation and assignment are active.",
     "nav": "My placements (tutor)",
     "title": "Internship tutor workspace",
     "subtitle": "Track only the learners assigned to you",
@@ -6793,7 +6824,6 @@
     "performanceBusy": "A performance is already running. Stop it first.",
     "parallelAudienceHint": "Select distinct groups to schedule parallel sessions. Whole cohort reserves every active enrolment.",
     "emptyFilteredSessions": "No sessions match this status.",
-
     "drivingUnifiedHint": "Schedule a session, run learner rotations and assess each learner from the same session.",
     "drivingHistoryOnly": "You can view authorized observations. Managing sessions requires the relevant permissions.",
     "drivingStatusFilter": "Filter sessions",
@@ -6805,7 +6835,6 @@
     "drivingIndividualHistory": "Individual driving history",
     "drivingHistoryHint": "View recorded assessments, including previous observations.",
     "emptyDrivingHistory": "No driving assessments recorded.",
-
     "title": "Session execution",
     "drivingTitle": "Driving session execution and rotations",
     "subtitle": "Track individual performances, actual duration and assessments.",

@@ -19,7 +19,7 @@ const js = ts.transpileModule(`class Shell { ${method.getText(ast)} }`, {compile
 const Shell = new Function(js + '\nreturn Shell;')();
 function label(roles,legacyRole) {
   const shell = new Shell();
-  shell.access = {isReadOnly:()=>roles.length>0&&roles.every(r=>r==='read_only'),hasAnyRole:(...r)=>r.some(x=>roles.includes(x))};
+  shell.access = {isDedicatedTutor:()=>false,isReadOnly:()=>roles.length>0&&roles.every(r=>r==='read_only'),hasAnyRole:(...r)=>r.some(x=>roles.includes(x))};
   shell.sessionService = {role:()=>legacyRole};
   return shell.roleLabelKey();
 }

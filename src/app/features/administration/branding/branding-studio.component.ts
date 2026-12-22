@@ -1,3 +1,5 @@
+import { resolveBrandingConfiguration } from "../../../core/branding/branding-initialization";
+import { OrganizationAdministrationApiService } from "../../../core/administration/organization-administration-api.service";
 import { TranslateService } from "../../../core/i18n/translate.service";
 import { ConfirmationService } from "../../../core/confirmation/confirmation.service";
 import { ChangeDetectionStrategy, Component, OnDestroy, computed, effect, inject, signal } from "@angular/core";
@@ -27,6 +29,7 @@ export class BrandingStudioComponent implements OnDestroy {
   private readonly confirmation = inject(ConfirmationService);
   private readonly translate = inject(TranslateService);
  private readonly api=inject(BrandingApiService);
+ private readonly administration=inject(OrganizationAdministrationApiService);
  private readonly publishedBranding=inject(PublishedBrandingService);
  readonly workspace=inject(WorkspaceContextService);
  private readonly notifications=inject(ApplicationNotificationService);
@@ -45,8 +48,24 @@ export class BrandingStudioComponent implements OnDestroy {
  ngOnDestroy(){this.request++;this.release();}
  private release(){for(const url of this.urls)URL.revokeObjectURL(url);this.urls=[];this.logoUrl.set("");this.backgroundUrl.set("");this.assetUrls.set({});}
  private report(key:string){this.error.set(key);this.notifications.error(key,"/administration/identite-visuelle");}
- private async load(id:string){const seq=++this.request;this.release();this.selected.set([]);this.state.set(null);this.config.set(defaults());this.error.set("");this.info.set("");if(!id)return;
-  this.busy.set(true);try{const state=await firstValueFrom(this.api.get(id));if(seq!==this.request)return;this.state.set(state);const saved: Partial<BrandConfiguration> = state.draft?.configuration??state.published?.configuration??{};this.config.set(withValidColors(saved));await this.loadImages(id,seq);}catch{if(seq===this.request)this.report("branding.errors.load");}finally{if(seq===this.request)this.busy.set(false);}}
+ private async load(id:string){
+  const seq=++this.request;
+  this.release();this.selected.set([]);this.state.set(null);this.config.set(defaults());this.error.set("");this.info.set("");
+  const current=()=>seq===this.request && id===this.organizationId();
+  if(!id){this.busy.set(false);return;}
+  this.busy.set(true);
+  try{
+    const state=await firstValueFrom(this.api.get(id));
+    if(!current())return;
+    const saved=await resolveBrandingConfiguration(id,state,()=>firstValueFrom(this.administration.get(id)));
+    if(!current())return;
+    this.state.set(state);
+    this.config.set(withValidColors(saved));
+    await this.loadImages(id,seq);
+  }catch{if(current())this.report("branding.errors.load");}
+  finally{if(current())this.busy.set(false);}
+ }
+
  update<K extends keyof BrandConfiguration>(field:K,value:BrandConfiguration[K]){this.config.update(c=>({...c,[field]:field==="primaryColor"?validBrandColor(value,c.primaryColor):field==="secondaryColor"?validBrandColor(value,c.secondaryColor):value}));this.info.set("");}
  private setLayers(fn:(items:BrandLayer[])=>BrandLayer[]){this.config.update(c=>({...c,layers:fn(c.layers??[])}));this.info.set("");}
  patchLayer(id:string, patch:Partial<BrandLayer>){this.setLayers(items=>items.map(l=>l.id===id?{...l,...patch,...("color" in patch?{color:validBrandColor(patch.color,l.color)}:{})}:l));}
@@ -72,23 +91,27 @@ export class BrandingStudioComponent implements OnDestroy {
  }
  async restore(){const id=this.organizationId(),revision=this.state()?.publishedRevisionId;if(!id||!revision)return;this.busy.set(true);this.error.set("");try{const state=await firstValueFrom(this.api.restore(id,revision));this.state.set(state);this.config.set(withValidColors(state.draft?.configuration??state.published?.configuration??{}));this.selected.set([]);await this.loadImages(id,this.request);this.info.set("branding.messages.restored");}catch{this.report("branding.errors.restore");}finally{this.busy.set(false);}}
  async resetToDefault(){
-  const id=this.organizationId();
+  const id=this.organizationId(),seq=this.request;
+  const current=()=>seq===this.request && id===this.organizationId();
   if(!id||this.busy())return;
   if(!await this.confirmation.ask({message: this.translate.instant("confirmation.resetBranding"), tone:"warning", confirmKey:"confirmation.restore"}))return;
-  if(id!==this.organizationId()||this.busy())return;
+  if(!current()||this.busy())return;
   this.busy.set(true);this.error.set("");this.info.set("");
   try{
     const state=await firstValueFrom(this.api.resetToDefault(id));
-    if(id!==this.organizationId())return;
+    if(!current())return;
+    if(state.organizationId!==id || state.hasStoredState!==true || state.draftRevisionId || state.publishedRevisionId || state.draft || state.published)
+      throw new Error("Unconfirmed native branding reset");
     this.state.set(state);
     this.config.set(defaults());
     this.selected.set([]);
     this.release();
     await this.publishedBranding.load(id);
-    this.info.set("branding.messages.resetToDefault");
-  }catch{if(id===this.organizationId())this.report("branding.errors.resetToDefault");}
-  finally{this.busy.set(false);}
+    if(current())this.info.set("branding.messages.resetToDefault");
+  }catch{if(current())this.report("branding.errors.resetToDefault");}
+  finally{if(current())this.busy.set(false);}
  }
+
  async imageSelected(event:Event,field:"logoAssetId"|"backgroundAssetId"){const input=event.target as HTMLInputElement;const files=Array.from(input.files??[]);input.value="";if(!files.length)return;const id=this.organizationId();if(!id)return;
   if(files.some(f=>!["image/png","image/jpeg","image/webp"].includes(f.type)||f.size>8_388_608||!f.size)){this.report("branding.errors.file");return;}
   this.busy.set(true);this.error.set("");try{for(const file of files){const asset=await firstValueFrom(this.api.upload(id,file));if(field==="backgroundAssetId"&&files.length===1){this.update(field,asset.id);}else {if(field==="logoAssetId"&&!this.config().logoAssetId)this.update("logoAssetId",asset.id);this.addImage(asset.id,file.name);}}await this.loadImages(id,this.request);this.info.set("branding.messages.uploaded");}catch{this.report("branding.errors.upload");}finally{this.busy.set(false);}}

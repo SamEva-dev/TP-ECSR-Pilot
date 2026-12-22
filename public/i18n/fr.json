@@ -37,8 +37,17 @@
       "driving": "Conduite"
     }
   },
-  "topicFollowup": { "lastDuration": "Dernière durée", "started": "Thèmes commencés", "validationRate": "Taux de validation des thèmes", "feedback": "Retour pédagogique", "positive": "Points positifs", "improvements": "Axes d’amélioration"} ,
-  "acquisition": { "pedagogicalOnly": "Progression pédagogique : elle ne vaut pas validation officielle du CCP par le jury." },
+  "topicFollowup": {
+    "lastDuration": "Dernière durée",
+    "started": "Thèmes commencés",
+    "validationRate": "Taux de validation des thèmes",
+    "feedback": "Retour pédagogique",
+    "positive": "Points positifs",
+    "improvements": "Axes d’amélioration"
+  },
+  "acquisition": {
+    "pedagogicalOnly": "Progression pédagogique : elle ne vaut pas validation officielle du CCP par le jury."
+  },
   "learnerDashboard": {
     "refresh": "Actualiser",
     "title": "Synthèse pédagogique individuelle",
@@ -1283,7 +1292,13 @@
     }
   },
   "sheets": {
-    "drawer": {"unavailable": "Cette fiche n’est pas disponible pour le contexte sélectionné. Attendez l’actualisation ou sélectionnez à nouveau le stagiaire.", "emptyPreparation": "Aucun contenu de préparation enregistré pour cette fiche.", "contextChanged": "Le contexte de consultation a changé. Fermez ce panneau et sélectionnez à nouveau le stagiaire.", "evaluationDenied": "Votre profil ne dispose pas du droit d’évaluer cette fiche.", "openFailed": "Impossible d’ouvrir le panneau de la fiche. Réessayez après avoir actualisé la page (SHEETS_DRAWER_OPEN_FAILED)."},
+    "drawer": {
+      "unavailable": "Cette fiche n’est pas disponible pour le contexte sélectionné. Attendez l’actualisation ou sélectionnez à nouveau le stagiaire.",
+      "emptyPreparation": "Aucun contenu de préparation enregistré pour cette fiche.",
+      "contextChanged": "Le contexte de consultation a changé. Fermez ce panneau et sélectionnez à nouveau le stagiaire.",
+      "evaluationDenied": "Votre profil ne dispose pas du droit d’évaluer cette fiche.",
+      "openFailed": "Impossible d’ouvrir le panneau de la fiche. Réessayez après avoir actualisé la page (SHEETS_DRAWER_OPEN_FAILED)."
+    },
     "title": "Fiches / Exposés",
     "subtitle": "Fiches pédagogiques de {{student}}",
     "evaluate": "Évaluer un exposé",
@@ -1978,6 +1993,10 @@
       "validate": "Confirmer",
       "dismiss": "Retour",
       "error": "Impossible de modifier le statut de la période."
+    },
+    "filter": {
+      "student": "Stagiaire",
+      "all": "Tous les stagiaires"
     }
   },
   "documents": {
@@ -2304,7 +2323,8 @@
       "pedagogical_manager": "Responsable pédagogique",
       "trainer": "Formateur",
       "student": "Stagiaire",
-      "read_only": "Lecture seule"
+      "read_only": "Lecture seule",
+      "internship_tutor": "Maître de stage"
     },
     "states": {
       "active": "Accès actif",
@@ -2376,11 +2396,21 @@
         "drivingOthers": {
           "title": "Voir la conduite des autres formateurs",
           "description": "Autorise ce formateur à consulter les évaluations de conduite réalisées par d’autres formateurs dans son périmètre."
+        },
+        "tutorViewAssigned": {
+          "title": "Consulter les stages affectés",
+          "description": "Accès aux seules périodes affectées"
+        },
+        "tutorEvaluateAssigned": {
+          "title": "Suivre et évaluer",
+          "description": "Heures, activités et évaluations des périodes affectées"
         }
       },
       "studentRule": "Un stagiaire ne peut jamais modifier une évaluation saisie par un formateur, même si d’autres droits lui sont accordés.",
       "scopeHint": "Ces droits définissent les actions autorisées ; les affectations ci-contre déterminent où elles s’appliquent.",
-      "effectiveRule": "Accès effectif = permissions autorisées × périmètre de l’affectation. Une affectation « Lecture seule » interdit toute modification même si un droit global est actif."
+      "effectiveRule": "Accès effectif = permissions autorisées × périmètre de l’affectation. Une affectation « Lecture seule » interdit toute modification même si un droit global est actif.",
+      "tutorHint": "Droits automatiques du maître de stage, limités aux périodes affectées. Une invitation doit être acceptée avant activation.",
+      "tutorUnavailable": "Les droits effectifs ne sont pas encore disponibles."
     },
     "multiScopeSubtitle": "Comptes, rôles et affectations par organisation, établissement, formation et promotion",
     "assignments": {
@@ -6047,6 +6077,7 @@
     "passwordDescription": "Définissez le mot de passe de votre nouveau compte pour accepter cette invitation."
   },
   "tutorWorkspace": {
+    "forbidden": "Accès refusé : vérifiez que votre invitation et votre affectation sont actives.",
     "nav": "Mes stages (tuteur)",
     "title": "Espace maître de stage",
     "subtitle": "Suivi des stagiaires qui vous sont affectés",
@@ -6793,7 +6824,6 @@
     "performanceBusy": "Une prestation est déjà en cours. Arrêtez-la d'abord.",
     "parallelAudienceHint": "Pour programmer des séances parallèles, sélectionnez des groupes distincts. « Toute la promotion » réserve tous les inscrits actifs.",
     "emptyFilteredSessions": "Aucune séance ne correspond à ce statut.",
-
     "drivingUnifiedHint": "Programmez une séance, enchaînez les rotations et évaluez chaque stagiaire depuis la même séance.",
     "drivingHistoryOnly": "Vous pouvez consulter les observations autorisées. La gestion des séances nécessite les droits correspondants.",
     "drivingStatusFilter": "Filtrer les séances",
@@ -6805,7 +6835,6 @@
     "drivingIndividualHistory": "Historique individuel de conduite",
     "drivingHistoryHint": "Consultez les évaluations enregistrées, y compris les observations antérieures.",
     "emptyDrivingHistory": "Aucune évaluation de conduite enregistrée.",
-
     "title": "Exécution des séances",
     "drivingTitle": "Exécution et rotations de conduite",
     "subtitle": "Suivre les prestations, leur durée réelle et les évaluations individuelles.",

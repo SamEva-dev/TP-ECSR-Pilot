@@ -13,6 +13,7 @@ import {
   type InternshipPeriod,
   type InternshipStatus,
 } from "../../core/models/internships.models";
+import { internshipStudentChoices, selectedInternshipStudent, filterInternshipPeriods } from "./internship-student-filter";
 import { SessionService } from "../../core/session/session.service";
 import { ProgressBarComponent } from "../../shared/ui/progress-bar.component";
 import {
@@ -69,7 +70,18 @@ export class InternshipsComponent {
   readonly savingReassignment = signal(false);
   readonly reassignmentSaved = signal(false);
 
-  readonly periods = computed<InternshipPeriod[]>(() => this.store.periods().filter(p => p.status !== "deleted"));
+  readonly allPeriods = computed<InternshipPeriod[]>(() => this.store.periods().filter(p => p.status !== "deleted"));
+  readonly studentFilter = signal<{ cohort: string; id: string }>({ cohort: "", id: "" });
+  readonly studentChoices = computed(() => internshipStudentChoices(this.allPeriods()));
+  readonly selectedStudent = computed(() => selectedInternshipStudent(
+    this.studentFilter(), this.store.selectedCohortId(), this.studentChoices()));
+  setStudentFilter(id: string): void {
+    this.studentFilter.set({ cohort: this.store.selectedCohortId(), id });
+  }
+  readonly periods = computed(() => {
+    const id = this.selectedStudent();
+    return filterInternshipPeriods(this.allPeriods(), id);
+  });
 
   readonly totals = computed(() => {
     const periods = this.periods();

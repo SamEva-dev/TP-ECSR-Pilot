@@ -17,7 +17,10 @@ test('backfill rechecks active membership and skips already linked learners', ()
   assert.match(backfill,/student\.FirstName, student\.LastName, null, ct: ct/);
 });
 test('tutor token cannot bypass incompatible current local role', () => {
-  assert.match(tutor,/current\.HasPermission\(permission\) && roleCodes\.Count == 0/);
+  assert.match(tutor,/var dedicated = current\.Roles\.Contains\(PedagoraPilotRoleCodes\.InternshipTutor\)\s*&& current\.HasPermission\(permission\) && roleCodes\.Count == 1\s*&& roleCodes\.Contains\(PedagoraPilotRoleCodes\.InternshipTutor, StringComparer\.OrdinalIgnoreCase\)/);
+  assert.match(tutor,/var roleCodes = await members\.GetRoleCodesAsync\(organizationId, userId, ct\)/);
+  assert.match(tutor,/var staff = roleCodes\.Any\(r => current\.Roles\.Contains\(r\) && r is\s*\(PedagoraPilotRoleCodes\.Trainer or PedagoraPilotRoleCodes\.PedagogicalManager or\s*PedagoraPilotRoleCodes\.OrganizationAdministrator or PedagoraPilotRoleCodes\.OrganizationDirection or\s*PedagoraPilotRoleCodes\.SiteDirection\)\)/);
+  assert.doesNotMatch(tutor,/current\.HasPermission\(permission\) && roleCodes\.Count == 0/);
   assert.match(tutor,/roleCodes\.Any\(r => current\.Roles\.Contains\(r\)/);
   assert.match(tutor,/if \(!dedicated && !staff\)/);
   assert.match(tutor,/member\.PendingRoleChangeFrom is not null \|\| member\.PendingRoleChangeTo is not null/);

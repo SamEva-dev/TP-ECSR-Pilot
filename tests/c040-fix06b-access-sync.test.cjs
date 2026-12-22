@@ -80,7 +80,7 @@ function fixture(t,opts={}){
   const response=async(value=data(),request=requests.at(-1))=>{request.resolve(value);await flush();};
   const error=async(status,request=requests.at(-1))=>{request.reject({status});await flush();};
   return {svc,calls,requests,reloads,store,close,rerun,response,error,flush,timer:()=>timerFn(),visible:()=>visibilityFn(),
-    setRefresh:v=>refreshResult=v,connect:v=>realtime.connected.set(v),change:(identity,credential)=>{current=identity;token=credential??'token-2';generation={};context={};rerun();},
+    setRefresh:v=>refreshResult=v,connect:v=>realtime.connected.set(v),invalidate:()=>{realtime.accessValidationRevision.update(x=>x+1);rerun();},change:(identity,credential)=>{current=identity;token=credential??'token-2';generation={};context={};rerun();},
     retry:()=>{svc.retry();rerun();}};
 }
 test('OIDC initial check ignores scope-only projection difference; starts hub even without a realtime page',async t=>{
@@ -145,4 +145,14 @@ test('OIDC direction with no contextual claims has the same UI grants and does n
   const f=fixture(t);f.change({...id,roles:['OrganizationAdministrator'],permissions:['pedagora.organization.manage']});
   await f.response(data(['OrganizationAdministrator'],['pedagora.organization.manage','pedagora.scope.organization']));
   assert.equal(f.svc.state(),'ready');assert.equal(f.reloads.length,0);
+});
+
+test('connected hub does not replace periodic authorization verification',async t=>{
+  const f=fixture(t);await f.response();const n=f.requests.length;f.timer();f.rerun();
+  assert.equal(f.requests.length,n+1);assert.equal(f.svc.state(),'ready');
+  await f.response(data(['ReadOnly'],[grant,scopeB]));assert.equal(f.svc.state(),'changed');
+});
+test('authorization invalidation gates even without a connection loss',async t=>{
+  const f=fixture(t);await f.response();f.invalidate();assert.equal(f.svc.blocked(),true);
+  await f.response();assert.equal(f.svc.state(),'ready');
 });

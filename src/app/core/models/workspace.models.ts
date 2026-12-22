@@ -111,6 +111,7 @@ export type MembershipRole =
   | "trainer"
   | "student"
   | "jury"
+  | "internship_tutor"
   | "read_only";
 
 export type MembershipScope =

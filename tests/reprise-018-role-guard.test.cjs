@@ -19,3 +19,7 @@ test('OIDC membership mismatch redirects',()=>assert.deepEqual(make({allowed:tru
 test('OIDC avoids denied fallback loop',()=>assert.deepEqual(make({fallback:'/stagiaires'})({data},{url:'/stagiaires?x=1'}),{url:'/connexion'}));
 test('Legacy denied route remains redirected',()=>assert.deepEqual(make({oidc:false})({data},state),{url:'/accueil'}));
 test('Legacy allowed route remains accessible',()=>assert.equal(make({oidc:false,allowed:true,member:true})({data},state),true));
+
+test('Legacy permission cannot bypass route role requirement',()=>assert.deepEqual(make({oidc:false,allowed:true,member:true})({data:{...data,roles:['direction']}},state),{url:'/accueil'}));
+test('Legacy permission alone does not require membership roles',()=>assert.equal(make({oidc:false,allowed:true})({data},state),true));
+test('Legacy denied route cannot redirect to itself',()=>assert.deepEqual(make({oidc:false,fallback:'/stagiaires'})({data},{url:'/stagiaires?x=1'}),{url:'/connexion'}));

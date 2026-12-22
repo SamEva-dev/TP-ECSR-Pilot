@@ -532,13 +532,16 @@ export class OidcApplicationSessionService {
       } catch { return null; }
     }
     if (!this.ready()) return null;
+    const captured = this.context();
     let target: URL;
     if (!/^https?:\/\//i.test(requestUrl)) return null;
     try { target = new URL(requestUrl); }
     catch { return null; }
-    if (target.origin !== this.ownApi.origin ||
+    if (target.origin !== this.ownApi.origin || target.username || target.password ||
         !target.pathname.startsWith('/api/')) return null;
     const user = await this.manager.getUser();
+    if (captured !== this.context() || !this.ready() || !this.tokens.isOidc())
+      throw new Error('OIDC_CONTEXT_UNAVAILABLE');
     if (!user || user.expired !== false || !user.access_token ||
         user.profile.sub?.toLowerCase() !== this.context()?.subject.toLowerCase()) {
       this.context.set(null);

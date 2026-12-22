@@ -17,7 +17,11 @@ test('session start is authenticated, uses existing contextual checks and backen
   const handler = api('PedagoraPilot.Application/Training/Delivery/TrainingDeliveryHandlers.cs').split('class StartTrainingSessionCommandHandler')[1].split('class CompleteTrainingSessionCommandHandler')[0];
   assert.match(handler, /EnsureAsync.*manage: true/);
   assert.match(handler, /EnsureTrainerAssignmentAsync/);
-  assert.match(handler, /entity.Start\(\)/);
+  assert.match(handler, /EnsureOrganizationScope\(entity.OrganizationId, currentUser\)/);
+  assert.match(handler, /EnsureTrainerCanManage\(entity, currentUser\)/);
+  assert.match(handler, /SessionExecutionAccess\.EnsureCanExecuteAsync\(entity, currentUser, memberRoles, trainerAssignments, ct\)/);
+  assert.match(handler, /if \(entity.Status == TrainingSessionStatus.Planned\)[\s\S]*?TrainingSessionScheduleGuard\.EnsureStartWindow\(entity, DateTimeOffset.UtcNow\);[\s\S]*?TrainingSessionScheduleGuard\.EnsureActiveSessionAvailableAsync[\s\S]*?entity\.RecordStart\(currentUser.UserId!\.Value, currentUser.DisplayName \?\? currentUser.Email \?\? currentUser.UserId!\.Value\.ToString\("D"\), DateTimeOffset.UtcNow\)/);
+  assert.match(handler, /else if \(entity.Status != TrainingSessionStatus.InProgress\) throw new ConflictApplicationException\("SESSION_CANNOT_START"\)/);
   assert.match(web('features/sessions/sessions.component.ts'), /row.status === filter/);
 });
 test('agreement derives owner and scope server-side, uses storage scanner and marks available', () => {

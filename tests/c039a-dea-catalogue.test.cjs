@@ -22,11 +22,23 @@ test('description has an accessible explicit field error and label',()=>{
 });
 test('DEA cards distinguish actual pedagogical structure from generic metadata',()=>{
  const s=read(cards);
- const block=s.match(/@if \(\(item.familyCode \|\| item.program\?\.familyCode \|\| ''\).toUpperCase\(\) === 'EMERGENCY_MEDICAL'\) \{([\s\S]*?)\} @else \{([\s\S]*?)\n          \}/);
- assert.ok(block);assert.match(block[1],/referentials.card.deaDetailsHint/);
+ // The non-DEA branch can contain nested @if blocks (road competency blocks).
+ const start=s.indexOf("@if ((item.familyCode || item.program?.familyCode || '').toUpperCase() === 'EMERGENCY_MEDICAL') {");
+ assert.ok(start>=0);
+ const split=s.indexOf('} @else {',start);
+ const end=s.indexOf('referentials.card.sheets',split);
+ assert.ok(split>start && end>split);
+ const dea=s.slice(start,split),generic=s.slice(split,end);
+ assert.match(dea,/referentials.card.deaDetailsHint/);
  for(const field of ['competencies','enabledModules','stageRequirements']){
-   assert.ok(!block[1].includes(`item.${field}.length`));assert.ok(block[2].includes(`item.${field}.length`));
+   assert.ok(!dea.includes(`item.${field}.length`));
+   assert.ok(generic.includes(`item.${field}.length`));
  }
+ assert.doesNotMatch(dea,/competencyCount\(item\)|roadBlocks\(item\)/);
+ assert.match(generic,/@if \(roadBlocks\(item\)\) \{[\s\S]*?item\.competencies\.length/);
+ assert.match(generic,/competencyCount\(item\)/);
+ const component=read('src/app/features/referentials/referentials.component.ts');
+ assert.match(component,/competencyCount\(item:[\s\S]*?usesRoadBlocks\(item.familyCode, item.certificationCode\)[\s\S]*?item\.competencies\.reduce\(\(sum, block\) => sum \+ block\.subCompetencies\.length, 0\)[\s\S]*?: item\.competencies\.length/);
  assert.ok(s.includes('item.sheetCount'));assert.ok(s.includes('item.requiredDocumentCount'));
 });
 test('new messages exist in both locales',()=>{
