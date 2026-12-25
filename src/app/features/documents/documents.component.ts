@@ -1,3 +1,4 @@
+import { WorkspaceContextService } from "../../core/workspace/workspace-context.service";
 import { OnboardingFeedbackService } from "../../core/administration/onboarding-feedback.service";
 import { firstValueFrom } from "rxjs";
 import { DocumentApiService } from "../../core/documents/document-api.service";
@@ -42,6 +43,7 @@ export class DocumentsComponent {
   readonly onboardingFeedback = inject(OnboardingFeedbackService);
   readonly sessionService = inject(SessionService);
   readonly store = inject(DocumentApiStoreService);
+  private readonly workspace = inject(WorkspaceContextService);
   private readonly workplace = inject(WorkplaceApiStoreService);
   private readonly policy = inject(AccessPolicyService);
   readonly missingAgreements = computed(() => this.canView() && this.policy.can("internships.view")
@@ -54,7 +56,15 @@ export class DocumentsComponent {
   readonly libraryTypes = computed(() => [...new Set(this.visibleDocuments().map(d => d.source.documentType || ""))]);
   readonly libraryOwners = computed(() => [...new Map(this.visibleDocuments().map(d => [this.ownerKey(d), d])).values()]);
   ownerKey(d: DocumentLibraryItem): string { return JSON.stringify([d.source.ownerType, d.source.ownerId ?? null]); }
-  ownerLabel(d: DocumentLibraryItem): string { return d.ownerName || this.translate.instant("doc14.ownerKinds." + d.source.ownerType.toLowerCase()); }
+  ownerLabel(d: DocumentLibraryItem): string {
+    const kind = d.source.ownerType.toLowerCase();
+    if (kind === "organization") {
+      const id = d.source.ownerId;
+      const organization = id ? this.workspace.organizations().find(o => o.apiId === id || o.id === id) : undefined;
+      return organization?.name || organization?.shortName || this.translate.instant("doc14.ownerKinds.organization");
+    }
+    return d.ownerName || this.translate.instant("doc14.ownerKinds." + kind);
+  }
   documentTypeLabel(code: string | null | undefined): string {
     if (!code) return this.translate.instant("doc14.legacy");
     const type = this.importTypes().find(t => t.code === code);
@@ -180,7 +190,7 @@ export class DocumentsComponent {
       const matchesCategory = category === "all" || doc.category === category;
       const matchesSearch =
         !query ||
-        `${doc.title ?? ""} ${doc.author ?? ""} ${doc.fileName ?? ""} ${this.documentLabel(doc)} ${doc.ownerName ?? ""}`
+        `${doc.title ?? ""} ${doc.author ?? ""} ${doc.fileName ?? ""} ${this.documentLabel(doc)} ${this.ownerLabel(doc)}`
           .toLowerCase()
           .includes(query);
       return matchesCategory && matchesSearch && (!this.typeFilter() || (doc.source.documentType || "__legacy") === this.typeFilter()) && (!this.ownerFilter() || this.ownerKey(doc) === this.ownerFilter());
