@@ -6113,7 +6113,16 @@
     "yes": "Yes",
     "no": "No",
     "submit": "Save evaluation",
-    "history": "Evaluation history"
+    "history": "Evaluation history",
+    "personalDocuments": "My personal documents",
+    "documentType": "Document type",
+    "customType": "Specify type",
+    "uploadDocument": "Upload",
+    "downloadDocument": "Download",
+    "stageAgreement": "Internship agreement",
+    "agreementReceived": "Agreement received",
+    "documentError": "Document operation failed",
+    "documentSaved": "Document uploaded"
   },
   "qaFix": {
     "sessionNoEligibleTrainer": "No eligible trainer in this context. Assign an authorized trainer before creating the session.",
@@ -6905,5 +6914,16 @@
     "startTime": "Scheduled start",
     "endTime": "Scheduled end",
     "wholeCohort": "The session is scheduled for the cohort. The trainer then identifies each learner during rotations."
+  },
+  "doc14": {
+    "personal": "My personal file",
+    "context": "Selected training context",
+    "type": "Document type *",
+    "choose": "Select",
+    "custom": "Specify the type *",
+    "period": "Internship period *",
+    "file": "File",
+    "error": "Unable to upload or load. Check the context and retry.",
+    "cancel": "Cancel"
   }
 }

@@ -2,12 +2,16 @@ import { Injectable, inject } from "@angular/core";
 import { HttpClient, HttpParams } from "@angular/common/http";
 import { firstValueFrom } from "rxjs";
 import { environment } from "../../environments/environment";
-import type { DocumentDto } from "./document.models";
+import type { DocumentDto, DocumentTypeDto } from "./document.models";
 
 @Injectable({ providedIn: "root" })
 export class DocumentApiService {
   private readonly http = inject(HttpClient);
   private readonly base = `${environment.apiBaseUrl}/api/v1/documents`;
+
+  types(): Promise<DocumentTypeDto[]> {
+    return firstValueFrom(this.http.get<DocumentTypeDto[]>(`${this.base}/types`));
+  }
 
   list(cohortId?: string): Promise<DocumentDto[]> {
     let params = new HttpParams();

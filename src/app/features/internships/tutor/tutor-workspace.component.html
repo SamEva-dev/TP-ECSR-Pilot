@@ -8,6 +8,25 @@
   @if (error()) { <p role="alert" class="rounded-lg bg-red-50 p-3 text-red-700">{{ (error() === 'forbidden' ? 'tutorWorkspace.forbidden' : error() === 'load' ? 'tutorWorkspace.loadError' : 'tutorWorkspace.saveError') | t }}</p> }
   @if (success()) { <p role="status" class="rounded-lg bg-green-50 p-3 text-green-700">{{ 'tutorWorkspace.saved' | t }}</p> }
   @if (!pending() && !error() && !rows().length) { <p class="rounded-xl border bg-white p-6">{{ 'tutorWorkspace.empty' | t }}</p> }
+  @if (documentError()) { <p role="alert" class="text-red-700">{{ 'tutorWorkspace.documentError' | t }}</p> }
+  @if (documentSaved()) { <p role="status" class="text-green-700">{{ 'tutorWorkspace.documentSaved' | t }}</p> }
+  <section class="space-y-3 rounded-xl border bg-white p-5">
+    <h2 class="text-lg font-semibold">{{ 'tutorWorkspace.personalDocuments' | t }}</h2>
+    @for (doc of personalDocuments(); track doc.id) {
+      <div class="flex items-center justify-between gap-3"><span>{{ doc.title }}</span><button type="button" class="rounded border px-3 py-2" (click)="downloadPersonal(doc)">{{ 'tutorWorkspace.downloadDocument' | t }}</button></div>
+    }
+    @if (canDeposit()) {
+      <label class="block">{{ 'tutorWorkspace.documentType' | t }}
+        <select #typeSelect class="block w-full rounded border p-2" [value]="personalType()" (change)="personalType.set(typeSelect.value); customType.set('')">
+          <option value="">—</option>
+          @for (type of personalTypes(); track type.code) { <option [value]="type.code">{{ typeLabel(type) }}</option> }
+        </select>
+      </label>
+      @if (personalType() === 'OTHER') { <input #custom class="w-full rounded border p-2" maxlength="150" [placeholder]="'tutorWorkspace.customType' | t" [value]="customType()" (input)="customType.set(custom.value)" /> }
+      <input type="file" [attr.aria-label]="'tutorWorkspace.personalDocuments' | t" (change)="setDocumentFile($event, false)" />
+      <button type="button" class="rounded bg-blue-700 px-4 py-2 text-white disabled:opacity-50" [disabled]="documentBusy() || pending() || !personalFile() || !personalType() || (personalType() === 'OTHER' && !customType().trim())" (click)="deposit(false)">{{ 'tutorWorkspace.uploadDocument' | t }}</button>
+    }
+  </section>
   <div class="grid gap-6 lg:grid-cols-3">
     <aside class="space-y-3" aria-label="Périodes affectées">
       @for (period of rows(); track period.id) {
@@ -23,6 +42,14 @@
           <h2 class="mb-2 text-xl font-semibold">{{ period.learnerDisplayName }}</h2>
           <p class="text-sm text-slate-600">{{ period.company }} · {{ period.city }} · {{ period.periodTypeCode }}</p>
           <p class="text-sm">{{ period.startDate }} – {{ period.endDate }} · {{ period.completedHours }} / {{ period.plannedHours }} h</p>
+        </div>
+        <div class="space-y-3 rounded-xl border bg-white p-5">
+          <h3 class="text-lg font-semibold">{{ 'tutorWorkspace.stageAgreement' | t }}</h3>
+          @if (period.agreementReceived) { <p>{{ 'tutorWorkspace.agreementReceived' | t }}</p> }
+          @else if (canDeposit() && period.status !== 'cancelled' && period.status !== 'archived' && period.status !== 'deleted') {
+            <input type="file" [attr.aria-label]="'tutorWorkspace.stageAgreement' | t" (change)="setDocumentFile($event, true)" />
+            <button type="button" class="rounded bg-blue-700 px-4 py-2 text-white disabled:opacity-50" [disabled]="documentBusy() || pending() || !agreementFile()" (click)="deposit(true)">{{ 'tutorWorkspace.uploadDocument' | t }}</button>
+          }
         </div>
         <div class="space-y-3 rounded-xl border bg-white p-5">
           <h3 class="text-lg font-semibold">{{ 'tutorWorkspace.hours' | t }}</h3>

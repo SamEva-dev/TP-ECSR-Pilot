@@ -29,6 +29,8 @@ export interface DocumentDto {
   siteId?: string | null;
   programId?: string | null;
   cohortId?: string | null;
+  documentType?: string | null;
+  customDocumentType?: string | null;
   ownerType: string;
   ownerId?: string | null;
   title: string;
@@ -41,3 +43,5 @@ export interface DocumentDto {
   updatedAtUtc: string;
   versions: DocumentVersionDto[];
 }
+
+export interface DocumentTypeDto { code: string; labelFr: string; labelEn: string; }

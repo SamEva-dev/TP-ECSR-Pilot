@@ -1,4 +1,9 @@
 import { OnboardingFeedbackService } from "../../core/administration/onboarding-feedback.service";
+import { firstValueFrom } from "rxjs";
+import { DocumentApiService } from "../../core/documents/document-api.service";
+import type { DocumentTypeDto } from "../../core/documents/document.models";
+import { StudentProfileApiService } from "../../core/students/student-profile-api.service";
+import { TranslateService } from "../../core/i18n/translate.service";
 import { AccessPolicyService } from "../../core/access/access-policy.service";
 import { WorkplaceApiStoreService } from "../../core/api-data/workplace-api-store.service";
 import {
@@ -104,8 +109,39 @@ export class DocumentsComponent {
     });
   }
 
-  readonly canImport = computed(() => this.hasPermission("documents.manage"));
-  readonly canManageDocument = this.canImport;
+  private readonly documentApi = inject(DocumentApiService);
+  private readonly learnerApi = inject(StudentProfileApiService);
+  private readonly translate = inject(TranslateService);
+  readonly canImport = computed(() => this.hasPermission("documents.manage") || (this.role() === "stagiaire" && this.canView()));
+  readonly canManageDocument = computed(() => this.hasPermission("documents.manage"));
+  readonly importOpen = signal(false);
+  readonly importTypes = signal<DocumentTypeDto[]>([]);
+  readonly importType = signal("");
+  readonly customType = signal("");
+  readonly importPeriod = signal("");
+  readonly importFile = signal<File | null>(null);
+  readonly importError = signal(false);
+  readonly importLoading = signal(false);
+  private importContext = "";
+  readonly availableTypes = computed(() => this.importTypes().filter(t => t.code !== "STAGE_AGREEMENT" || this.role() === "stagiaire"));
+  typeLabel(t: DocumentTypeDto): string { return this.translate.locale() === "fr" ? t.labelFr : t.labelEn; }
+  selectType(event: Event): void { this.importType.set((event.target as HTMLSelectElement).value); this.customType.set(""); this.importPeriod.set(""); }
+  selectFile(event: Event): void { this.importFile.set((event.target as HTMLInputElement).files?.[0] ?? null); }
+  setCustom(event: Event): void { this.customType.set((event.target as HTMLInputElement).value); }
+  setPeriod(event: Event): void { this.importPeriod.set((event.target as HTMLSelectElement).value); }
+  readonly importValid = computed(() => !!this.importFile() && this.availableTypes().some(t => t.code === this.importType()) && (this.importType() !== "OTHER" || (!!this.customType().trim() && this.customType().trim().length <= 150)) && (this.importType() !== "STAGE_AGREEMENT" || this.missingAgreements().some(p => p.id === this.importPeriod())));
+  closeImport(): void { this.importOpen.set(false); this.importFile.set(null); }
+  async submitImport(): Promise<void> {
+    const file = this.importFile();
+    if (!file || !this.importValid() || this.importLoading() || this.store.mutating() || !this.canImport() || this.onboardingFeedback.blocked() || this.importContext !== this.store.documentContext()) return;
+    this.importLoading.set(true); this.importError.set(false);
+    try {
+      const enrollment = this.role() === "stagiaire" ? (await firstValueFrom(this.learnerApi.self())).enrollmentId : undefined;
+      if (this.importContext !== this.store.documentContext() || !this.importOpen()) return;
+      if (await this.store.importFile(this.importType(), this.customType(), file, enrollment, this.importPeriod())) this.closeImport();
+      else this.importError.set(true);
+    } catch { this.importError.set(true); } finally { this.importLoading.set(false); }
+  }
   readonly canDeleteDocument = computed(() => this.hasPermission("documents.delete"));
 
   readonly visibleDocuments = computed(() => {
@@ -232,7 +268,11 @@ export class DocumentsComponent {
   }
 
   async importDocument(): Promise<void> {
-    if (this.canImport() && !this.onboardingFeedback.blocked()) await this.store.importFile();
+    if (!this.canImport() || this.onboardingFeedback.blocked() || this.importLoading()) return;
+    this.importContext = this.store.documentContext();
+    this.importType.set(""); this.customType.set(""); this.importPeriod.set(""); this.importFile.set(null); this.importTypes.set([]);
+    this.importOpen.set(true); this.importLoading.set(true); this.importError.set(false);
+    try { this.importTypes.set(await this.documentApi.types()); } catch { this.importError.set(true); } finally { this.importLoading.set(false); }
   }
 
   async downloadDocument(doc: DocumentLibraryItem, versionId?: string): Promise<void> {

@@ -120,16 +120,25 @@ export class DocumentApiStoreService {
     }
   }
 
-  async importFile(): Promise<boolean> {
-    if (this.mutating() || !this.workspace.remoteWorkspaceLoaded() || !this.hasPermission("documents.manage")) return false;
+  async importFile(type: string, custom: string, file: File, enrollmentId?: string, periodId?: string): Promise<boolean> {
+    const allowed = () => this.hasPermission("documents.manage") || (this.session.role() === "stagiaire" && this.hasPermission("documents.view"));
+    if (!type || (type === "OTHER" && (!custom.trim() || custom.trim().length > 150)) || (type === "STAGE_AGREEMENT" && !periodId)) return false;
+    if (this.mutating() || !this.workspace.remoteWorkspaceLoaded() || !allowed()) return false;
     const generation = this.generation;
     const scope = this.scopeFingerprint();
     this.mutating.set(true);
     try {
-      const file = await this.pickFile();
-      if (!file || !this.isCurrentScope(generation, scope) || !this.hasPermission("documents.manage")) return false;
+      if (!file || !this.isCurrentScope(generation, scope) || !allowed()) return false;
       const form = this.buildUploadForm(file);
-      const created = this.normalize(await this.api.upload(form));
+      form.set("DocumentType", type);
+      if (type === "OTHER") form.set("CustomDocumentType", custom.trim());
+      if (this.session.role() === "stagiaire") {
+        if (!enrollmentId) return false;
+        form.set("OwnerType", "enrollment"); form.set("OwnerId", enrollmentId);
+        form.set("Visibility", "student"); form.set("Category", "student");
+        for (const key of ["SiteId", "ProgramId", "CohortId"]) form.delete(key);
+      }
+      const created = this.normalize(type === "STAGE_AGREEMENT" && periodId ? await this.api.uploadStageAgreement(periodId, file) : await this.api.upload(form));
       if (!this.isCurrentScope(generation, scope)) return false;
       this.rowsSignal.update((items) => [
         created,
@@ -363,6 +372,8 @@ export class DocumentApiStoreService {
       siteId: this.optionalText(row?.siteId),
       programId: this.optionalText(row?.programId),
       cohortId: this.optionalText(row?.cohortId),
+      documentType: this.optionalText(row?.documentType),
+      customDocumentType: this.optionalText(row?.customDocumentType),
       ownerType: this.text(row?.ownerType),
       ownerId: this.optionalText(row?.ownerId),
       title: this.text(row?.title),

@@ -6113,7 +6113,16 @@
     "yes": "Oui",
     "no": "Non",
     "submit": "Enregistrer l’évaluation",
-    "history": "Historique des évaluations"
+    "history": "Historique des évaluations",
+    "personalDocuments": "Mes documents personnels",
+    "documentType": "Type de document",
+    "customType": "Préciser le type",
+    "uploadDocument": "Importer",
+    "downloadDocument": "Télécharger",
+    "stageAgreement": "Convention de stage",
+    "agreementReceived": "Convention reçue",
+    "documentError": "Échec de l’opération documentaire",
+    "documentSaved": "Document importé"
   },
   "qaFix": {
     "sessionNoEligibleTrainer": "Aucun formateur éligible dans ce contexte. Affectez un formateur autorisé avant de créer la séance.",
@@ -6905,5 +6914,16 @@
     "startTime": "Début prévu",
     "endTime": "Fin prévue",
     "wholeCohort": "La séance est programmée pour la promotion. Le formateur identifie ensuite chaque stagiaire lors des rotations."
+  },
+  "doc14": {
+    "personal": "Mon dossier personnel",
+    "context": "Contexte de formation sélectionné",
+    "type": "Type de document *",
+    "choose": "Sélectionner",
+    "custom": "Préciser le type *",
+    "period": "Période de stage *",
+    "file": "Fichier",
+    "error": "Import ou chargement impossible. Vérifiez le contexte et réessayez.",
+    "cancel": "Annuler"
   }
 }
