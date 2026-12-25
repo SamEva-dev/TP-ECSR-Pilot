@@ -6924,6 +6924,21 @@
     "period": "Période de stage *",
     "file": "Fichier",
     "error": "Import ou chargement impossible. Vérifiez le contexte et réessayez.",
-    "cancel": "Annuler"
+    "cancel": "Annuler",
+    "filterType": "Filtrer par type",
+    "filterOwner": "Filtrer par propriétaire",
+    "all": "Tous",
+    "legacy": "Non renseigné (ancien document)",
+    "ownerKinds": {
+      "none": "Sans propriétaire",
+      "organization": "Organisation",
+      "site": "Site",
+      "program": "Formation",
+      "cohort": "Promotion",
+      "enrollment": "Stagiaire",
+      "tutor": "Tuteur",
+      "workplaceperiod": "Stage",
+      "certificationcandidate": "Candidat"
+    }
   }
 }

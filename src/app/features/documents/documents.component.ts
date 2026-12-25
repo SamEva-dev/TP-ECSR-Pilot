@@ -49,6 +49,22 @@ export class DocumentsComponent {
     : []);
   private readonly sanitizer = inject(DomSanitizer);
   readonly search = signal("");
+  readonly typeFilter = signal("");
+  readonly ownerFilter = signal("");
+  readonly libraryTypes = computed(() => [...new Set(this.visibleDocuments().map(d => d.source.documentType || ""))]);
+  readonly libraryOwners = computed(() => [...new Map(this.visibleDocuments().map(d => [this.ownerKey(d), d])).values()]);
+  ownerKey(d: DocumentLibraryItem): string { return JSON.stringify([d.source.ownerType, d.source.ownerId ?? null]); }
+  ownerLabel(d: DocumentLibraryItem): string { return d.ownerName || this.translate.instant("doc14.ownerKinds." + d.source.ownerType.toLowerCase()); }
+  documentTypeLabel(code: string | null | undefined): string {
+    if (!code) return this.translate.instant("doc14.legacy");
+    const type = this.importTypes().find(t => t.code === code);
+    return type ? this.typeLabel(type) : code;
+  }
+  documentLabel(d: DocumentLibraryItem): string { return d.source.customDocumentType || this.documentTypeLabel(d.source.documentType); }
+  setTypeFilter(e: Event): void { this.typeFilter.set((e.target as HTMLSelectElement).value); }
+  setOwnerFilter(e: Event): void { this.ownerFilter.set((e.target as HTMLSelectElement).value); }
+  canReplace(d: DocumentLibraryItem): boolean { return this.canManageDocument() && !["enrollment", "tutor"].includes(d.source.ownerType.toLowerCase()); }
+
   readonly category = signal<"all" | DocumentLibraryCategory>("all");
   private readonly selectedDocumentId = signal("");
   private readonly selectedDocumentContext = signal("");
@@ -80,6 +96,7 @@ export class DocumentsComponent {
   });
 
   constructor() {
+    void this.documentApi.types().then(types => this.importTypes.set(types)).catch(() => {});
     effect((onCleanup) => {
       const key = this.previewKey();
       const doc = untracked(() => this.selectedDocument());
@@ -163,10 +180,10 @@ export class DocumentsComponent {
       const matchesCategory = category === "all" || doc.category === category;
       const matchesSearch =
         !query ||
-        `${doc.title ?? ""} ${doc.author ?? ""} ${doc.fileName ?? ""}`
+        `${doc.title ?? ""} ${doc.author ?? ""} ${doc.fileName ?? ""} ${this.documentLabel(doc)} ${doc.ownerName ?? ""}`
           .toLowerCase()
           .includes(query);
-      return matchesCategory && matchesSearch;
+      return matchesCategory && matchesSearch && (!this.typeFilter() || (doc.source.documentType || "__legacy") === this.typeFilter()) && (!this.ownerFilter() || this.ownerKey(doc) === this.ownerFilter());
     });
   });
 
@@ -280,7 +297,7 @@ export class DocumentsComponent {
   }
 
   async replaceDocument(doc: DocumentLibraryItem): Promise<void> {
-    if (!this.canManageDocument()) return;
+    if (!this.canReplace(doc)) return;
     await this.store.replace(doc);
   }
 

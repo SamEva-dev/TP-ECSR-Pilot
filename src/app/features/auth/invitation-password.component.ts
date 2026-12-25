@@ -1,3 +1,4 @@
+import { PasswordPolicyComponent } from './password-policy.component';
 import { PublicLanguageSwitchComponent } from "../../shared/ui/public-language-switch.component";
 import { ChangeDetectionStrategy, Component, inject, signal } from "@angular/core";
 import { HttpClient, HttpErrorResponse } from "@angular/common/http";
@@ -11,7 +12,7 @@ import { TranslatePipe } from "../../core/i18n/translate.pipe";
 @Component({
   selector: "app-invitation-password",
   standalone: true,
-  imports: [PublicLanguageSwitchComponent, ReactiveFormsModule, TranslatePipe],
+  imports: [PasswordPolicyComponent, PublicLanguageSwitchComponent, ReactiveFormsModule, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main class="flex min-h-screen items-center justify-center bg-[var(--ecsr-page)] px-5 py-10">
@@ -28,8 +29,8 @@ import { TranslatePipe } from "../../core/i18n/translate.pipe";
           <input id="new-password" type="password" autocomplete="new-password" formControlName="password" class="w-full rounded-lg border px-4 py-3" />
           <label for="confirm-password" class="block text-sm font-semibold">{{ "invitationAcceptance.confirmPassword" | t }}</label>
           <input id="confirm-password" type="password" autocomplete="new-password" formControlName="confirmPassword" class="w-full rounded-lg border px-4 py-3" />
-          <p class="text-xs text-[#64748b]">{{ "invitationAcceptance.passwordHint" | t }}</p>
-          <button type="submit" [disabled]="loading() || !verified()" class="w-full rounded-lg bg-[#2a64a2] px-5 py-3 font-semibold text-white disabled:opacity-50">
+          <app-password-policy [control]="form.controls.password" purpose="registration" (accepted)="passwordAccepted.set($event)" />
+          <button type="submit" [disabled]="loading() || !verified() || !passwordAccepted()" class="w-full rounded-lg bg-[#2a64a2] px-5 py-3 font-semibold text-white disabled:opacity-50">
             {{ (loading() ? "invitationAcceptance.processing" : "invitationAcceptance.submit") | t }}
           </button>
         </form>
@@ -42,6 +43,7 @@ export class InvitationPasswordComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   readonly loading = signal(false);
+  readonly passwordAccepted = signal(false);
   readonly errorKey = signal("");
   readonly invitedEmail = signal("");
   readonly verified = signal(false);
@@ -68,12 +70,12 @@ export class InvitationPasswordComponent {
     }
   }
   readonly form = new FormGroup({
-    password: new FormControl("", { nonNullable: true, validators: [Validators.required, Validators.minLength(8)] }),
+    password: new FormControl("", { nonNullable: true, validators: [Validators.required] }),
     confirmPassword: new FormControl("", { nonNullable: true, validators: [Validators.required] }),
   });
 
   async save(): Promise<void> {
-    if (this.loading() || !this.verified()) return;
+    if (this.loading() || !this.verified() || !this.passwordAccepted()) return;
     this.errorKey.set("");
     const token = this.route.snapshot.queryParamMap.get("token") ?? "";
     if (!token) { this.errorKey.set("invitationAcceptance.invalidLink"); return; }

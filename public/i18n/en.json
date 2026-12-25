@@ -6924,6 +6924,21 @@
     "period": "Internship period *",
     "file": "File",
     "error": "Unable to upload or load. Check the context and retry.",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "filterType": "Filter by type",
+    "filterOwner": "Filter by owner",
+    "all": "All",
+    "legacy": "Unspecified (legacy document)",
+    "ownerKinds": {
+      "none": "No owner",
+      "organization": "Organization",
+      "site": "Site",
+      "program": "Program",
+      "cohort": "Cohort",
+      "enrollment": "Learner",
+      "tutor": "Tutor",
+      "workplaceperiod": "Internship",
+      "certificationcandidate": "Candidate"
+    }
   }
 }
