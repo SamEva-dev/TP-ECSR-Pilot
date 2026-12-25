@@ -366,6 +366,17 @@
           {{ "workspaceAccessSync.expiring" | t }}
         </p>
       }
+      @if (onboardingFeedback.blocked()) {
+        <section role="alert" class="mb-4 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+          <p class="font-semibold">{{ "organizationSetup.globalBlocked" | t }}</p>
+          @if (access.can("administration.manage")) {
+            <a routerLink="/administration" class="mt-2 inline-block font-semibold underline">{{ "organizationSetup.resolve" | t }}</a>
+          } @else { <p>{{ "organizationSetup.contactAdmin" | t }}</p> }
+          <button type="button" class="ml-3 underline" (click)="onboardingFeedback.refresh()">{{ "organizationSetup.refreshStatus" | t }}</button>
+        </section>
+      } @else if (onboardingFeedback.unavailable()) {
+        <p role="status" class="mb-4 text-sm text-amber-900">{{ "organizationSetup.identityError" | t }} <button type="button" class="underline" (click)="onboardingFeedback.refresh()">{{ "organizationSetup.refreshStatus" | t }}</button></p>
+      }
       <router-outlet />
     </main>
   </div>

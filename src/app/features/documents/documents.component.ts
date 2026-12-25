@@ -1,3 +1,4 @@
+import { OnboardingFeedbackService } from "../../core/administration/onboarding-feedback.service";
 import { AccessPolicyService } from "../../core/access/access-policy.service";
 import { WorkplaceApiStoreService } from "../../core/api-data/workplace-api-store.service";
 import {
@@ -33,6 +34,7 @@ type PreviewState = { key: string } & (
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DocumentsComponent {
+  readonly onboardingFeedback = inject(OnboardingFeedbackService);
   readonly sessionService = inject(SessionService);
   readonly store = inject(DocumentApiStoreService);
   private readonly workplace = inject(WorkplaceApiStoreService);
@@ -230,7 +232,7 @@ export class DocumentsComponent {
   }
 
   async importDocument(): Promise<void> {
-    if (this.canImport()) await this.store.importFile();
+    if (this.canImport() && !this.onboardingFeedback.blocked()) await this.store.importFile();
   }
 
   async downloadDocument(doc: DocumentLibraryItem, versionId?: string): Promise<void> {

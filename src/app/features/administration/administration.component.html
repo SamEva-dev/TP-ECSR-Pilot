@@ -219,12 +219,11 @@
           @for (field of status.missingFields; track field) {
             <p>{{ ("organizationSetup.fields." + field) | t }}</p>
           }
-          @if (status.requireSiretVerification) {
-            <p>SIRET ({{ "organizationSetup.registryRequired" | t }}) : {{ registryStatusLabel('siret') | t }}</p>
-          }
-          @if (status.requireTrainingDeclarationVerification) {
-            <p>NDA ({{ "organizationSetup.registryRequired" | t }}) : {{ registryStatusLabel('trainingDeclarationNumber') | t }}</p>
-          }
+          <p [class.text-red-700]="status.siretStatus === 'Invalid'" [class.text-green-700]="status.siretStatus === 'Verified'">SIRET : {{ registryStatusLabel('siret') | t }}</p>
+          @if (status.siretCheckedAtUtc) { <p>{{ "organizationSetup.lastChecked" | t }} : {{ status.siretCheckedAtUtc | date:'medium' }}</p> }
+          <p [class.text-red-700]="status.ndaStatus === 'Invalid'" [class.text-green-700]="status.ndaStatus === 'Verified'">NDA : {{ registryStatusLabel('trainingDeclarationNumber') | t }}</p>
+          @if (status.ndaCheckedAtUtc) { <p>{{ "organizationSetup.lastChecked" | t }} : {{ status.ndaCheckedAtUtc | date:'medium' }}</p> }
+          @if (registryStatusLabel('trainingDeclarationNumber') === 'organizationSetup.registryStatus.Invalid') { <p class="text-red-700">{{ "organizationSetup.ndaNotFound" | t }}</p> }
           @if (status.requireTrainingDeclarationVerification && !status.requireSiretVerification) {
             <p>{{ "organizationSetup.siretForNda" | t }}</p>
           }

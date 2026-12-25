@@ -1,3 +1,5 @@
+import { inject } from "@angular/core";
+import { OnboardingFeedbackService } from "../administration/onboarding-feedback.service";
 import { HttpErrorResponse, HttpInterceptorFn } from "@angular/common/http";
 import { throwError } from "rxjs";
 import { catchError } from "rxjs/operators";
@@ -11,8 +13,10 @@ export interface PedagoraApiError {
   original: HttpErrorResponse;
 }
 
-export const apiErrorInterceptor: HttpInterceptorFn = (request, next) =>
-  next(request).pipe(
+export const apiErrorInterceptor: HttpInterceptorFn = (request, next) => {
+  const feedback = inject(OnboardingFeedbackService);
+  const scope = feedback.scope();
+  return next(request).pipe(
     catchError((error: HttpErrorResponse) => {
       const body =
         error.error && typeof error.error === "object" ? error.error : {};
@@ -25,6 +29,8 @@ export const apiErrorInterceptor: HttpInterceptorFn = (request, next) =>
         errors: body.errors,
         original: error,
       };
+      if (normalized.code === "ORGANIZATION_ONBOARDING_REQUIRED") feedback.reject(scope);
       return throwError(() => normalized);
     }),
   );
+};

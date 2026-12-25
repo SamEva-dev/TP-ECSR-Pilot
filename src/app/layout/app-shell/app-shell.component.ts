@@ -1,3 +1,4 @@
+import { OnboardingFeedbackService } from "../../core/administration/onboarding-feedback.service";
 import { TranslateService } from "../../core/i18n/translate.service";
 import { AuthTokenStore } from "../../core/session/auth-token.store";
 import { OidcApplicationSessionService } from "../../core/oidc/oidc-application-session.service";
@@ -62,6 +63,7 @@ const MOBILE_PRIORITY: Record<string, string[]> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AppShellComponent {
+  readonly onboardingFeedback = inject(OnboardingFeedbackService);
   readonly translate = inject(TranslateService);
   toggleLanguage(): void { this.translate.setLocale(this.translate.locale() === "fr" ? "en" : "fr"); }
   private readonly router = inject(Router);

@@ -1,3 +1,5 @@
+import { DatePipe } from "@angular/common";
+import { OnboardingFeedbackService } from "../../core/administration/onboarding-feedback.service";
 import {
   ChangeDetectionStrategy,
   Component,
@@ -164,7 +166,7 @@ const PREF_META: Omit<OrganizationPreference, "enabled">[] = [
 
 @Component({
   selector: "app-administration",
-  imports: [RouterLink, TranslatePipe, AuditJournalComponent],
+  imports: [DatePipe, RouterLink, TranslatePipe, AuditJournalComponent],
   templateUrl: "./administration.component.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -233,6 +235,7 @@ export class AdministrationComponent {
   identityErrorKey(field: ProfileField): string { return `backendErrors.${this.fieldErrorCode(field) ?? identityErrorKeys[field as IdentityField]}`; }
   readonly checkingRegistries = signal(false);
   readonly onboardingStatusError = signal(false);
+  private readonly onboardingFeedback = inject(OnboardingFeedbackService);
   private onboardingSequence = 0;
   private async refreshOnboarding(id: string): Promise<void> {
     const seq = ++this.onboardingSequence;
@@ -241,7 +244,7 @@ export class AdministrationComponent {
     try {
       const status = await firstValueFrom(this.api.onboardingStatus(id));
       if (seq === this.onboardingSequence && this.workspace.organization()?.apiId === id && status.organizationId === id)
-        this.onboardingStatus.set(status);
+        { this.onboardingStatus.set(status); this.onboardingFeedback.refresh(); }
     } catch {
       if (seq === this.onboardingSequence && this.workspace.organization()?.apiId === id) this.onboardingStatusError.set(true);
     }

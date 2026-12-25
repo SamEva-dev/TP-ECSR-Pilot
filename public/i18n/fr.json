@@ -5959,6 +5959,12 @@
     "inviteProgram": "Gérer les accès — inviter un responsable pédagogique"
   },
   "organizationSetup": {
+    "globalBlocked": "Certaines opérations sont bloquées : complétez le profil et faites vérifier les identifiants obligatoires de votre organisation.",
+    "resolve": "Ouvrir le profil de l’organisation",
+    "contactAdmin": "Contactez un administrateur de votre organisation.",
+    "refreshStatus": "Actualiser le statut",
+    "lastChecked": "Dernière vérification",
+    "ndaNotFound": "NDA non validé pour cette organisation. Vérifiez le numéro et son rattachement au SIREN, puis relancez la vérification.",
     "registryRequired": "obligatoire",
     "siretForNda": "Le SIRET est également nécessaire pour vérifier le NDA auprès du registre.",
     "registrySaveHint": "La sauvegarde progressive reste possible pendant la configuration initiale. Un profil complet ne peut être enregistré ici sans les identifiants requis ; leur vérification reste nécessaire pour débloquer les créations.",

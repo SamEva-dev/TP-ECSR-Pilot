@@ -5959,6 +5959,12 @@
     "inviteProgram": "Manage access — invite a pedagogical manager"
   },
   "organizationSetup": {
+    "globalBlocked": "Some operations are blocked: complete your organization profile and verify the required identifiers.",
+    "resolve": "Open organization profile",
+    "contactAdmin": "Contact your organization administrator.",
+    "refreshStatus": "Refresh status",
+    "lastChecked": "Last checked",
+    "ndaNotFound": "NDA not validated for this organization. Check the number and its association with the SIREN, then retry verification.",
     "registryRequired": "required",
     "siretForNda": "A SIRET is also needed to check the NDA against the registry.",
     "registrySaveHint": "Progressive saving remains possible during initial setup. A complete profile cannot be saved here without required identifiers; verification is still necessary to unlock creation.",
