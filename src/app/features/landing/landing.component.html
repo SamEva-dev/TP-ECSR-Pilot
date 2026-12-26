@@ -1,0 +1,172 @@
+<header #topBar>
+  <div class="wrap bar">
+    <div class="word"><i class="ph ph-graduation-cap" aria-hidden="true"></i>Pedagora<span>Pilot</span></div>
+    <nav>
+      <button (click)="courses.scrollIntoView()">{{ t().nav[0] }}</button>
+      <button (click)="why.scrollIntoView()">{{ t().nav[1] }}</button>
+      <button (click)="steps.scrollIntoView()">{{ t().nav[2] }}</button>
+      <button (click)="faq.scrollIntoView()">{{ t().nav[3] }}</button>
+    </nav>
+    <button class="locale" (click)="switchLanguage()" [attr.aria-label]="t().language">{{ t().switch }}</button>
+    <a routerLink="/connexion">{{ t().login }}</a>
+    <a class="action" routerLink="/register">{{ t().join }}</a>
+  </div>
+</header>
+<main>
+  <section class="wrap hero">
+    <div>
+      <small>{{ t().label }}</small>
+      <h1>{{ t().first }} <span>{{ t().last }}</span></h1>
+      <p>{{ t().intro }}</p>
+      <div class="actions">
+        <button class="action" (click)="courses.scrollIntoView()">{{ t().discover }} <span aria-hidden="true">↓</span></button>
+        <button class="more" (click)="why.scrollIntoView()">{{ t().how }}</button>
+      </div>
+    </div>
+    <div class="visual"><img src="landing/centre.webp" fetchpriority="high" [alt]="t().photo"></div>
+  </section>
+  <section #courses class="tint band">
+    <div class="wrap">
+      <small>{{ t().kicker }}</small>
+      <h2>{{ t().heading }}</h2>
+      <p class="lead">{{ t().hint }}</p>
+      <div class="tracks">
+        @for (trackItem of t().tracks; track $index) {
+          <article>
+            <img [src]="'landing/' + images[$index] + '.webp'" [alt]="trackItem[6]" loading="lazy">
+            <div class="inside">
+              <h3>{{ trackItem[0] }}</h3>
+              <b>{{ trackItem[1] }}</b>
+              <div class="ref">{{ trackItem[2] }}</div>
+              <p>{{ trackItem[3] }}</p>
+              <details #path [open]="opened().includes($index)" (toggle)="trackPath($index, path.open)">
+                <summary>{{ t().more }}</summary>
+                <h4>{{ t().focus }}</h4><p>{{ trackItem[4] }}</p>
+                <h4>{{ t().case }}</h4><p>{{ trackItem[5] }}</p>
+                <a class="source" [href]="ecsr" target="_blank" rel="noopener noreferrer">{{ t().source }} ↗</a>
+              </details>
+            </div>
+          </article>
+        }
+      </div>
+      <details #health class="health" [open]="opened().includes(3)" (toggle)="trackPath(3, health.open)">
+        <summary>{{ t().health[0] }} · {{ t().health[1] }}</summary>
+        <div class="extra">
+          <img src="landing/ambulance.webp" loading="lazy" [alt]="t().health[6]">
+          <div>
+            <b>{{ t().health[2] }}</b><p>{{ t().health[4] }}</p>
+            <h4>{{ t().case }}</h4><p>{{ t().health[5] }}</p>
+            <a class="source" [href]="dea" target="_blank" rel="noopener noreferrer">{{ t().source }} ↗</a>
+          </div>
+        </div>
+      </details>
+      <p class="custom"><b>{{ t().other }}</b> {{ t().custom }}</p>
+    </div>
+  </section>
+  <section #why class="wrap band split">
+    <img src="landing/classe.webp" [alt]="t().classPhoto" loading="lazy">
+    <div>
+      <small>{{ t().why }}</small>
+      <h2>{{ t().problem }}</h2>
+      <p>{{ t().answer }}</p>
+      @for (benefit of t().benefits; track $index) {
+        <div class="benefit"><h3>{{ benefit[0] }}</h3><p>{{ benefit[1] }}</p></div>
+      }
+    </div>
+  </section>
+  <section #roles class="dark band">
+    <div class="wrap">
+      <small>{{ t().who }}</small>
+      <h2>{{ t().people }}</h2>
+      <div class="roles">
+        @for (role of t().roles; track $index) {
+          <div><h3>{{ role[0] }}</h3><p>{{ role[1] }}</p></div>
+        }
+      </div>
+    </div>
+  </section>
+  <section #steps class="wrap band">
+    <small>{{ t().nav[2] }}</small>
+    <h2>{{ t().stepsTitle }}</h2>
+    <div class="steps">
+      @for (step of t().steps; track $index) {
+        <div><strong>0{{ $index + 1 }}</strong><h3>{{ step[0] }}</h3><p>{{ step[1] }}</p></div>
+      }
+    </div>
+  </section>
+  <section #faq class="tint band">
+    <div class="wrap questions">
+      <h2>{{ t().nav[3] }}</h2>
+      @for (item of t().questions; track $index) {
+        <details><summary>{{ item[0] }}</summary><p>{{ item[1] }}</p></details>
+      }
+    </div>
+  </section>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div class="pitch">
+        <div class="word"><i class="ph ph-graduation-cap" aria-hidden="true"></i>Pedagora<span>Pilot</span></div>
+        <p>{{ t().foot.intro }}</p>
+        <a class="action" routerLink="/register">{{ t().foot.cta }} →</a>
+        <a class="sign" routerLink="/connexion">{{ t().login }}</a>
+      </div>
+      <div>
+        <h3>{{ t().foot.columns[0] }}</h3>
+        <button (click)="why.scrollIntoView()">{{ t().foot.links[0] }}</button>
+        <button (click)="roles.scrollIntoView()">{{ t().foot.links[1] }}</button>
+        <button (click)="steps.scrollIntoView()">{{ t().foot.links[2] }}</button>
+      </div>
+      <div>
+        <h3>{{ t().foot.columns[1] }}</h3>
+        <button (click)="goToPath(0, courses)">{{ t().foot.links[3] }}</button>
+        <button (click)="goToPath(1, courses)">{{ t().foot.links[4] }}</button>
+        <button (click)="goToPath(2, courses)">{{ t().foot.links[5] }}</button>
+        <button (click)="goToPath(3, courses)">{{ t().foot.links[6] }}</button>
+      </div>
+      <div>
+        <h3>{{ t().foot.columns[2] }}</h3>
+        <button (click)="why.scrollIntoView()">{{ t().foot.links[7] }}</button>
+        <button (click)="faq.scrollIntoView()">{{ t().foot.links[8] }}</button>
+        <a class="record-link" [href]="ecsr" target="_blank" rel="noopener noreferrer">{{ t().foot.links[9] }}</a>
+      </div>
+      <div>
+        <h3>{{ t().foot.columns[3] }}</h3>
+        <button (click)="configure(panel, option)">{{ t().foot.links[10] }}</button>
+        <button (click)="configure(panel, option)">{{ t().foot.links[11] }}</button>
+      </div>
+    </div>
+    <div class="baseline">
+      <span>© {{ year }} Pedagora Pilot. {{ t().foot.rights }}</span>
+      <span class="activity">{{ t().foot.activity }}</span>
+      <button (click)="topBar.scrollIntoView()">{{ t().foot.links[12] }}</button>
+    </div>
+  </div>
+</footer>
+<section class="notice" [hidden]="!showNotice()" [attr.aria-label]="t().foot.banner">
+  <div><h2>{{ t().foot.banner }}</h2><p>{{ t().foot.short }}</p></div>
+  <div class="decisions">
+    <button class="adjust" (click)="configure(panel, option)">{{ t().foot.custom }}</button>
+    <button (click)="choose(false, panel)">{{ t().foot.no }}</button>
+    <button (click)="choose(true, panel)">{{ t().foot.yes }}</button>
+  </div>
+</section>
+<dialog #panel class="preferences" aria-labelledby="cookie-heading">
+  <button class="dismiss" [attr.aria-label]="t().foot.close" (click)="panel.close()">×</button>
+  <h2 id="cookie-heading">{{ t().foot.title }}</h2>
+  <h3>{{ t().foot.essential }}</h3>
+  <p>{{ t().foot.essentialText }}</p>
+  <label><input #option type="checkbox"> {{ t().foot.optional }}</label>
+  <p>{{ t().foot.optionalText }}</p>
+  <p class="policy">{{ t().foot.notice }}</p>
+  <div class="decisions">
+    <button (click)="choose(false, panel)">{{ t().foot.no }}</button>
+    <button (click)="choose(true, panel)">{{ t().foot.yes }}</button>
+    <button class="save" (click)="choose(option.checked, panel)">{{ t().foot.save }}</button>
+  </div>
+</dialog>
+<div role="status" class="feedback" [hidden]="!status()">
+  {{ status() === 'error' ? t().foot.error : t().foot.ok }}
+  <button [attr.aria-label]="t().foot.close" (click)="status.set(null)">×</button>
+</div>

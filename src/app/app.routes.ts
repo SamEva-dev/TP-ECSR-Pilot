@@ -12,7 +12,7 @@ export const routes: Routes = [
   { path: 'auth/callback', loadComponent: () => (environment.authMode === 'oidc'
     ? import('./core/oidc/oidc-application-gate.component').then(m => m.OidcApplicationGateComponent)
     : import('./core/oidc/oidc-smoke.component').then(m => m.OidcSmokeComponent)) },
-  { path: "", pathMatch: "full", redirectTo: "connexion" },
+  { path: "", pathMatch: "full", loadComponent: () => import("./features/landing/landing.component").then(m => m.LandingComponent) },
   {
     path: "connexion",
     loadComponent: () => import('./features/auth/auth.component').then(m => m.AuthComponent),

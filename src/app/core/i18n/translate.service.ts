@@ -22,7 +22,7 @@ export class TranslateService {
   setLocale(locale: Locale): void {
     this.localeSignal.set(locale);
     this.document.documentElement.lang = locale;
-    localStorage.setItem(STORAGE_KEY, locale);
+    try { localStorage.setItem(STORAGE_KEY, locale); } catch { /* Session language remains active. */ }
   }
 
   instant(key: string, params?: Record<string, string | number>): string {
@@ -42,10 +42,10 @@ export class TranslateService {
   }
 
   private resolveInitialLocale(): Locale {
-    if (typeof localStorage !== "undefined") {
+    try {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved === "fr" || saved === "en") return saved;
-    }
+    } catch { /* Blocked storage: use the browser language. */ }
 
     if (
       typeof navigator !== "undefined" &&

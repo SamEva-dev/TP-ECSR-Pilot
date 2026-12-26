@@ -1,0 +1,364 @@
+{
+  "fr": {
+    "nav": [
+      "TP ECSR et CCS",
+      "Pourquoi Pedagora ?",
+      "Mode d’emploi",
+      "FAQ"
+    ],
+    "language": "Passer en anglais",
+    "switch": "EN",
+    "login": "Se connecter",
+    "join": "Créer mon compte",
+    "label": "Centres de formation de formateurs · TP ECSR",
+    "first": "Formez les futurs",
+    "last": "enseignants de la conduite.",
+    "intro": "Avec Pedagora Pilot, votre équipe suit chaque candidat au titre professionnel d’enseignant de la conduite et de la sécurité routière, de sa première animation en salle jusqu’au jury. Retrouvez ses mises en situation, ses évaluations et ses stages dans un même dossier.",
+    "discover": "Explorer le TP ECSR et les CCS",
+    "how": "Voir un cas concret",
+    "photo": "Une future enseignante anime une séance sous le regard de son formateur.",
+    "kicker": "Titre professionnel et spécialisations",
+    "heading": "Un titre professionnel, deux spécialisations",
+    "hint": "Votre centre prépare au TP ECSR ou aux certificats complémentaires de spécialisation (CCS) ? Retrouvez pour chaque parcours les compétences pédagogiques à observer et un exemple de suivi.",
+    "more": "Voir le détail du parcours",
+    "source": "Fiche France compétences",
+    "focus": "Repères du référentiel",
+    "case": "Dans votre centre",
+    "tracks": [
+      [
+        "TP ECSR",
+        "Enseignant de la conduite et de la sécurité routière",
+        "RNCP41862 · CCP 1 et CCP 2",
+        "Évaluez la capacité à construire une séance, à l’animer et à adapter sa pédagogie aux apprenants.",
+        "Le premier certificat de compétences professionnelles porte sur la formation individuelle et collective des conducteurs. Le second concerne la sensibilisation des usagers de la route.",
+        "Pour le CCP 2, le candidat anime une intervention sur les distracteurs auprès d’apprentis. Son formateur évalue comment il adapte ses exemples au public et vérifie les acquis.",
+        "Des futurs enseignants préparent ensemble une séquence pédagogique."
+      ],
+      [
+        "CCS deux-roues",
+        "Enseignement de la conduite moto",
+        "RNCP41862 · BC03",
+        "Reliez les exercices sur plateau aux séances en circulation.",
+        "Le certificat complémentaire de spécialisation porte sur l’enseignement de la conduite des deux-roues motorisés, sur piste et sur route.",
+        "Sur le plateau, le stagiaire sait expliquer le freinage mais corrige trop tard la posture de l’élève. Le formateur consigne cette observation pour la prochaine mise en situation.",
+        "Des enseignants analysent une séance sur le plateau moto."
+      ],
+      [
+        "CCS groupe lourd",
+        "Enseignement de la conduite du groupe lourd",
+        "RNCP41862 · BC04",
+        "Distinguez le travail de manœuvre et l’enseignement sur route.",
+        "Ce certificat complémentaire concerne l’enseignement de la conduite des véhicules du groupe lourd, en circulation et hors circulation.",
+        "Avant la séance sur route, le second formateur consulte le bilan sur piste. Il demande au stagiaire de faire verbaliser les contrôles d’angles morts par son élève.",
+        "Des formateurs préparent un exercice pédagogique près d’un poids lourd."
+      ]
+    ],
+    "other": "Votre centre prépare aussi à d’autres certifications ?",
+    "custom": "Configurez un parcours distinct avec ses propres modules et son référentiel.",
+    "why": "Exemple de suivi · Promotion TP ECSR",
+    "problem": "Léa sait expliquer une règle. Sait-elle la faire appliquer ?",
+    "answer": "En salle, Léa anime un exposé sur les distances de sécurité. En stage, son tuteur remarque qu’elle intervient trop vite pour laisser son élève analyser la situation. Comment préparer sa prochaine mise en situation ?",
+    "benefits": [
+      [
+        "Distinguer présence et pratique",
+        "Sur deux heures de cours, Léa a animé vingt minutes. Son formateur retrouve cette durée dans le détail de ses activités."
+      ],
+      [
+        "Croiser les observations",
+        "En réunion, l’équipe rapproche le bilan de l’exposé des observations du maître de stage. Léa maîtrise le contenu, mais doit travailler son questionnement."
+      ],
+      [
+        "Préparer la prochaine évaluation",
+        "Le prochain formateur sait quoi observer. Léa demande à l’élève d’estimer la distance, le laisse répondre, puis l’aide à justifier son choix."
+      ]
+    ],
+    "classPhoto": "Un formateur et une stagiaire font le point sur ordinateur.",
+    "who": "Pour qui ?",
+    "people": "Autour du futur enseignant, une équipe coordonnée",
+    "roles": [
+      [
+        "Direction et responsables",
+        "Suivez les promotions par site et par formation. Identifiez les groupes qui nécessitent un ajustement du planning."
+      ],
+      [
+        "Formateurs de formateurs",
+        "Observez les animations en salle et les mises en situation en véhicule. Évaluez la pédagogie du candidat et préparez son prochain exercice."
+      ],
+      [
+        "Candidats au titre",
+        "Retrouvez vos heures, vos exposés et vos évaluations pour préparer votre prochain bilan avec le formateur."
+      ],
+      [
+        "Maîtres de stage",
+        "Accédez sur invitation aux périodes qui vous sont confiées et partagez vos observations avec le centre."
+      ]
+    ],
+    "stepsTitle": "Comment démarrer avec Pedagora ?",
+    "steps": [
+      [
+        "Choisissez le parcours",
+        "Sélectionnez le TP ECSR ou le CCS préparé par votre promotion. Vérifiez la version du référentiel avec votre responsable pédagogique."
+      ],
+      [
+        "Constituez la promotion",
+        "Ajoutez les stagiaires, invitez les formateurs et planifiez les séances et les périodes en entreprise."
+      ],
+      [
+        "Suivez les acquis",
+        "Après chaque séance, renseignez les présences et les évaluations. En équipe, décidez des activités à reprendre avant l’examen."
+      ]
+    ],
+    "questions": [
+      [
+        "À quels centres s’adresse Pedagora Pilot ?",
+        "Aux organismes qui forment les futurs enseignants de la conduite et accompagnent les enseignants en spécialisation. Chaque promotion est rattachée à son parcours, avec ses stagiaires, ses formateurs et son référentiel."
+      ],
+      [
+        "Que se passe-t-il quand un référentiel évolue ?",
+        "Le responsable peut comparer les versions et vérifier celle qui s’applique à chaque promotion. Le lien France compétences permet de consulter la fiche officielle avant de choisir la version à utiliser."
+      ],
+      [
+        "Pedagora décide-t-il si un stagiaire obtient son diplôme ?",
+        "La décision appartient au jury. Pedagora aide l’équipe à préparer le dossier et à suivre les évaluations tout au long du parcours."
+      ],
+      [
+        "Mon centre utilise déjà Pedagora. Comment le rejoindre ?",
+        "Demandez une invitation à votre responsable et ouvrez le lien reçu par e-mail avec l’adresse invitée. Si votre compte est déjà rattaché au centre, cliquez sur « Se connecter »."
+      ]
+    ],
+    "end": "Préparez votre prochaine promotion TP ECSR",
+    "final": "Créez l’espace de votre centre et invitez vos formateurs.",
+    "health": [
+      "Autre filière · Transport sanitaire",
+      "Diplôme d’État d’ambulancier",
+      "RNCP36542 · 5 blocs",
+      "Faites le lien entre les ateliers en institut et les stages.",
+      "Les cinq blocs couvrent la prise en soin, les données cliniques et les soins, le transport, l’entretien du matériel et le travail en équipe.",
+      "Au retour de stage, le référent rapproche les observations du tuteur des évaluations en institut. Il organise un nouvel atelier sur la transmission des informations à l’équipe.",
+      "Équipe ambulancière en exercice avec un brancard."
+    ],
+    "foot": {
+      "intro": "Pedagora Pilot accompagne les centres qui préparent au TP ECSR et aux CCS. Suivez chaque futur enseignant, de sa première animation au bilan de stage.",
+      "cta": "Créer mon espace",
+      "columns": [
+        "Produit",
+        "Parcours",
+        "Ressources",
+        "Vie privée"
+      ],
+      "links": [
+        "Suivi pédagogique",
+        "Équipe et rôles",
+        "Premiers pas",
+        "TP ECSR",
+        "CCS deux-roues",
+        "CCS groupe lourd",
+        "Diplôme d’ambulancier",
+        "Exemple de suivi",
+        "Questions fréquentes",
+        "Fiche officielle ECSR ↗",
+        "Cookies",
+        "Gérer mes choix",
+        "Retour en haut ↑"
+      ],
+      "rights": "Tous droits réservés.",
+      "activity": "Plateforme en évolution continue",
+      "banner": "Vos préférences sur Pedagora",
+      "short": "Avec votre accord, nous rouvrons les fiches de formation que vous laissez dépliées. Vous pouvez continuer sans cette option.",
+      "no": "Tout refuser",
+      "yes": "Tout accepter",
+      "custom": "Personnaliser",
+      "save": "Enregistrer mes choix",
+      "title": "Cookies et stockage local",
+      "essential": "Fonctionnement du site",
+      "essentialText": "Le site garde votre choix d’accepter ou de refuser pendant 180 jours dans ce navigateur. La langue choisie via FR ou EN est enregistrée séparément jusqu’à la suppression des données du site.",
+      "optional": "Retrouver mes fiches ouvertes",
+      "optionalText": "Conserver les fiches TP ECSR, CCS et ambulancier dépliées entre deux visites. Désactiver cette option efface la liste mémorisée.",
+      "notice": "Cette page n’utilise aucun traceur publicitaire ni outil de mesure d’audience. Vous pouvez revenir sur votre décision à tout moment en bas de page.",
+      "close": "Fermer",
+      "error": "Le navigateur bloque le stockage. Le choix reste valable pour cette page seulement. Pour effacer un ancien choix, supprimez les données du site dans votre navigateur.",
+      "ok": "Préférences enregistrées."
+    }
+  },
+  "en": {
+    "nav": [
+      "TP ECSR and CCS",
+      "Why Pedagora?",
+      "How it works",
+      "FAQ"
+    ],
+    "language": "Passer en français",
+    "switch": "FR",
+    "login": "Sign in",
+    "join": "Create my account",
+    "label": "Instructor training centres · TP ECSR",
+    "first": "Train the next generation of",
+    "last": "driving instructors.",
+    "intro": "Pedagora Pilot helps your team follow each candidate for France’s professional driving instructor qualification, from their first classroom presentation to the examining panel. Keep teaching practice, assessments and placements together.",
+    "discover": "Explore the TP ECSR and CCS",
+    "how": "See a case study",
+    "photo": "A trainee instructor teaches a class while her mentor observes.",
+    "kicker": "Professional qualification and specialisations",
+    "heading": "One professional qualification, two specialisations",
+    "hint": "Explore the teaching skills assessed in the TP ECSR and the additional CCS qualifications, with an example for each pathway.",
+    "more": "Explore this pathway",
+    "source": "France compétences record",
+    "focus": "Framework overview",
+    "case": "At your centre",
+    "tracks": [
+      [
+        "TP ECSR",
+        "Driving and road safety instructor",
+        "RNCP41862 · CCP 1 and CCP 2",
+        "Assess how candidates plan lessons, teach and adapt to their audience.",
+        "The first certificate covers individual and group driver education. The second covers road safety awareness.",
+        "For CCP 2, a candidate delivers a session on distractions for apprentices. The trainer assesses how they tailor examples and check understanding.",
+        "Trainee instructors planning a lesson together."
+      ],
+      [
+        "Motorcycle CCS",
+        "Teaching motorcycle riding",
+        "RNCP41862 · BC03",
+        "Connect closed-course exercises to on-road lessons.",
+        "This additional qualification covers teaching motorcycle riding on a closed course and in traffic.",
+        "A trainee explains braking clearly but is slow to correct a rider’s posture. The instructor records this for the next practical session.",
+        "Instructors reviewing a motorcycle lesson."
+      ],
+      [
+        "Heavy vehicle CCS",
+        "Teaching heavy vehicle driving",
+        "RNCP41862 · BC04",
+        "Track manoeuvres and on-road teaching separately.",
+        "This additional qualification covers teaching heavy vehicle driving both on and off the road.",
+        "Before the road lesson, the next instructor reviews the closed-course feedback and asks the trainee to have their pupil explain blind spot checks aloud.",
+        "Trainers planning an exercise by a truck."
+      ]
+    ],
+    "other": "Running another programme?",
+    "custom": "Create a custom pathway, select modules and define your version of the skills framework.",
+    "why": "Case study · TP ECSR cohort",
+    "problem": "Léa can explain a rule. Can she teach someone to apply it?",
+    "answer": "Léa leads a classroom discussion about following distances. On placement, her mentor notices that she intervenes before the learner can assess the situation. How can the team plan her next teaching exercise?",
+    "benefits": [
+      [
+        "Separate attendance from teaching practice",
+        "Léa taught for twenty minutes in a two-hour class. Her instructor finds this time in her activity breakdown."
+      ],
+      [
+        "Bring feedback together",
+        "The team reviews classroom feedback alongside placement observations. Léa knows her subject and needs to practise asking questions."
+      ],
+      [
+        "Plan the next assessment",
+        "The next instructor knows what to observe. Léa asks her pupil to estimate the distance, waits and helps them explain their choice."
+      ]
+    ],
+    "classPhoto": "An instructor and learner review progress together.",
+    "who": "Who is it for?",
+    "people": "One team supporting each trainee instructor",
+    "roles": [
+      [
+        "Managers",
+        "Review cohorts by site and programme. See which groups need a timetable change."
+      ],
+      [
+        "Instructor trainers",
+        "Observe classroom teaching and in-vehicle practice, assess teaching skills and plan the candidate’s next exercise."
+      ],
+      [
+        "Trainee instructors",
+        "Review hours, presentations and assessments ahead of your next progress meeting."
+      ],
+      [
+        "Placement mentors",
+        "Access assigned placements by invitation and share observations with the centre."
+      ]
+    ],
+    "stepsTitle": "How to get started with Pedagora",
+    "steps": [
+      [
+        "Choose your pathway",
+        "Select the TP ECSR or CCS for your cohort and confirm the applicable framework with the programme manager."
+      ],
+      [
+        "Build your cohort",
+        "Add learners, invite instructors and schedule lessons and work placements."
+      ],
+      [
+        "Track skills",
+        "Record attendance and assessments after each session. Decide as a team what to revisit before the exam."
+      ]
+    ],
+    "questions": [
+      [
+        "Who is Pedagora Pilot for?",
+        "Centres training future driving instructors and instructors working towards additional qualifications. Each cohort has its own pathway, trainees, trainers and skills framework."
+      ],
+      [
+        "What happens when a framework changes?",
+        "Managers can compare versions and check which applies to each cohort. Follow the France compétences link to review the official record before selecting a version."
+      ],
+      [
+        "Does Pedagora award qualifications?",
+        "The examining panel makes that decision. Pedagora helps staff prepare records and monitor assessments throughout training."
+      ],
+      [
+        "How do I join a centre already using Pedagora?",
+        "Ask your manager for an invitation and open the email link with the invited address. If you already belong to the centre, select Sign in."
+      ]
+    ],
+    "end": "Prepare your next TP ECSR cohort",
+    "final": "Set up your centre and invite your trainers.",
+    "health": [
+      "Separate pathway · Ambulance care",
+      "French ambulance diploma",
+      "RNCP36542 · 5 units",
+      "Connect practical workshops with work placements.",
+      "The five units cover patient care, clinical assessment and treatment, transport, equipment maintenance and teamwork.",
+      "After a placement, the coordinator reviews mentor observations alongside assessments and arranges a fresh workshop on team handovers.",
+      "Ambulance crew practising with a stretcher."
+    ],
+    "foot": {
+      "intro": "Pedagora Pilot helps training centres prepare future instructors for the TP ECSR and CCS, from classroom practice to placement reviews.",
+      "cta": "Create my workspace",
+      "columns": [
+        "Product",
+        "Programmes",
+        "Resources",
+        "Privacy"
+      ],
+      "links": [
+        "Progress tracking",
+        "Team and roles",
+        "Getting started",
+        "TP ECSR",
+        "Motorcycle CCS",
+        "Heavy vehicle CCS",
+        "Ambulance diploma",
+        "Case study",
+        "Frequently asked questions",
+        "Official ECSR record ↗",
+        "Cookies",
+        "Manage preferences",
+        "Back to top ↑"
+      ],
+      "rights": "All rights reserved.",
+      "activity": "Continuous product development",
+      "banner": "Your Pedagora preferences",
+      "short": "With your permission, we will reopen programme details you leave expanded. You can continue without this feature.",
+      "no": "Reject all",
+      "yes": "Accept all",
+      "custom": "Customise",
+      "save": "Save preferences",
+      "title": "Cookies and local storage",
+      "essential": "Site functionality",
+      "essentialText": "Your acceptance or refusal is stored in this browser for 180 days. Your FR or EN selection is saved separately until site data is cleared.",
+      "optional": "Remember expanded programmes",
+      "optionalText": "Keep TP ECSR, CCS and ambulance training details open between visits. Turning this off clears the saved list.",
+      "notice": "This page uses no advertising or audience tracking. You can change your decision at any time in the footer.",
+      "close": "Close",
+      "error": "Browser storage is blocked. Your preference applies to this page only. Clear site data in your browser to remove any previous choice.",
+      "ok": "Preferences saved."
+    }
+  }
+}
