@@ -6,7 +6,9 @@
       <button (click)="why.scrollIntoView()">{{ t().nav[1] }}</button>
       <button (click)="steps.scrollIntoView()">{{ t().nav[2] }}</button>
       <button (click)="faq.scrollIntoView()">{{ t().nav[3] }}</button>
+      
     </nav>
+    <button (click)="prices.scrollIntoView()">{{ pricing() }}</button>
     <button class="locale" (click)="switchLanguage()" [attr.aria-label]="t().language">{{ t().switch }}</button>
     <a routerLink="/connexion">{{ t().login }}</a>
     <a class="action" routerLink="/register">{{ t().join }}</a>
@@ -94,6 +96,7 @@
       }
     </div>
   </section>
+  <section #prices id="tarifs"><app-billing [embedded]="true" /></section>
   <section #faq class="tint band">
     <div class="wrap questions">
       <h2>{{ t().nav[3] }}</h2>
@@ -114,6 +117,7 @@
       </div>
       <div>
         <h3>{{ t().foot.columns[0] }}</h3>
+        <button (click)="prices.scrollIntoView()">{{ pricing() }}</button>
         <button (click)="why.scrollIntoView()">{{ t().foot.links[0] }}</button>
         <button (click)="roles.scrollIntoView()">{{ t().foot.links[1] }}</button>
         <button (click)="steps.scrollIntoView()">{{ t().foot.links[2] }}</button>

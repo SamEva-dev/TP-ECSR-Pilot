@@ -1,3 +1,6 @@
+import { BillingComponent } from "../billing/billing.component";
+
+import labels from "../billing/billing.json";
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from "@angular/core";
 import { RouterLink } from "@angular/router";
 import { TranslateService } from "../../core/i18n/translate.service";
@@ -6,7 +9,7 @@ import copy from "./landing.json";
 
 @Component({
   selector: "app-landing",
-  imports: [RouterLink],
+  imports: [RouterLink, BillingComponent],
   templateUrl: "./landing.component.html",
   styleUrl: "./landing.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -18,6 +21,7 @@ export class LandingComponent {
   readonly ecsr = "https://www.francecompetences.fr/recherche/rncp/41862/";
   readonly dea = "https://www.francecompetences.fr/recherche/rncp/36542/";
 
+  readonly pricing = computed(() => labels[this.language.locale()].pricing);
   readonly prefs = new VisitorPreferences();
   readonly showNotice = signal(!this.prefs.decided);
   readonly opened = signal(this.prefs.paths);
