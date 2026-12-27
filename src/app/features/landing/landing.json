@@ -1,25 +1,25 @@
 {
   "fr": {
     "nav": [
-      "TP ECSR et CCS",
-      "Pourquoi Pedagora ?",
-      "Mode d’emploi",
+      "Fonctionnalités",
+      "Secteurs",
+      "Premiers pas",
       "FAQ"
     ],
     "language": "Passer en anglais",
     "switch": "EN",
     "login": "Se connecter",
-    "join": "Créer mon compte",
-    "label": "Centres de formation de formateurs · TP ECSR",
-    "first": "Formez les futurs",
-    "last": "enseignants de la conduite.",
-    "intro": "Avec Pedagora Pilot, votre équipe suit chaque candidat au titre professionnel d’enseignant de la conduite et de la sécurité routière, de sa première animation en salle jusqu’au jury. Retrouvez ses mises en situation, ses évaluations et ses stages dans un même dossier.",
-    "discover": "Explorer le TP ECSR et les CCS",
-    "how": "Voir un cas concret",
-    "photo": "Une future enseignante anime une séance sous le regard de son formateur.",
-    "kicker": "Titre professionnel et spécialisations",
-    "heading": "Un titre professionnel, deux spécialisations",
-    "hint": "Votre centre prépare au TP ECSR ou aux certificats complémentaires de spécialisation (CCS) ? Retrouvez pour chaque parcours les compétences pédagogiques à observer et un exemple de suivi.",
+    "join": "Essayer gratuitement",
+    "label": "Logiciel SaaS pour organismes de formation",
+    "first": "Pilotez votre organisme.",
+    "last": "Simplifiez votre quotidien.",
+    "intro": "Centralisez la gestion administrative et pédagogique de vos formations, promotions, équipes, apprenants et stages dans une seule plateforme.",
+    "discover": "Commencer gratuitement",
+    "how": "Découvrir les fonctionnalités",
+    "photo": "Capture réelle du tableau de bord PedaPilot — organisation de test",
+    "kicker": "Secteurs compatibles",
+    "heading": "Une plateforme adaptée à vos formations",
+    "hint": "Des outils de gestion adaptés aux parcours de votre organisme.",
     "more": "Voir le détail du parcours",
     "source": "Fiche France compétences",
     "focus": "Repères du référentiel",
@@ -55,75 +55,83 @@
     ],
     "other": "Votre centre prépare aussi à d’autres certifications ?",
     "custom": "Configurez un parcours distinct avec ses propres modules et son référentiel.",
-    "why": "Exemple de suivi · Promotion TP ECSR",
-    "problem": "Léa sait expliquer une règle. Sait-elle la faire appliquer ?",
-    "answer": "En salle, Léa anime un exposé sur les distances de sécurité. En stage, son tuteur remarque qu’elle intervient trop vite pour laisser son élève analyser la situation. Comment préparer sa prochaine mise en situation ?",
+    "why": "Votre logiciel au quotidien",
+    "problem": "Moins d’administration. Plus de pédagogie.",
+    "answer": "Retrouvez les informations essentielles de votre organisme dans un espace centralisé.",
     "benefits": [
       [
-        "Distinguer présence et pratique",
-        "Sur deux heures de cours, Léa a animé vingt minutes. Son formateur retrouve cette durée dans le détail de ses activités."
+        "Administration",
+        "Gérez vos organisations, établissements, équipes et droits d’accès."
       ],
       [
-        "Croiser les observations",
-        "En réunion, l’équipe rapproche le bilan de l’exposé des observations du maître de stage. Léa maîtrise le contenu, mais doit travailler son questionnement."
+        "Pédagogie",
+        "Structurez vos formations, promotions, référentiels et compétences."
       ],
       [
-        "Préparer la prochaine évaluation",
-        "Le prochain formateur sait quoi observer. Léa demande à l’élève d’estimer la distance, le laisse répondre, puis l’aide à justifier son choix."
+        "Planification",
+        "Organisez les séances, présences et périodes de stage."
+      ],
+      [
+        "Suivi et pilotage",
+        "Consultez les heures, progressions, évaluations et résultats."
+      ],
+      [
+        "Documents et signatures",
+        "Centralisez vos documents et retrouvez le centre de signatures."
+      ],
+      [
+        "Certification",
+        "Suivez les évaluations, jurys et résultats."
       ]
     ],
     "classPhoto": "Un formateur et une stagiaire font le point sur ordinateur.",
-    "who": "Pour qui ?",
-    "people": "Autour du futur enseignant, une équipe coordonnée",
+    "who": "Collaboration",
+    "people": "Un espace adapté à chaque profil",
     "roles": [
       [
-        "Direction et responsables",
-        "Suivez les promotions par site et par formation. Identifiez les groupes qui nécessitent un ajustement du planning."
+        "Direction",
+        "Pilotez vos établissements et équipes."
       ],
       [
-        "Formateurs de formateurs",
-        "Observez les animations en salle et les mises en situation en véhicule. Évaluez la pédagogie du candidat et préparez son prochain exercice."
+        "Responsables et formateurs",
+        "Planifiez les séances et suivez les acquis."
       ],
       [
-        "Candidats au titre",
-        "Retrouvez vos heures, vos exposés et vos évaluations pour préparer votre prochain bilan avec le formateur."
+        "Apprenants",
+        "Retrouvez votre parcours et vos évaluations."
       ],
       [
         "Maîtres de stage",
-        "Accédez sur invitation aux périodes qui vous sont confiées et partagez vos observations avec le centre."
+        "Suivez les périodes qui vous sont confiées."
       ]
     ],
-    "stepsTitle": "Comment démarrer avec Pedagora ?",
+    "stepsTitle": "Démarrez en trois étapes",
     "steps": [
       [
-        "Choisissez le parcours",
-        "Sélectionnez le TP ECSR ou le CCS préparé par votre promotion. Vérifiez la version du référentiel avec votre responsable pédagogique."
+        "Créez votre organisation",
+        "Configurez votre espace de travail."
       ],
       [
-        "Constituez la promotion",
-        "Ajoutez les stagiaires, invitez les formateurs et planifiez les séances et les périodes en entreprise."
+        "Structurez vos formations",
+        "Ajoutez vos promotions et invitez vos équipes."
       ],
       [
-        "Suivez les acquis",
-        "Après chaque séance, renseignez les présences et les évaluations. En équipe, décidez des activités à reprendre avant l’examen."
+        "Pilotez votre activité",
+        "Suivez les séances, présences et compétences."
       ]
     ],
     "questions": [
       [
-        "À quels centres s’adresse Pedagora Pilot ?",
-        "Aux organismes qui forment les futurs enseignants de la conduite et accompagnent les enseignants en spécialisation. Chaque promotion est rattachée à son parcours, avec ses stagiaires, ses formateurs et son référentiel."
+        "PedaPilot dispense-t-il des formations ?",
+        "Non. PedaPilot est un logiciel destiné aux organismes de formation."
       ],
       [
-        "Que se passe-t-il quand un référentiel évolue ?",
-        "Le responsable peut comparer les versions et vérifier celle qui s’applique à chaque promotion. Le lien France compétences permet de consulter la fiche officielle avant de choisir la version à utiliser."
+        "Puis-je gérer plusieurs formations ?",
+        "Oui, selon les limites de votre abonnement."
       ],
       [
-        "Pedagora décide-t-il si un stagiaire obtient son diplôme ?",
-        "La décision appartient au jury. Pedagora aide l’équipe à préparer le dossier et à suivre les évaluations tout au long du parcours."
-      ],
-      [
-        "Mon centre utilise déjà Pedagora. Comment le rejoindre ?",
-        "Demandez une invitation à votre responsable et ouvrez le lien reçu par e-mail avec l’adresse invitée. Si votre compte est déjà rattaché au centre, cliquez sur « Se connecter »."
+        "Puis-je commencer gratuitement ?",
+        "Consultez les offres et leurs limites dans la section Tarifs."
       ]
     ],
     "end": "Préparez votre prochaine promotion TP ECSR",
@@ -138,7 +146,7 @@
       "Équipe ambulancière en exercice avec un brancard."
     ],
     "foot": {
-      "intro": "Pedagora Pilot accompagne les centres qui préparent au TP ECSR et aux CCS. Suivez chaque futur enseignant, de sa première animation au bilan de stage.",
+      "intro": "Centralisez la gestion administrative et pédagogique de vos formations, promotions, équipes, apprenants et stages dans une seule plateforme.",
       "cta": "Créer mon espace",
       "columns": [
         "Produit",
@@ -147,14 +155,14 @@
         "Vie privée"
       ],
       "links": [
-        "Suivi pédagogique",
+        "Fonctionnalités",
         "Équipe et rôles",
         "Premiers pas",
         "TP ECSR",
         "CCS deux-roues",
         "CCS groupe lourd",
         "Diplôme d’ambulancier",
-        "Exemple de suivi",
+        "Découvrir les fonctionnalités",
         "Questions fréquentes",
         "Fiche officielle ECSR ↗",
         "Cookies",
@@ -163,7 +171,7 @@
       ],
       "rights": "Tous droits réservés.",
       "activity": "Plateforme en évolution continue",
-      "banner": "Vos préférences sur Pedagora",
+      "banner": "PedaPilot — Vos préférences",
       "short": "Avec votre accord, nous rouvrons les fiches de formation que vous laissez dépliées. Vous pouvez continuer sans cette option.",
       "no": "Tout refuser",
       "yes": "Tout accepter",
@@ -178,29 +186,85 @@
       "close": "Fermer",
       "error": "Le navigateur bloque le stockage. Le choix reste valable pour cette page seulement. Pour effacer un ancien choix, supprimez les données du site dans votre navigateur.",
       "ok": "Préférences enregistrées."
+    },
+    "showcase": {
+      "nav": "Démonstrations",
+      "title": "Découvrez PedaPilot en action",
+      "intro": "Explorez les usages du logiciel, de l’administration au suivi pédagogique.",
+      "rows": [
+        [
+          "Administration",
+          "Organisations, établissements, équipes et droits",
+          "Centralisez les accès et les responsabilités de chaque établissement."
+        ],
+        [
+          "Pédagogie",
+          "Formations, promotions, référentiels et compétences",
+          "Structurez chaque parcours et suivez les acquis."
+        ],
+        [
+          "Planification",
+          "Séances, planning, présences et stages",
+          "Coordonnez les activités de vos équipes."
+        ],
+        [
+          "Pilotage",
+          "Heures dispensées, progression et résultats",
+          "Retrouvez les indicateurs utiles à vos décisions."
+        ],
+        [
+          "Documents",
+          "Documents et centre de signatures",
+          "Retrouvez les pièces de vos parcours dans un espace dédié."
+        ],
+        [
+          "Certification",
+          "Évaluations, jurys et résultats",
+          "Suivez les étapes de validation des parcours."
+        ]
+      ],
+      "videoTitle": "Démonstrations vidéo",
+      "pending": "Vidéo à venir — consultez les fonctionnalités en attendant.",
+      "videos": [
+        "Présentation générale",
+        "Création d’une organisation",
+        "Création d’une formation",
+        "Création d’une promotion",
+        "Création d’une séance"
+      ],
+      "demoLabel": "Capture réelle — organisation de test",
+      "play": "Lire la vidéo"
+    },
+    "seo": {
+      "title": "PedaPilot | Logiciel de gestion des organismes de formation",
+      "description": "Centralisez la gestion administrative et pédagogique de vos formations, promotions, équipes, apprenants, plannings et stages avec PedaPilot.",
+      "ctaTitle": "Découvrez PedaPilot en action",
+      "ctaText": "Explorez les fonctionnalités du logiciel ou créez votre espace pour découvrir la plateforme.",
+      "demo": "Voir les démonstrations",
+      "start": "Créer mon espace"
     }
   },
   "en": {
     "nav": [
-      "TP ECSR and CCS",
-      "Why Pedagora?",
-      "How it works",
+      "Features",
+      "Industries",
+      "Getting started",
       "FAQ"
     ],
     "language": "Passer en français",
     "switch": "FR",
     "login": "Sign in",
-    "join": "Create my account",
-    "label": "Instructor training centres · TP ECSR",
-    "first": "Train the next generation of",
-    "last": "driving instructors.",
-    "intro": "Pedagora Pilot helps your team follow each candidate for France’s professional driving instructor qualification, from their first classroom presentation to the examining panel. Keep teaching practice, assessments and placements together.",
-    "discover": "Explore the TP ECSR and CCS",
-    "how": "See a case study",
-    "photo": "A trainee instructor teaches a class while her mentor observes.",
-    "kicker": "Professional qualification and specialisations",
-    "heading": "One professional qualification, two specialisations",
-    "hint": "Explore the teaching skills assessed in the TP ECSR and the additional CCS qualifications, with an example for each pathway.",
+    "join": "Try for free",
+    "label": "SaaS software for training providers",
+    "first": "Manage your training organisation.",
+    "last": "Simplify your work.",
+    "intro": "Centralise training administration, learning management, cohorts, teams, learners and placements in one platform.",
+    "discover": "Get started for free",
+    "how": "Explore features",
+    "photo": "Actual PedaPilot dashboard — test organisation",
+    "kicker": "Supported industries",
+    "heading": "A platform for your training programmes",
+    "hint": "Management tools tailored to your organization’s training paths.",
     "more": "Explore this pathway",
     "source": "France compétences record",
     "focus": "Framework overview",
@@ -236,75 +300,83 @@
     ],
     "other": "Running another programme?",
     "custom": "Create a custom pathway, select modules and define your version of the skills framework.",
-    "why": "Case study · TP ECSR cohort",
-    "problem": "Léa can explain a rule. Can she teach someone to apply it?",
-    "answer": "Léa leads a classroom discussion about following distances. On placement, her mentor notices that she intervenes before the learner can assess the situation. How can the team plan her next teaching exercise?",
+    "why": "Your everyday software",
+    "problem": "Less administration. More teaching.",
+    "answer": "Keep essential information about your organisation in one central workspace.",
     "benefits": [
       [
-        "Separate attendance from teaching practice",
-        "Léa taught for twenty minutes in a two-hour class. Her instructor finds this time in her activity breakdown."
+        "Administration",
+        "Manage organisations, sites, teams and access rights."
       ],
       [
-        "Bring feedback together",
-        "The team reviews classroom feedback alongside placement observations. Léa knows her subject and needs to practise asking questions."
+        "Learning management",
+        "Structure programmes, cohorts, frameworks and skills."
       ],
       [
-        "Plan the next assessment",
-        "The next instructor knows what to observe. Léa asks her pupil to estimate the distance, waits and helps them explain their choice."
+        "Scheduling",
+        "Organise sessions, attendance and placements."
+      ],
+      [
+        "Monitoring",
+        "Review hours, progress, assessments and results."
+      ],
+      [
+        "Documents and signatures",
+        "Centralise documents and access the signature centre."
+      ],
+      [
+        "Certification",
+        "Track assessments, examination panels and results."
       ]
     ],
     "classPhoto": "An instructor and learner review progress together.",
-    "who": "Who is it for?",
-    "people": "One team supporting each trainee instructor",
+    "who": "Collaboration",
+    "people": "A workspace for every role",
     "roles": [
       [
-        "Managers",
-        "Review cohorts by site and programme. See which groups need a timetable change."
+        "Management",
+        "Oversee sites and teams."
       ],
       [
-        "Instructor trainers",
-        "Observe classroom teaching and in-vehicle practice, assess teaching skills and plan the candidate’s next exercise."
+        "Training managers and trainers",
+        "Schedule sessions and track learning."
       ],
       [
-        "Trainee instructors",
-        "Review hours, presentations and assessments ahead of your next progress meeting."
+        "Learners",
+        "Access your learning journey and assessments."
       ],
       [
-        "Placement mentors",
-        "Access assigned placements by invitation and share observations with the centre."
+        "Placement supervisors",
+        "Track assigned placements."
       ]
     ],
-    "stepsTitle": "How to get started with Pedagora",
+    "stepsTitle": "Get started in three steps",
     "steps": [
       [
-        "Choose your pathway",
-        "Select the TP ECSR or CCS for your cohort and confirm the applicable framework with the programme manager."
+        "Create your organisation",
+        "Configure your workspace."
       ],
       [
-        "Build your cohort",
-        "Add learners, invite instructors and schedule lessons and work placements."
+        "Structure your programmes",
+        "Add cohorts and invite teams."
       ],
       [
-        "Track skills",
-        "Record attendance and assessments after each session. Decide as a team what to revisit before the exam."
+        "Manage your activity",
+        "Track sessions, attendance and skills."
       ]
     ],
     "questions": [
       [
-        "Who is Pedagora Pilot for?",
-        "Centres training future driving instructors and instructors working towards additional qualifications. Each cohort has its own pathway, trainees, trainers and skills framework."
+        "Does PedaPilot provide training courses?",
+        "No. PedaPilot is software for training providers."
       ],
       [
-        "What happens when a framework changes?",
-        "Managers can compare versions and check which applies to each cohort. Follow the France compétences link to review the official record before selecting a version."
+        "Can I manage multiple programmes?",
+        "Yes, within your subscription limits."
       ],
       [
-        "Does Pedagora award qualifications?",
-        "The examining panel makes that decision. Pedagora helps staff prepare records and monitor assessments throughout training."
-      ],
-      [
-        "How do I join a centre already using Pedagora?",
-        "Ask your manager for an invitation and open the email link with the invited address. If you already belong to the centre, select Sign in."
+        "Can I start for free?",
+        "See the pricing section for plans and limits."
       ]
     ],
     "end": "Prepare your next TP ECSR cohort",
@@ -319,7 +391,7 @@
       "Ambulance crew practising with a stretcher."
     ],
     "foot": {
-      "intro": "Pedagora Pilot helps training centres prepare future instructors for the TP ECSR and CCS, from classroom practice to placement reviews.",
+      "intro": "Centralise training administration, learning management, cohorts, teams, learners and placements in one platform.",
       "cta": "Create my workspace",
       "columns": [
         "Product",
@@ -328,14 +400,14 @@
         "Privacy"
       ],
       "links": [
-        "Progress tracking",
+        "Features",
         "Team and roles",
         "Getting started",
         "TP ECSR",
         "Motorcycle CCS",
         "Heavy vehicle CCS",
         "Ambulance diploma",
-        "Case study",
+        "Explore features",
         "Frequently asked questions",
         "Official ECSR record ↗",
         "Cookies",
@@ -344,7 +416,7 @@
       ],
       "rights": "All rights reserved.",
       "activity": "Continuous product development",
-      "banner": "Your Pedagora preferences",
+      "banner": "PedaPilot — Your preferences",
       "short": "With your permission, we will reopen programme details you leave expanded. You can continue without this feature.",
       "no": "Reject all",
       "yes": "Accept all",
@@ -359,6 +431,62 @@
       "close": "Close",
       "error": "Browser storage is blocked. Your preference applies to this page only. Clear site data in your browser to remove any previous choice.",
       "ok": "Preferences saved."
+    },
+    "showcase": {
+      "nav": "Demos",
+      "title": "See PedaPilot in action",
+      "intro": "Explore the software from administration to learning management.",
+      "rows": [
+        [
+          "Administration",
+          "Organizations, sites, teams and access",
+          "Centralize access and responsibilities across sites."
+        ],
+        [
+          "Learning management",
+          "Courses, cohorts, frameworks and skills",
+          "Structure learning paths and track progress."
+        ],
+        [
+          "Scheduling",
+          "Sessions, calendars, attendance and placements",
+          "Coordinate your teams’ activities."
+        ],
+        [
+          "Reporting",
+          "Delivered hours, progress and results",
+          "Find the indicators you need to make decisions."
+        ],
+        [
+          "Documents",
+          "Documents and signature center",
+          "Find training records in a dedicated space."
+        ],
+        [
+          "Certification",
+          "Assessments, panels and results",
+          "Track the validation stages of learning paths."
+        ]
+      ],
+      "videoTitle": "Video demos",
+      "pending": "Video coming soon — explore the features in the meantime.",
+      "videos": [
+        "Product overview",
+        "Create an organization",
+        "Create a course",
+        "Create a cohort",
+        "Create a session"
+      ],
+      "demoLabel": "Actual screenshot — test organization",
+      "play": "Play video"
+    },
+    "seo": {
+      "title": "PedaPilot | Training management software",
+      "description": "Manage training administration, courses, cohorts, teams, learners, schedules and placements in one platform.",
+      "ctaTitle": "Discover PedaPilot in action",
+      "ctaText": "Explore the software features or create your workspace to discover the platform.",
+      "demo": "View demos",
+      "start": "Create my workspace"
     }
   }
 }

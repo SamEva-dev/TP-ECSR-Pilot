@@ -1,9 +1,10 @@
 <header #topBar>
   <div class="wrap bar">
-    <div class="word"><i class="ph ph-graduation-cap" aria-hidden="true"></i>Pedagora<span>Pilot</span></div>
+    <div class="word"><i class="ph ph-graduation-cap" aria-hidden="true"></i>Peda<span>Pilot</span></div>
     <nav>
-      <button (click)="courses.scrollIntoView()">{{ t().nav[0] }}</button>
-      <button (click)="why.scrollIntoView()">{{ t().nav[1] }}</button>
+      <button (click)="why.scrollIntoView()">{{ t().nav[0] }}</button>
+      <button (click)="demo.scrollIntoView()">{{ t().showcase.nav }}</button>
+      <button (click)="courses.scrollIntoView()">{{ t().nav[1] }}</button>
       <button (click)="steps.scrollIntoView()">{{ t().nav[2] }}</button>
       <button (click)="faq.scrollIntoView()">{{ t().nav[3] }}</button>
       
@@ -21,13 +22,32 @@
       <h1>{{ t().first }} <span>{{ t().last }}</span></h1>
       <p>{{ t().intro }}</p>
       <div class="actions">
-        <button class="action" (click)="courses.scrollIntoView()">{{ t().discover }} <span aria-hidden="true">↓</span></button>
+        <a class="action" routerLink="/register">{{ t().discover }} →</a>
         <button class="more" (click)="why.scrollIntoView()">{{ t().how }}</button>
       </div>
     </div>
-    <div class="visual"><img src="landing/centre.webp" fetchpriority="high" [alt]="t().photo"></div>
+    <div class="visual"><img src="landing/dashboard.webp" fetchpriority="high" [alt]="t().photo"></div>
   </section>
-  <section #courses class="tint band">
+  <section #why id="fonctionnalites" class="wrap band features">
+    <div>
+      <small>{{ t().why }}</small>
+      <h2>{{ t().problem }}</h2>
+      <p>{{ t().answer }}</p>
+      <div class="feature-grid">
+      @for (benefit of t().benefits; track $index) {
+        <div class="benefit"><h3>{{ benefit[0] }}</h3><p>{{ benefit[1] }}</p></div>
+      }
+      </div>
+    </div>
+  </section>
+    <section #demo id="demonstrations" class="wrap band showcase">
+    <small>{{ t().showcase.nav }}</small><h2>{{ t().showcase.title }}</h2><p class="lead">{{ t().showcase.intro }}</p>
+    <figure class="product-shot"><img src="landing/dashboard.webp" loading="lazy" [alt]="t().photo"><figcaption>{{ t().showcase.demoLabel }}</figcaption></figure>
+    <div class="showcase-grid">@for (item of t().showcase.rows; track $index) {<details><summary>{{ item[0] }}</summary><h3>{{ item[1] }}</h3><p>{{ item[2] }}</p></details>}</div>
+    <h2 class="video-heading">{{ t().showcase.videoTitle }}</h2>
+    <div class="video-grid">@for (name of t().showcase.videos; track $index) {<article class="video-card"><h3>{{ name }}</h3>@if (videoSources()[$index]; as source) {<video controls preload="none" playsinline [attr.aria-label]="name" [src]="source"></video>} @else {<p>{{ t().showcase.pending }}</p>}</article>}</div>
+  </section>
+  <section #courses id="secteurs" class="tint band">
     <div class="wrap">
       <small>{{ t().kicker }}</small>
       <h2>{{ t().heading }}</h2>
@@ -65,17 +85,6 @@
       <p class="custom"><b>{{ t().other }}</b> {{ t().custom }}</p>
     </div>
   </section>
-  <section #why class="wrap band split">
-    <img src="landing/classe.webp" [alt]="t().classPhoto" loading="lazy">
-    <div>
-      <small>{{ t().why }}</small>
-      <h2>{{ t().problem }}</h2>
-      <p>{{ t().answer }}</p>
-      @for (benefit of t().benefits; track $index) {
-        <div class="benefit"><h3>{{ benefit[0] }}</h3><p>{{ benefit[1] }}</p></div>
-      }
-    </div>
-  </section>
   <section #roles class="dark band">
     <div class="wrap">
       <small>{{ t().who }}</small>
@@ -87,7 +96,7 @@
       </div>
     </div>
   </section>
-  <section #steps class="wrap band">
+  <section #steps id="premiers-pas" class="wrap band">
     <small>{{ t().nav[2] }}</small>
     <h2>{{ t().stepsTitle }}</h2>
     <div class="steps">
@@ -97,7 +106,7 @@
     </div>
   </section>
   <section #prices id="tarifs"><app-billing [embedded]="true" /></section>
-  <section #faq class="tint band">
+  <section #faq id="faq" class="tint band">
     <div class="wrap questions">
       <h2>{{ t().nav[3] }}</h2>
       @for (item of t().questions; track $index) {
@@ -105,12 +114,17 @@
       }
     </div>
   </section>
+  <section class="wrap band conversion-panel" aria-labelledby="conversion-title">
+    <h2 id="conversion-title">{{ t().seo.ctaTitle }}</h2>
+    <p>{{ t().seo.ctaText }}</p>
+    <div class="actions"><a class="action" routerLink="/register">{{ t().seo.start }}</a><a class="more" href="#demonstrations">{{ t().seo.demo }}</a></div>
+  </section>
 </main>
 <footer class="site-footer">
   <div class="wrap">
     <div class="footer-grid">
       <div class="pitch">
-        <div class="word"><i class="ph ph-graduation-cap" aria-hidden="true"></i>Pedagora<span>Pilot</span></div>
+        <div class="word"><i class="ph ph-graduation-cap" aria-hidden="true"></i>Peda<span>Pilot</span></div>
         <p>{{ t().foot.intro }}</p>
         <a class="action" routerLink="/register">{{ t().foot.cta }} →</a>
         <a class="sign" routerLink="/connexion">{{ t().login }}</a>
@@ -142,7 +156,7 @@
       </div>
     </div>
     <div class="baseline">
-      <span>© {{ year }} Pedagora Pilot. {{ t().foot.rights }}</span>
+      <span>© {{ year }} PedaPilot. {{ t().foot.rights }}</span>
       <span class="activity">{{ t().foot.activity }}</span>
       <button (click)="topBar.scrollIntoView()">{{ t().foot.links[12] }}</button>
     </div>

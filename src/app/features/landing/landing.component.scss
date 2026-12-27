@@ -164,3 +164,11 @@ h4{margin:21px 0 8px;letter-spacing:-.02em}
 @media(max-width:1260px){nav{display:none}}
 @media(max-width:430px){.word i{display:none}.bar{gap:7px}.word{font-size:15px}}
 @media(max-width:355px){.bar{flex-wrap:wrap;height:auto;padding-block:12px}.word{width:100%}}
+
+/* LANDING-01: product-first layout */
+.hero{grid-template-columns: .85fr 1.15fr;gap:4%;padding-block:64px;background:white}.visual{height:auto;min-height:0;aspect-ratio:auto;border:1px solid #d5e0eb;border-radius:16px;padding:8px;background:#fff;box-shadow:0 20px 50px #173e6626}.visual img{position:static;height:auto;width:100%;object-fit:contain;border-radius:9px}.visual:before,.visual:after{display:none}.feature-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:30px;text-align:left}.features .benefit{margin:0;padding:24px;border:1px solid #dbe5ef;border-top:3px solid #28639b;border-radius:14px;background:#fff}.features>div>p{max-width:740px;margin:auto}.features{padding-top:40px}.tracks{grid-template-columns:repeat(3,minmax(0,1fr))}@media(max-width:900px){.hero{grid-template-columns:1fr}.feature-grid,.tracks{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.feature-grid,.tracks{grid-template-columns:1fr}}
+
+.product-shot{margin:32px auto;max-width:980px;border:1px solid #dce5ef;border-radius:20px;overflow:hidden;background:#f3f7fd}.product-shot img{width:100%;height:auto;object-fit:contain}.product-shot figcaption{padding:12px;color:#4b617c;font-size:13px}.showcase-grid,.video-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;text-align:left}.showcase-grid details,.video-card{border:1px solid #dce5ef;border-radius:14px;padding:20px;margin:0}.showcase-grid summary{padding:0}.showcase-grid h3{font-size:18px;margin-top:18px}.video-heading{margin-top:60px}.video-card h3{font-size:18px}.video-card video{width:100%;border-radius:8px}.video-card p{font-size:14px}.visual img{object-fit:contain;background:#f3f7fd}@media(max-width:850px){.showcase-grid,.video-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:540px){.showcase-grid,.video-grid{grid-template-columns:1fr}}
+
+.conversion-panel { text-align:center; }
+.conversion-panel .actions { justify-content:center; flex-wrap:wrap; }
