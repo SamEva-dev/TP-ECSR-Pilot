@@ -1,3 +1,4 @@
+import { apiErrorCode } from '../../core/errors/api-error-code';
 import { fitsRequest, resources } from "./quota-policy";
 import { fitsPrograms } from "./upgrade-reason";
 import { canAddSite } from './site-upgrade';
@@ -57,6 +58,7 @@ export class BillingComponent implements OnInit {
  readonly requestedBytes=Math.max(1,Number(this.route.snapshot.queryParamMap.get("bytes"))||1);
  readonly extraFeature=this.privatePage && this.route.snapshot.queryParamMap.get("quota")==="feature";
  readonly preferred=computed<Code|undefined>(()=>{
+   if(this.current()?.managed) return this.suggested()?.code;
    if(!this.resource()) return this.plans().find(p=>p.code===this.requested)?.code ?? "business";
    const options=this.plans().filter(p=>p.code!=="free" && p.code!==this.current()?.code && this.fitsUpgrade(p));
    return (options.find(p=>p.code==="business") ?? options[0])?.code;
@@ -78,6 +80,17 @@ export class BillingComponent implements OnInit {
  }
  readonly bestSitePlan=computed(()=>this.siteUpgrade()
    ? this.plans().find(p=>p.code!=='free' && this.fitsUpgrade(p)) : undefined);
+ canUpgrade(plan:Plan){
+   const c=this.current();
+   if(!c?.managed || !c.hasCustomer || c.phase!=='active' || c.cancelAtEnd) return false;
+   const higher=(c.code==='standard' && (plan.code==='business'||plan.code==='enterprise')) ||
+     (c.code==='business' && plan.code==='enterprise');
+   return higher && !this.over(plan) && this.fitsUpgrade(plan);
+ }
+ readonly suggested=computed(()=>{
+   const eligible=this.plans().filter(p=>this.canUpgrade(p));
+   return eligible.find(p=>p.code===this.requested) ?? eligible[0];
+ });
  readonly loading=signal(true);
  readonly busy=signal(false);
  readonly message=signal<keyof typeof copy.fr.messages|null>(null);
@@ -91,6 +104,7 @@ export class BillingComponent implements OnInit {
      if(this.privatePage){
        this.current.set(await firstValueFrom(this.http.get<Current>(api+'/v1/billing/current')));
        if(result.enabled && (this.returned==='success'||this.returned==='portal')) await this.run('sync');
+       if(!this.route.snapshot.queryParamMap.has('cycle')) this.cycle.set(this.current()?.cycle??'month');
        if(this.returned==='cancel') this.message.set('cancel');
      }
    }catch(error){this.failure(error);}
@@ -101,9 +115,10 @@ export class BillingComponent implements OnInit {
    this.message.set(err.status===403?'owner':err.code==='USE_PORTAL'?'existing':
      err.code==='CHECKOUT_PENDING'?'pending':err.code==='MIGRATION_REQUIRED'?'migration':'error');
  }
- async run(action:'portal'|'checkout'|'sync',plan?:Plan){
+ async run(action:'upgrade'|'portal'|'checkout'|'sync',plan?:Plan){
    if(this.busy()||!this.privatePage||!this.current()||!this.available())return;
-   if(action==='checkout' && plan && !this.fitsUpgrade(plan)) return;
+   if(action==='checkout' && (this.current()?.managed || !plan || !this.fitsUpgrade(plan))) return;
+   if(action==='upgrade' && (!plan || !this.canUpgrade(plan))) return;
    this.busy.set(true);this.message.set(null);
    try{
      const url=api+'/v1/billing/'+action;
@@ -117,7 +132,11 @@ export class BillingComponent implements OnInit {
        if(target.origin!==(action==='checkout'?'https://checkout.stripe.com':'https://billing.stripe.com'))throw Error();
        window.location.assign(target.href);
      }
-   }catch(error){this.failure(error);}
+   }catch(error){
+     if(action==='upgrade' && (error as {status?:number})?.status!==403){
+       this.message.set(apiErrorCode(error)==='BILLING_REFRESH_REQUIRED'?'review':'upgradeFailed');
+     }else this.failure(error);
+   }
    finally{this.busy.set(false);}
  }
  value(key:Metric,n:number|null){

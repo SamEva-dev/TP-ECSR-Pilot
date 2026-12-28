@@ -13,7 +13,7 @@
     "unlimited": "Illimité",
     "gb": "Go",
     "active": "Offre actuelle",
-    "manage": "Abonnement, factures et moyens de paiement",
+    "manage": "Gérer mon abonnement et mes factures",
     "refresh": "Actualiser",
     "choose": "Souscrire avec Stripe",
     "start": "Créer mon centre",
@@ -29,7 +29,7 @@
     "warning": "Capacité dépassée. Les données restent disponibles. Réduisez votre utilisation ou choisissez une offre supérieure pour ajouter de nouvelles ressources.",
     "tax": "Montants en euros hors taxes. Stripe affiche les taxes applicables et le total avant validation. Un abonnement payant démarre dès le paiement et remplace l’essai. La résiliation prend effet en fin de période.",
     "freeNote": "Un mois sans renouvellement automatique.",
-    "portalNote": "Pour changer d’offre ou de périodicité, ouvrir une facture ou résilier, utilisez le portail Stripe.",
+    "portalNote": "Pour changer de périodicité, gérer vos paiements ou résilier, ouvrez le portail Stripe.",
     "names": {
       "free": "Essai 1 mois",
       "standard": "Standard",
@@ -67,7 +67,9 @@
       "cancel": "Vous avez quitté le paiement. Aucun changement demandé ici.",
       "existing": "Un abonnement existe déjà. Actualisez puis ouvrez le portail Stripe.",
       "updated": "État de l’abonnement actualisé.",
-      "migration": "Ce centre dispose déjà d’une référence de facturation. Une vérification est nécessaire."
+      "migration": "Ce centre dispose déjà d’une référence de facturation. Une vérification est nécessaire.",
+      "review": "Actualisez votre abonnement et vérifiez son état dans le portail Stripe avant de changer d’offre.",
+      "upgradeFailed": "Impossible d’ouvrir la confirmation. Utilisez « Gérer mon abonnement et mes factures » pour changer d’offre dans Stripe."
     },
     "pricing": "Tarifs",
     "quota": "Capacité de l’offre atteinte",
@@ -97,7 +99,9 @@
       "learners": "Toutes les places stagiaires sont prises ou réservées. Les invitations en attente comptent dans la limite. Annulez une invitation inutilisée ou changez d’offre.",
       "trainers": "La limite de formateurs et responsables pédagogiques est atteinte. Les invitations en attente réservent une place. Une personne qui cumule les deux rôles compte une seule fois.",
       "storage": "Le fichier dépasse votre espace disponible. Libérez de l’espace ou choisissez une offre supérieure."
-    }
+    },
+    "upgradeTo": "Passer à",
+    "confirmNote": "Stripe affiche le montant à régler, prorata inclus, avant votre confirmation."
   },
   "en": {
     "back": "Back",
@@ -113,7 +117,7 @@
     "unlimited": "Unlimited",
     "gb": "GB",
     "active": "Current plan",
-    "manage": "Subscription, invoices and payment methods",
+    "manage": "Manage subscription and invoices",
     "refresh": "Refresh",
     "choose": "Subscribe with Stripe",
     "start": "Create my centre",
@@ -129,7 +133,7 @@
     "warning": "Capacity exceeded. Your records remain available. Reduce usage or upgrade to add resources.",
     "tax": "Prices in euros excluding tax. Stripe shows applicable taxes and your total before confirmation. Payment starts your subscription and replaces the trial. Cancellation takes effect at the end of the period.",
     "freeNote": "One month without automatic renewal.",
-    "portalNote": "Use the Stripe portal to switch plans, change billing frequency, access invoices or cancel.",
+    "portalNote": "Open the Stripe portal to change billing frequency, manage payments or cancel.",
     "names": {
       "free": "1-month trial",
       "standard": "Standard",
@@ -167,7 +171,9 @@
       "cancel": "You left checkout. No changes were requested here.",
       "existing": "You already have a subscription. Refresh and open the Stripe portal.",
       "updated": "Subscription status updated.",
-      "migration": "This centre already has a billing reference. A review is required."
+      "migration": "This centre already has a billing reference. A review is required.",
+      "review": "Refresh your subscription and check its status in the Stripe portal before upgrading.",
+      "upgradeFailed": "Confirmation could not open. Use “Manage subscription and invoices” to change plans in Stripe."
     },
     "pricing": "Pricing",
     "quota": "Plan limit reached",
@@ -197,6 +203,8 @@
       "learners": "All learner seats are used or reserved. Pending invitations count towards your limit. Cancel an unused invitation or upgrade.",
       "trainers": "The trainer and teaching manager limit has been reached. Pending invitations reserve seats. A person holding both roles counts once.",
       "storage": "The file exceeds available storage. Free up space or upgrade."
-    }
+    },
+    "upgradeTo": "Upgrade to",
+    "confirmNote": "Stripe shows the amount due, including prorations, before you confirm."
   }
 }

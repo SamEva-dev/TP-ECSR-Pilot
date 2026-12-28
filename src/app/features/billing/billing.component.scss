@@ -33,3 +33,9 @@ dd{white-space:nowrap}
 
 .pricing-title{font-weight:800;line-height:1.12}
 :host{min-height:0}
+
+.upgrade-panel{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;text-align:left;gap:14px;margin:20px auto;padding:18px 22px;background:#edf4ff;border:1px solid #bdd3ff;border-radius:14px;color:#254773;font-size:14px;line-height:1.55}
+.upgrade-panel strong{margin:0 0 5px;color:#12294e;font-size:19px}
+.upgrade-panel button{white-space:normal;max-width:100%}
+.billing-root button:focus-visible{outline:3px solid #3972da;outline-offset:3px}
+@media(max-width:610px){.upgrade-panel button{width:100%}.upgrade-panel{padding:16px}}

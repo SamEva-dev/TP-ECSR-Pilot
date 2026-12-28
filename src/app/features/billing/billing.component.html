@@ -37,9 +37,21 @@
      }</div>
      @if(over(active)){<p class="over">{{t().warning}}</p>}
     }
+    @if(suggested(); as next){
+     <div class="upgrade-panel">
+      <div>
+       <strong>{{t().upgradeTo}} {{t().names[next.code]}}</strong>
+       <div>{{next.sites}} {{t().labels.sites}} · {{next.learners}} {{t().labels.learners}}</div>
+       <div>{{t().confirmNote}}</div>
+      </div>
+      <button type="button" class="primary" [disabled]="busy()||!available()" (click)="run('upgrade',next)">
+       {{t().upgradeTo}} {{t().names[next.code]}} · {{cycle()==='month'?next.monthly:next.annual}} € {{cycle()==='month'?t().unitMonth:t().unitYear}} ↗
+      </button>
+     </div>
+    } @else if(c.managed && (c.cancelAtEnd || c.phase!=='active')){<p class="info">{{t().messages.review}}</p>}
     @if(c.managed){<p>{{t().portalNote}}</p>}
     <div class="tools">
-     @if(c.hasCustomer){<button class="primary" [disabled]="busy()||!available()" (click)="run('portal')">{{t().manage}} ↗</button>}
+     @if(c.hasCustomer){<button [class.primary]="!suggested()" [disabled]="busy()||!available()" (click)="run('portal')">{{t().manage}} ↗</button>}
      <button [disabled]="busy()||!available()" (click)="run('sync')">{{t().refresh}}</button>
     </div>
    </section>
@@ -69,7 +81,12 @@
       }
      } @else if(plan.code==='free'){<p>{{t().freeNote}}</p>}
      @else if(current()?.managed){
-      @if(current()?.code===plan.code){<b>{{t().active}}</b>}
+      @if(current()?.code===plan.code){<b>{{t().active}} · {{current()?.cycle==='year'?t().year:t().month}}</b>}
+      @else if(canUpgrade(plan)){
+       <button type="button" class="primary" [disabled]="busy()||!available()" (click)="run('upgrade',plan)">
+        {{t().upgradeTo}} {{t().names[plan.code]}} ↗
+       </button>
+      } @else if(over(plan) && fitsUpgrade(plan)){<p class="over">{{t().insufficient}}</p>}
      } @else {
       @if(over(plan)){<p class="over">{{t().warning}}</p>}
       <button class="primary" [disabled]="busy()||!available()||!fitsUpgrade(plan)" (click)="run('checkout',plan)">{{t().choose}} ↗</button>
