@@ -1,3 +1,4 @@
+import { billingQuotaInterceptor } from "./core/http/billing-quota.interceptor";
 import {
   ApplicationConfig,
   provideBrowserGlobalErrorListeners,
@@ -37,6 +38,7 @@ export const appConfig: ApplicationConfig = {
     provideHttpClient(
       ...(sharedOidc ? [withFetch()] : []),
       withInterceptors([
+        billingQuotaInterceptor,
         idempotencyInterceptor,
         ...(sharedOidc ? [apiErrorInterceptor, authInterceptor] : [authInterceptor, apiErrorInterceptor]),
       ]),

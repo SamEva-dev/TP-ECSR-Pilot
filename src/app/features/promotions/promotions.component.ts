@@ -1,3 +1,5 @@
+import { BillingFeedback } from "../billing/billing-feedback";
+import billingCopy from "../billing/billing.json";
 import { WorkspaceContextOverlayService } from "../../core/workspace/workspace-context-overlay.service";
 import { ConfirmationService } from "../../core/confirmation/confirmation.service";
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from "@angular/core";
@@ -470,6 +472,8 @@ export class PromotionsComponent {
     await this.store.delete(item.id);
   }
 
+  private readonly quotaFeedback = inject(BillingFeedback);
+
   async createPromotion(payload: CreatePromotionPayload): Promise<void> {
     if (this.creatingPromotion() || !this.access.can("promotions.create")) return;
     if (this.creationContextIssue() || this.createContext !== this.contextKey()) {
@@ -495,6 +499,10 @@ export class PromotionsComponent {
         return;
       }
       if (!created) {
+        if (this.quotaFeedback.issue().startsWith("BILLING_")) {
+          this.createError.set(billingCopy[this.translate.locale()].contact);
+          return;
+        }
         this.createError.set(this.translate.instant("promotions.api.createFailed"));
         return;
       }

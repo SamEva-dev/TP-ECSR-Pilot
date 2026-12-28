@@ -1,3 +1,5 @@
+import billingCopy from "../../billing/billing.json";
+import { TranslateService } from "../../../core/i18n/translate.service";
 import {
   ChangeDetectionStrategy,
   Component,
@@ -61,6 +63,8 @@ export class SiteDrawerComponent {
   }
 
   readonly open = input(false);
+  private readonly language = inject(TranslateService);
+  siteQuotaMessage(): string { return billingCopy[this.language.locale()].siteContact; }
   readonly saveError = input<string | null>(null);
   readonly creationBlocked = input(false);
   readonly site = input<SiteProfile | null>(null);

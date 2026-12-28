@@ -1,3 +1,6 @@
+import { routeSiteLimit } from "../../features/billing/site-upgrade";
+import { Router } from "@angular/router";
+import { BillingFeedback } from "../../features/billing/billing-feedback";
 import { HttpClient } from "@angular/common/http";
 import {
   Injectable,
@@ -19,6 +22,8 @@ import { WorkspaceContextService } from "../workspace/workspace-context.service"
 
 @Injectable({ providedIn: "root" })
 export class SiteApiStoreService {
+  private readonly router = inject(Router);
+  private readonly billing = inject(BillingFeedback);
   private readonly http = inject(HttpClient);
   private readonly workspace = inject(WorkspaceContextService);
   private readonly reporting = inject(ReportingApiService);
@@ -138,6 +143,18 @@ export class SiteApiStoreService {
     }
   }
 
+  private async siteQuota(error: unknown, orgId: string | undefined): Promise<boolean> {
+    if (apiErrorCode(error) !== "BILLING_QUOTA_SITES") return false;
+    const sameCentre = () => !!orgId && orgId === this.workspace.organization()?.apiId;
+    const result = await routeSiteLimit(sameCentre,
+      async () => (await firstValueFrom(this.http.get<{owner:boolean}>(
+        environment.apiBaseUrl.replace(/\/$/, "") + "/api/v1/billing/access"))).owner === true,
+      () => this.router.navigate(["/abonnement"], {queryParams:{quota:"sites"}}));
+    if (result === "opened" && this.billing.issue() === "BILLING_QUOTA_SITES") this.billing.issue.set("");
+    if (result === "contact") this.saveError.set("BILLING_QUOTA_SITES");
+    return true;
+  }
+
   private fieldSaveError(error: unknown): string | null {
     const code = apiErrorCode(error);
     return ["SITE_CODE_REQUIRED", "SITE_CODE_INVALID", "SITE_NAME_REQUIRED", "SITE_CITY_REQUIRED", "SITE_ADDRESS_REQUIRED", "SITE_POSTAL_CODE_REQUIRED", "SITE_PHONE_REQUIRED", "SITE_EMAIL_REQUIRED", "SITE_MANAGER_ID_REQUIRED", "SITE_MANAGER_REQUIRED", "SITE_MANAGER_MEMBER_REQUIRED", "SITE_MANAGER_DIRECTION_REQUIRED", "SITE_CODE_ALREADY_EXISTS", "ORGANIZATION_EMAIL_INVALID", "ORGANIZATION_PHONE_INVALID", "ORGANIZATION_POSTAL_CODE_INVALID", "SITE_STATUS_INVALID", "VALIDATION_MAX_LENGTH"].includes(code) ? `errors.${code}` : null;
@@ -145,6 +162,7 @@ export class SiteApiStoreService {
 
   async create(organizationId: string, value: SiteFormValue): Promise<boolean> {
     this.saveError.set(null);
+    const activeCentre = this.workspace.organization()?.apiId;
     try {
       // The active context is authoritative for a creation. Filtering the
       // organizations list here can incorrectly reject a valid selected org
@@ -175,6 +193,7 @@ export class SiteApiStoreService {
       );
 
     } catch (error: unknown) {
+      if (await this.siteQuota(error, activeCentre)) return false;
       const failure = error as { status?: number; error?: { code?: string } };
       const status = failure?.status;
       const errorKey = this.fieldSaveError(error) ?? (apiErrorCode(error) === "ORGANIZATION_ONBOARDING_REQUIRED"
@@ -198,6 +217,7 @@ export class SiteApiStoreService {
 
   async update(id: string, value: SiteFormValue): Promise<boolean> {
     this.saveError.set(null);
+    const activeCentre = this.workspace.organization()?.apiId;
     try {
       const site = this.workspace.administrativeSites().find((item) => item.id === id);
       const org = this.workspace
@@ -224,6 +244,7 @@ export class SiteApiStoreService {
       );
 
     } catch (error: unknown) {
+      if (await this.siteQuota(error, activeCentre)) return false;
       const key = this.fieldSaveError(error) ?? "sites.real.saveError";
       this.saveError.set(key);
       this.notifications.error(key, `/etablissements/${id}`);

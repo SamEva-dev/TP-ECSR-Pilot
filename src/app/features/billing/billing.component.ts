@@ -1,0 +1,135 @@
+import { fitsRequest, resources } from "./quota-policy";
+import { fitsPrograms } from "./upgrade-reason";
+import { canAddSite } from './site-upgrade';
+import { Component, OnInit, input, inject, signal, computed } from '@angular/core';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { HttpClient } from '@angular/common/http';
+import { firstValueFrom } from 'rxjs';
+import { environment } from '../../environments/environment';
+import { TranslateService } from '../../core/i18n/translate.service';
+import { SessionService } from '../../core/session/session.service';
+import copy from './billing.json';
+
+type Code = 'free'|'standard'|'business'|'enterprise';
+type Cycle = 'month'|'year';
+const metrics = ['learners','sites','cohorts','trainers','programs','storage'] as const;
+type Metric = typeof metrics[number];
+type Plan = {code:Code; monthly:number; annual:number} & Record<Metric, number|null>;
+interface Current {
+  organizationId:string; name:string; status:string; code:Code|'expired'; enterpriseLimit:number|null; trialEnd:string|null; phase:string|null;
+  periodEnd:string|null; cancelAtEnd:boolean; cycle:Cycle|null; managed:boolean;
+  hasCustomer:boolean; usage:Record<Metric,number>;
+}
+const api=environment.apiBaseUrl.replace(/\/$/,'')+'/api';
+
+@Component({
+ selector:'app-billing',imports:[RouterLink],templateUrl:'./billing.component.html',styleUrl:'./billing.component.scss'
+})
+export class BillingComponent implements OnInit {
+ private readonly route=inject(ActivatedRoute);
+ private readonly http=inject(HttpClient);
+ readonly session=inject(SessionService);
+ readonly lang=inject(TranslateService);
+ readonly t=computed(()=>copy[this.lang.locale()]);
+ readonly embedded=input(false);
+ readonly privatePage=this.route.snapshot.data['billing']===true;
+ readonly cycle=signal<Cycle>(this.route.snapshot.queryParamMap.get('cycle')==='year'?'year':'month');
+ readonly requested=this.route.snapshot.queryParamMap.get('plan');
+ readonly available=signal(false);
+ readonly plans=signal<Plan[]>([]);
+ readonly current=signal<Current|null>(null);
+ readonly selected=computed(()=>{
+    const c=this.current();
+    const p=this.plans().find(item=>item.code===c?.code);
+    return p?.code==='enterprise' && c?.enterpriseLimit ? {...p,learners:c.enterpriseLimit} : p;
+ });
+ readonly upgradeReason=computed(()=>{
+   if(!this.privatePage) return null;
+   const reason=this.route.snapshot.queryParamMap.get("quota");
+   const c=this.current(), active=this.selected();
+   if(!c || !active) return null;
+   if(reason==="certification" && c.code==="free") return "certification";
+   if(reason==="programs" && !fitsPrograms(active.programs,c.usage.programs)) return "programs";
+   return null;
+ });
+ readonly resource=computed(()=>this.privatePage && this.current()
+   ? resources.find(x=>x===this.route.snapshot.queryParamMap.get("quota")) : undefined);
+ readonly requestedBytes=Math.max(1,Number(this.route.snapshot.queryParamMap.get("bytes"))||1);
+ readonly extraFeature=this.privatePage && this.route.snapshot.queryParamMap.get("quota")==="feature";
+ readonly preferred=computed<Code|undefined>(()=>{
+   if(!this.resource()) return this.plans().find(p=>p.code===this.requested)?.code ?? "business";
+   const options=this.plans().filter(p=>p.code!=="free" && p.code!==this.current()?.code && this.fitsUpgrade(p));
+   return (options.find(p=>p.code==="business") ?? options[0])?.code;
+ });
+ readonly siteUpgrade=computed(()=>{
+   const c=this.current(), active=this.selected();
+   return this.privatePage && this.route.snapshot.queryParamMap.get('quota')==='sites' &&
+     !!c && !!active && active.sites!==null && c.usage.sites>=active.sites;
+ });
+ fitsUpgrade(plan:Plan){
+   const c=this.current();
+   const resource=this.resource();
+   if(resource && c){
+     return plan.code!==c.code && !this.over(plan) && fitsRequest(resource,plan[resource],c.usage[resource],
+       this.selected()?.[resource]??null,resource==="storage"?this.requestedBytes:1);
+   }
+   if(this.upgradeReason()==="programs" && c) return fitsPrograms(plan.programs,c.usage.programs) && !this.over(plan);
+   return !this.siteUpgrade() || !c || canAddSite(plan,c.usage);
+ }
+ readonly bestSitePlan=computed(()=>this.siteUpgrade()
+   ? this.plans().find(p=>p.code!=='free' && this.fitsUpgrade(p)) : undefined);
+ readonly loading=signal(true);
+ readonly busy=signal(false);
+ readonly message=signal<keyof typeof copy.fr.messages|null>(null);
+ readonly metrics=metrics;
+ readonly returned=this.route.snapshot.queryParamMap.get('stripe');
+ async ngOnInit(){
+   try{
+     const result=await firstValueFrom(this.http.get<{enabled:boolean;plans:Plan[]}>(api+'/public/billing/plans'));
+     this.plans.set(result.plans);
+     this.available.set(result.enabled);
+     if(this.privatePage){
+       this.current.set(await firstValueFrom(this.http.get<Current>(api+'/v1/billing/current')));
+       if(result.enabled && (this.returned==='success'||this.returned==='portal')) await this.run('sync');
+       if(this.returned==='cancel') this.message.set('cancel');
+     }
+   }catch(error){this.failure(error);}
+   finally{this.loading.set(false);}
+ }
+ private failure(e:unknown){
+   const err=e as {status?:number;code?:string};
+   this.message.set(err.status===403?'owner':err.code==='USE_PORTAL'?'existing':
+     err.code==='CHECKOUT_PENDING'?'pending':err.code==='MIGRATION_REQUIRED'?'migration':'error');
+ }
+ async run(action:'portal'|'checkout'|'sync',plan?:Plan){
+   if(this.busy()||!this.privatePage||!this.current()||!this.available())return;
+   if(action==='checkout' && plan && !this.fitsUpgrade(plan)) return;
+   this.busy.set(true);this.message.set(null);
+   try{
+     const url=api+'/v1/billing/'+action;
+     if(action==='sync'){
+       const result=await firstValueFrom(this.http.post<Current>(url,{}));
+       this.current.set(result);
+       this.message.set(this.returned==='success'&&result.phase!=='active'?'pending':'updated');
+     }else{
+       const result=await firstValueFrom(this.http.post<{url:string}>(url,{organizationId:this.current()?.organizationId,plan:plan?.code,cycle:this.cycle()}));
+       const target=new URL(result.url);
+       if(target.origin!==(action==='checkout'?'https://checkout.stripe.com':'https://billing.stripe.com'))throw Error();
+       window.location.assign(target.href);
+     }
+   }catch(error){this.failure(error);}
+   finally{this.busy.set(false);}
+ }
+ value(key:Metric,n:number|null){
+   if(n===null)return this.t().unlimited;
+   if(key!=='storage')return String(n);
+   return new Intl.NumberFormat(this.lang.locale(),{maximumFractionDigits:2}).format(n/1e9)+' '+this.t().gb;
+ }
+ date(value:string|null){return value?new Date(value).toLocaleDateString(this.lang.locale()):'—';}
+ exceeds(plan:Plan,key:Metric){return (this.current()?.usage[key]??0)>(plan[key]??Infinity);}
+ over(plan:Plan){return metrics.some(k=>this.exceeds(plan,k));}
+ status(c:Current){
+   const key=c.phase==='incomplete'?'incomplete':c.status;
+   return this.t().statuses[key as keyof typeof copy.fr.statuses]??this.t().statuses.Suspended;
+ }
+}

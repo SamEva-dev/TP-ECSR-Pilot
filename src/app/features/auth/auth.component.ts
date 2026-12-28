@@ -1,3 +1,4 @@
+import billingCopy from "../billing/billing.json";
 import { PublicLanguageSwitchComponent } from "../../shared/ui/public-language-switch.component";
 import { registrationErrorKey } from "./registration-error";
 import { safeAuthGateLandingUrl } from '@itech-core/authgate';
@@ -575,6 +576,19 @@ export class AuthComponent {
       await this.completeLogin(result.accessToken);
   }
 
+  readonly choice = computed(()=>{
+    const plan=this.route.snapshot.queryParamMap.get("plan");
+    const cycle=this.route.snapshot.queryParamMap.get("cycle")==="year"?"year":"month";
+    if(plan!=="free" && plan!=="standard" && plan!=="business" && plan!=="enterprise")return null;
+    const t=billingCopy[this.translate.locale()];
+    return {plan,cycle,label:t.selected+" · "+t.names[plan]+(plan==="free"?"":" · "+t[cycle])};
+  });
+  private billingReturn() {
+    const selection=this.choice();
+    return selection && selection.plan!=="free"
+      ? {returnUrl:"/abonnement?plan="+selection.plan+"&cycle="+selection.cycle} : {};
+  }
+
   async submitRegister(): Promise<void> {
     if (this.loading()) return;
     this.submitted.set(true);
@@ -597,6 +611,8 @@ export class AuthComponent {
     try {
       const result = await firstValueFrom(
         this.authGate.registerOrganization({
+          registrationChoice: this.choice() && this.choice()?.plan!=="free" ?
+            this.choice()?.plan+"."+this.choice()?.cycle : undefined,
           email: v.email,
           password: v.password,
           organizationName: v.organisation,
@@ -644,7 +660,7 @@ export class AuthComponent {
     this.mode.set("login");
     void this.router.navigate(["/connexion"], {
       queryParams: {
-        email: this.registerForm.controls.email.value || undefined,
+        email: this.registerForm.controls.email.value || undefined, ...this.billingReturn(),
       },
     });
   }
@@ -699,7 +715,7 @@ export class AuthComponent {
       this.pendingCurrentPassword = "";
       this.pendingMfaToken = "";
       await this.router.navigate(["/connexion"], {
-        queryParams: { email: result.email, registered: "1" },
+        queryParams: { email: result.email, ...this.billingReturn(), registered: "1" },
       });
       return;
     }
@@ -709,7 +725,7 @@ export class AuthComponent {
         result.message || this.translate.instant("auth.applicationAdded"),
       );
       await this.router.navigate(["/connexion"], {
-        queryParams: { email: result.email, applicationAdded: "1" },
+        queryParams: { email: result.email, ...this.billingReturn(), applicationAdded: "1" },
       });
       return;
     }

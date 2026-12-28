@@ -162,6 +162,7 @@ export class StudentApiStoreService {
     } catch (error: unknown) {
       const status = this.httpStatus(error);
       const code = apiErrorCode(error);
+      if (code.startsWith("BILLING_")) return null;
       // Do not interpret every 409 as a pending invitation: the API returns
       // distinct business codes for a full cohort, an existing member, etc.
       // Unknown conflicts must use a neutral message, never a false diagnosis.

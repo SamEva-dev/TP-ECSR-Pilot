@@ -6,6 +6,8 @@ import { statisticsModuleGuard } from "./core/session/statistics-module.guard";
 import { roleGuard, studentSelfGuard, tutorWorkspaceGuard } from "./core/session/role.guard";
 
 export const routes: Routes = [
+  { path: "tarifs", loadComponent: () => import("./features/billing/billing.component").then(m => m.BillingComponent) },
+  { path: "pricing", redirectTo: "tarifs", pathMatch: "full" },
   { path: 'auth/logout', loadComponent: () => import('./core/oidc/oidc-signout.component').then(m => m.OidcSignoutComponent) },
   { path: 'auth/logout-callback', loadComponent: () => import('./core/oidc/oidc-signout.component').then(m => m.OidcSignoutComponent), data: { callback: true } },
   { path: 'auth/oidc-test', canMatch: [() => !(environment.authMode === 'oidc' && environment.useSharedAuthGate)], loadComponent: () => import('./core/oidc/oidc-smoke.component').then(m => m.OidcSmokeComponent) },
@@ -64,6 +66,7 @@ export const routes: Routes = [
         (m) => m.AppShellComponent,
       ),
     children: [
+      { path: "abonnement", data: {billing:true}, loadComponent: () => import("./features/billing/billing.component").then(m => m.BillingComponent) },
       { path: "mon-compte/securite", loadComponent: () => import("./features/auth/account-security.component").then(m => m.AccountSecurityComponent) },
       {
         path: 'mes-stages-tuteur',

@@ -1,3 +1,4 @@
+import { BillingFeedback } from "../../features/billing/billing-feedback";
 import { inject } from "@angular/core";
 import { OnboardingFeedbackService } from "../administration/onboarding-feedback.service";
 import { HttpErrorResponse, HttpInterceptorFn } from "@angular/common/http";
@@ -14,6 +15,7 @@ export interface PedagoraApiError {
 }
 
 export const apiErrorInterceptor: HttpInterceptorFn = (request, next) => {
+  const billing = inject(BillingFeedback);
   const feedback = inject(OnboardingFeedbackService);
   const scope = feedback.scope();
   return next(request).pipe(
@@ -29,6 +31,8 @@ export const apiErrorInterceptor: HttpInterceptorFn = (request, next) => {
         errors: body.errors,
         original: error,
       };
+      if (normalized.code.startsWith("BILLING_QUOTA") || normalized.code === "BILLING_UPGRADE_REQUIRED")
+        billing.issue.set(normalized.code);
       if (normalized.code === "ORGANIZATION_ONBOARDING_REQUIRED") feedback.reject(scope);
       return throwError(() => normalized);
     }),

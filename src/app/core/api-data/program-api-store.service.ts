@@ -1,3 +1,5 @@
+import { UpgradeNavigationService } from "../../features/billing/upgrade-navigation.service";
+import { apiErrorCode } from "../errors/api-error-code";
 import { Injectable, computed, effect, inject, signal, untracked } from "@angular/core";
 import {
   ProgramCatalogApiService,
@@ -16,6 +18,7 @@ import { WorkspaceContextService } from "../workspace/workspace-context.service"
 
 @Injectable({ providedIn: "root" })
 export class ProgramApiStoreService {
+  private readonly upgradeNavigation = inject(UpgradeNavigationService);
   private readonly api = inject(ProgramCatalogApiService);
   private readonly workspace = inject(WorkspaceContextService);
   private readonly realtime = inject(RealtimeService);
@@ -276,9 +279,12 @@ export class ProgramApiStoreService {
       await this.refreshAfterWrite(`/formations/${id}`, key);
       return true;
     } catch (error: any) {
-      const code = typeof error?.error?.code === "string" ? error.error.code :
-        typeof error?.code === "string" ? error.code : "";
+      const code = apiErrorCode(error);
       if (key !== this.catalogKey()) return false;
+      if (target === "active" && code === "BILLING_QUOTA_PROGRAMS") {
+        await this.upgradeNavigation.handle("programs", code, () => key === this.catalogKey());
+        return false;
+      }
       const messageKey = code ? `backendErrors.${code}` : "programs.real.saveError";
       this.notifications.error(messageKey, `/formations/${id}`);
       onError?.(messageKey);

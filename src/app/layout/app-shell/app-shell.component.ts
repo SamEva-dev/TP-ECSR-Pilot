@@ -1,3 +1,7 @@
+import { HttpClient } from "@angular/common/http";
+import { environment } from "../../environments/environment";
+import { BillingFeedback } from "../../features/billing/billing-feedback";
+import billingLabels from "../../features/billing/billing.json";
 import { OnboardingFeedbackService } from "../../core/administration/onboarding-feedback.service";
 import { TranslateService } from "../../core/i18n/translate.service";
 import { AuthTokenStore } from "../../core/session/auth-token.store";
@@ -151,7 +155,26 @@ export class AppShellComponent {
     this.globalSearch.search(this.searchQuery()),
   );
 
+  readonly billingOwner = signal(false);
+  readonly billingFeedback = inject(BillingFeedback);
+  readonly billingText = computed(()=>billingLabels[this.translate.locale()]);
+  readonly quotaLabel = computed(()=>{
+    const key = this.billingFeedback.issue().replace("BILLING_QUOTA_","").toLowerCase();
+    const labels = this.billingText().labels;
+    return Object.hasOwn(labels,key) ? labels[key as keyof typeof labels] : "";
+  });
+
   constructor() {
+    const http = inject(HttpClient);
+    effect(onCleanup=>{
+      const actor = this.sessionService.session();
+      this.billingFeedback.issue.set("");
+      this.billingOwner.set(false);
+      if (!actor?.organizationId) return;
+      const request = http.get<{owner:boolean}>(environment.apiBaseUrl+"/api/v1/billing/access")
+        .subscribe({next:r=>this.billingOwner.set(r.owner),error:()=>this.billingOwner.set(false)});
+      onCleanup(()=>request.unsubscribe());
+    });
     effect(onCleanup => {
       const query = this.searchOpen() ? this.searchQuery() : "";
       this.workspace.selection(); this.workspace.remoteWorkspaceLoaded();

@@ -255,7 +255,7 @@ export class CohortApiStoreService {
         pedagogicalManagerAuthGateUserId: this.text(payload.managerUserId) || null,
         pedagogicalManagerDisplayName: this.text(payload.managerDisplayName) || null,
         externalKey: null,
-        initialStatus: this.initialStatusFromDates(payload.startDate, payload.endDate),
+        initialStatus: payload.status === "draft" ? "draft" : this.initialStatusFromDates(payload.startDate, payload.endDate),
       });
       if (!response?.id || response.organizationId !== filters.organizationId ||
           response.siteId !== filters.siteId || response.programOfferingId !== offering.apiId ||
@@ -267,6 +267,7 @@ export class CohortApiStoreService {
     } catch (error: unknown) {
       if (sameContext()) {
         const code = apiErrorCode(error);
+        if (code.startsWith("BILLING_")) return null;
         this.notifications.error(code === "ORGANIZATION_ONBOARDING_REQUIRED" ? "errors.ORGANIZATION_ONBOARDING_REQUIRED" : code === "COHORT_CODE_ALREADY_EXISTS" ? "promotions.api.duplicateCode" : "promotions.api.createFailed", "/promotions");
       }
       return null;
@@ -325,6 +326,7 @@ export class CohortApiStoreService {
     } catch (error: unknown) {
       const code = apiErrorCode(error);
       if (generation === this.generation && sameContext()) this.updateErrorCode.set(code || "");
+      if (code.startsWith("BILLING_")) return null;
       this.notifications.error(code ? `backendErrors.${code}` : "promotions.edit.failed", "/promotions");
       return null;
     }

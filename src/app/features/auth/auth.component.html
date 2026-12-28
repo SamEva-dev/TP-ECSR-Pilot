@@ -378,6 +378,7 @@
           >
             {{ "auth.registerTitle" | t }}
           </h1>
+          @if(choice(); as selected){<p class="my-3 rounded-xl bg-blue-50 p-3 font-semibold text-blue-900">{{ selected.label }}</p>}
           <p class="mt-2 text-[16px] text-[#6a788b]">
             {{ "auth.registerSubtitle" | t }}
           </p>

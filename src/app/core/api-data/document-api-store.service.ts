@@ -1,3 +1,4 @@
+import { apiErrorCode as billingErrorCode } from "../errors/api-error-code";
 import { ConfirmationService } from "../confirmation/confirmation.service";
 import {
   Injectable,
@@ -146,7 +147,8 @@ export class DocumentApiStoreService {
       ]);
       await this.reload(generation, false);
       return this.isCurrentScope(generation, scope);
-    } catch {
+    } catch (error: unknown) {
+      if (billingErrorCode(error).startsWith("BILLING_QUOTA")) return false;
       this.notifications.error("documents.real.uploadError", "/documents");
       return false;
     } finally {
@@ -205,7 +207,8 @@ export class DocumentApiStoreService {
       this.upsert(updated);
       await this.reload(generation, false);
       return this.isCurrentScope(generation, scope) ? this.toLibraryItem(updated) : null;
-    } catch {
+    } catch (error: unknown) {
+      if (billingErrorCode(error).startsWith("BILLING_QUOTA")) return null;
       this.notifications.error("documents.real.replaceError", "/documents");
       return null;
     } finally {

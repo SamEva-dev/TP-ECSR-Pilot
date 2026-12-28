@@ -45,6 +45,7 @@ export interface AuthGateVerifyMfaRequest {
 }
 
 export interface AuthGateRegistrationRequest {
+  registrationChoice?: string;
   email: string;
   password: string;
   organizationName: string;

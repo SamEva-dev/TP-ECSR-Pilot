@@ -1,0 +1,35 @@
+:host{display:block;color:#12294e;background:#f4f7fc;min-height:100vh}
+.billing-root{width:min(1220px,94%);margin:auto;text-align:center;padding:24px 0 64px}
+nav,.tools,dl div{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.tools{flex-wrap:wrap;justify-content:center;margin:25px 0}
+h1,h2,h3,b,.price,strong,dd{font-weight:750;line-height:1.2}
+h1,.pricing-title{font-size:clamp(30px,4vw,48px);letter-spacing:-.04em;margin:40px 0 16px}
+h2{font-size:23px}
+span{color:#b35700}
+nav b{font-size:20px}
+a,button{display:inline-block;font-size:14px;color:#164bb9;font-weight:650;padding:11px 14px;border-radius:10px}
+button{border:1px solid #c5d3ec;background:white}
+.primary,[aria-pressed=true]{background:#194fc3;color:white}
+button:hover,a:hover{box-shadow:0 0 0 2px #86a7ef}
+button:disabled{opacity:.55;cursor:wait}
+p{margin:14px auto;max-width:850px;line-height:1.6;color:#4f627d}
+.info,.over{background:#fff3d3;color:#7a4009;padding:12px;border-radius:10px}
+section,article{background:white;border:1px solid #d5e0f0;border-radius:20px;padding:22px}
+section{margin:26px 0}
+.usage,.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px;margin:20px 0}
+.usage{grid-template-columns:repeat(auto-fit,minmax(145px,1fr));font-size:14px}
+strong{display:block;margin-top:8px}
+article{min-width:0;display:flex;flex-direction:column;text-align:left;font-size:14px}
+article a,article button{text-align:center}
+.featured{border:2px solid #2455cc;box-shadow:0 10px 24px #204ec019}
+small{display:block;color:#9e4c00;font-weight:750;text-transform:uppercase;letter-spacing:1px;height:24px}
+.price{font-size:38px;letter-spacing:-.05em;margin-top:20px}
+article p{margin:16px 0}
+dl{margin:auto 0 24px}
+dl div{padding:10px 0;border-top:1px solid #e4eaf5;font-size:13px}
+dd{white-space:nowrap}
+@media(max-width:1050px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:610px){.cards{grid-template-columns:1fr}nav b{font-size:15px}nav a,nav button{padding:8px}.usage{grid-template-columns:repeat(2,1fr)}}
+
+.pricing-title{font-weight:800;line-height:1.12}
+:host{min-height:0}

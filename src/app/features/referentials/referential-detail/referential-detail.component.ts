@@ -1,3 +1,5 @@
+import { UpgradeNavigationService } from "../../billing/upgrade-navigation.service";
+import billingCopy from "../../billing/billing.json";
 import {
   ChangeDetectionStrategy,
   ElementRef,
@@ -81,12 +83,14 @@ export class ReferentialDetailComponent {
   readonly certificationBusy = signal(false);
   readonly certificationLoading = signal(false);
   private certificationRequest = 0;
+  private readonly upgradeNavigation = inject(UpgradeNavigationService);
   readonly certificationError = signal("");
   readonly certificationTraceId = signal("");
 
   certificationErrorMessage(): string {
     const code = this.certificationError();
     if (!code) return "";
+    if (code === "BILLING_UPGRADE_REQUIRED") return billingCopy[this.translate.locale()].certContact;
     if (code === "load" || code === "request") return this.translate.instant("certification.schemeSetup.errorDetails." + code);
     for (const prefix of ["errors.", "apiErrors."]) {
       const key = prefix + code;
@@ -314,7 +318,10 @@ export class ReferentialDetailComponent {
       await this.refreshCertificationSchemes();
       if (isCurrent()) await this.store.reload();
     } catch (error: unknown) {
-      if (isCurrent()) this.recordCertificationError(error);
+      if (!isCurrent()) return;
+      const result = await this.upgradeNavigation.handle("certification", apiErrorCode(error), isCurrent);
+      if (result === "opened" || result === "changed" || !isCurrent()) return;
+      this.recordCertificationError(error);
     } finally {
       this.certificationBusy.set(false);
     }

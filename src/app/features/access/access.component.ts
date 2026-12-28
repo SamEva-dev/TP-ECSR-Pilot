@@ -1,3 +1,4 @@
+import { apiErrorCode as billingErrorCode } from "../../core/errors/api-error-code";
 import { ConfirmationService } from "../../core/confirmation/confirmation.service";
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from "@angular/core";
 import { FormsModule } from "@angular/forms";
@@ -668,6 +669,7 @@ export class AccessComponent {
         this.openAssignments(account);
       }
     } catch (error: unknown) {
+      if (billingErrorCode(error).startsWith("BILLING_")) return;
       const response = error as { error?: { code?: string; error?: string } };
       const code = response.error?.code ?? response.error?.error;
       const key = code === "ACCESS_CANNOT_INVITE_SELF" ? "access.api.selfInviteError"

@@ -1,0 +1,82 @@
+<div class="billing-root">
+ @if(!embedded()){
+ <nav><a [routerLink]="privatePage?'/accueil':'/'">← {{ t().back }}</a><b>Pedagora <span>Pilot</span></b>
+ <button (click)="lang.setLocale(lang.locale()==='fr'?'en':'fr')">{{ t().lang }}</button></nav>
+ <h1>{{ privatePage?t().account:t().title }}</h1>
+ } @else {<h2 class="pricing-title">{{t().title}}</h2>}
+ @if(loading()){<p role="status">{{t().wait}}</p>}
+ @if(message(); as note){<p role="status" class="info">{{t().messages[note]}}</p>}
+ @if(!loading() && plans().length && (!privatePage || current())){
+  @if(!available()){<p class="info">{{(resource()||extraFeature||siteUpgrade()||upgradeReason())?t().siteDisabled:t().disabled}}</p>}
+  @if(current(); as c){
+   @if(resource(); as metric){
+    <p role="alert" class="info">{{t().limits[metric]}}
+      @if(preferred(); as suggestion){ <strong>{{t().recommended}} · {{t().names[suggestion]}}</strong> }
+      @else { {{t().siteMax}} }
+    </p>
+   } @else if(extraFeature){<p role="alert" class="info">{{t().upgrade}}</p>}
+   @if(upgradeReason(); as reason){
+    <p role="alert" class="info">{{reason==='certification'?t().certUpgrade:t().programUpgrade}}</p>
+   }
+   @if(siteUpgrade()){
+    <p role="alert" class="info">{{t().siteLimit}}
+     @if(bestSitePlan(); as best){ <strong>{{t().siteBest}} · {{t().names[best.code]}} ({{best.sites}} {{t().labels.sites}})</strong> }
+     @else { {{t().siteMax}} }
+    </p>
+   }
+   <section>
+    <h2>{{c.name}} · {{t().names[c.code]}}</h2>
+    <p>{{status(c)}} @if(c.cycle){ · {{c.cycle==='year'?t().year:t().month}} }
+    @if(c.trialEnd){ · {{t().ends}} {{date(c.trialEnd)}} }
+    @if(c.periodEnd){ · {{c.cancelAtEnd?t().cancelAt:t().next}} {{date(c.periodEnd)}} }</p>
+    @if(c.code==='expired'){<p class="info">{{t().readonly}}</p>}
+    @if(selected(); as active){
+     <h3>{{t().usage}}</h3>
+     <div class="usage">@for(key of metrics;track key){
+       <div [class.over]="exceeds(active,key)">{{t().labels[key]}}<strong>{{value(key,c.usage[key])}} / {{value(key,active[key])}}</strong></div>
+     }</div>
+     @if(over(active)){<p class="over">{{t().warning}}</p>}
+    }
+    @if(c.managed){<p>{{t().portalNote}}</p>}
+    <div class="tools">
+     @if(c.hasCustomer){<button class="primary" [disabled]="busy()||!available()" (click)="run('portal')">{{t().manage}} ↗</button>}
+     <button [disabled]="busy()||!available()" (click)="run('sync')">{{t().refresh}}</button>
+    </div>
+   </section>
+  } @else {<p>{{t().subtitle}}</p>}
+  <div class="tools">
+   <button [attr.aria-pressed]="cycle()==='month'" (click)="cycle.set('month')">{{t().month}}</button>
+   <button [attr.aria-pressed]="cycle()==='year'" (click)="cycle.set('year')">{{t().year}} · {{t().saving}}</button>
+  </div>
+  <div class="cards">
+   @for(plan of plans();track plan.code){
+    <article [class.featured]="siteUpgrade()?plan.code===bestSitePlan()?.code:plan.code===preferred()">
+     <small>{{siteUpgrade()?(plan.code===bestSitePlan()?.code?t().siteBest:''):(plan.code===preferred()?t().recommended:'')}}</small>
+     <h2>{{t().names[plan.code]}}</h2>
+     <div class="price">{{cycle()==='month'?plan.monthly:plan.annual}} €</div>
+     <div>{{plan.code==='free'?t().oneMonth:cycle()==='month'?t().unitMonth:t().unitYear}}</div>
+     <p>{{t().features[plan.code]}}</p>
+     <dl>@for(key of metrics;track key){<div><dt>{{t().labels[key]}}</dt><dd>{{value(key,plan[key])}}{{plan.code==='enterprise'&&key==='learners'?'+':''}}</dd></div>}</dl>
+     @if(!fitsUpgrade(plan) && plan.code!==current()?.code){<p class="over">{{resource()?t().insufficient:upgradeReason()==='programs'?t().programFull:t().siteFull}}</p>}
+     @if(!privatePage){
+      @if(plan.code!=='free' && !available()){
+       <button class="primary" disabled>{{t().subscribe}}</button>
+      } @else if(session.session()){
+       <a class="primary" routerLink="/abonnement" [queryParams]="{plan:plan.code,cycle:cycle()}">{{t().account}} →</a>
+      } @else {
+       <a class="primary" routerLink="/register" [queryParams]="{plan:plan.code,cycle:cycle()}">{{plan.code==='free'?t().trial:t().subscribe}} →</a>
+       <a [routerLink]="plan.code==='free'?'/accueil':'/abonnement'" [queryParams]="{plan:plan.code,cycle:cycle()}">{{t().sign}}</a>
+      }
+     } @else if(plan.code==='free'){<p>{{t().freeNote}}</p>}
+     @else if(current()?.managed){
+      @if(current()?.code===plan.code){<b>{{t().active}}</b>}
+     } @else {
+      @if(over(plan)){<p class="over">{{t().warning}}</p>}
+      <button class="primary" [disabled]="busy()||!available()||!fitsUpgrade(plan)" (click)="run('checkout',plan)">{{t().choose}} ↗</button>
+     }
+    </article>
+   }
+  </div>
+  <p>{{t().extra}}</p><p>{{t().tax}}</p>
+ }
+</div>
