@@ -62,3 +62,7 @@ dialog dl{margin:14px 0}
 dialog p{font-size:14px}
 dialog .tools{margin:15px 0 0}
 @media(max-width:610px){.lower-row button,dialog button{width:100%}}
+
+.renewal:not(.primary){color:#922b31;border-color:#e4bfc1}
+button.danger{background:#a12832;color:white;border-color:#a12832}
+dialog h2{font-size:21px}

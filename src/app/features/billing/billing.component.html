@@ -106,12 +106,37 @@
        {{t().upgradeTo}} {{t().names[next.code]}} · {{cycle()==='month'?next.monthly:next.annual}} € {{cycle()==='month'?t().unitMonth:t().unitYear}} ↗
       </button>
      </div>
-    } @else if(c.managed && (c.cancelAtEnd || c.phase!=='active')){<p class="info">{{t().messages.review}}</p>}
+    } @else if(c.managed && c.phase!=='active'){<p class="info">{{t().messages.review}}</p>}
+    @if(renewalNotice(); as notice){
+     <p role="status" class="info" [class.lower-done]="notice!=='uncertain'">{{t().renewal[notice]}}</p>
+    }
+    @if(c.phase==='active' && c.cancelAtEnd){
+     <p class="info">{{t().renewal.until}} <b>{{deadline(c)}}</b>. {{t().renewal.after}}</p>
+    }
     @if(c.managed){<p>{{t().portalNote}}</p>}
     <div class="tools">
      @if(c.hasCustomer){<button [class.primary]="!suggested() && !annualOffer()" [disabled]="busy()||!available()" (click)="run('portal')">{{t().manage}} ↗</button>}
      <button [disabled]="busy()||!available()" (click)="run('sync')">{{t().refresh}}</button>
     </div>
+    @if(canChangeRenewal(c)){
+     <button type="button" class="renewal" [class.primary]="c.cancelAtEnd" [disabled]="busy()" (click)="openRenewal(renewalDialog)">
+      {{c.cancelAtEnd?t().renewal.resume:t().renewal.stop}}
+     </button>
+    }
+    <dialog #renewalDialog aria-labelledby="renewal-title" (cancel)="busy() ? $event.preventDefault() : null" (close)="renewalSnapshot.set(null)">
+     @if(renewalSnapshot(); as saved){
+      <h2 id="renewal-title">{{saved.cancelAtEnd?t().renewal.resume:t().renewal.stop}}</h2>
+      <p><b>{{saved.name}} · {{t().names[saved.code]}} · {{saved.cycle==='year'?t().year:t().month}}</b></p>
+      <p>{{saved.cancelAtEnd?t().renewal.next:t().renewal.until}} <b>{{deadline(saved)}}</b>.</p>
+      <p>{{saved.cancelAtEnd?t().renewal.automatic:t().renewal.after}}</p>
+      <div class="tools">
+       <button type="button" autofocus [disabled]="busy()" (click)="renewalDialog.close()">{{t().renewal.back}}</button>
+       <button type="button" class="primary" [class.danger]="!saved.cancelAtEnd" [disabled]="busy()" (click)="confirmRenewal(renewalDialog)">
+        {{busy()?t().wait:(saved.cancelAtEnd?t().renewal.confirmResume:t().renewal.confirmStop)}}
+       </button>
+      </div>
+     }
+    </dialog>
    </section>
   } @else {<p>{{t().subtitle}}</p>}
   <div class="tools">

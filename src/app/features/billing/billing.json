@@ -127,6 +127,20 @@
       "keep": "Garder mon offre",
       "apply": "Confirmer le changement",
       "lost": "Avec Standard, vous perdez l’accès aux rapports avancés et à la modification de la personnalisation du centre."
+    },
+    "renewal": {
+      "stop": "Résilier mon abonnement",
+      "resume": "Réactiver mon abonnement",
+      "until": "Vous gardez votre offre jusqu’au",
+      "after": "À cette date, le renouvellement s’arrête. Vos données restent accessibles en lecture seule. Vous pouvez réactiver le renouvellement avant cette échéance.",
+      "next": "Prochain renouvellement le",
+      "automatic": "Votre abonnement sera de nouveau renouvelé automatiquement selon la même offre et la même périodicité.",
+      "back": "Retour",
+      "confirmStop": "Confirmer la résiliation",
+      "confirmResume": "Confirmer la réactivation",
+      "scheduled": "Résiliation programmée à la fin de la période en cours.",
+      "resumed": "Le renouvellement automatique est réactivé.",
+      "uncertain": "Modification non confirmée. Cliquez sur « Actualiser » pour vérifier votre abonnement avant de réessayer."
     }
   },
   "en": {
@@ -257,6 +271,20 @@
       "keep": "Keep my plan",
       "apply": "Confirm change",
       "lost": "Standard removes access to advanced reports and editing centre branding."
+    },
+    "renewal": {
+      "stop": "Cancel my subscription",
+      "resume": "Reactivate my subscription",
+      "until": "You keep your plan until",
+      "after": "Renewal then stops and your data remains available in read-only mode. You can restore renewal before this deadline.",
+      "next": "Next renewal on",
+      "automatic": "Your subscription will renew automatically with the same plan and billing cycle.",
+      "back": "Back",
+      "confirmStop": "Confirm cancellation",
+      "confirmResume": "Confirm reactivation",
+      "scheduled": "Cancellation scheduled for the end of the current billing period.",
+      "resumed": "Automatic renewal has been restored.",
+      "uncertain": "Change unconfirmed. Select Refresh to check your subscription before trying again."
     }
   }
 }

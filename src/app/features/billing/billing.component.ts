@@ -19,7 +19,7 @@ type Plan = {code:Code; monthly:number; annual:number} & Record<Metric, number|n
 interface Current {
   organizationId:string; name:string; status:string; code:Code|'expired'; enterpriseLimit:number|null; trialEnd:string|null; phase:string|null;
   periodEnd:string|null; cancelAtEnd:boolean; cycle:Cycle|null; managed:boolean;
-  revision:string; reservedLearners:number; hasCustomer:boolean; usage:Record<Metric,number>;
+  accountVersion:string|null; revision:string; reservedLearners:number; hasCustomer:boolean; usage:Record<Metric,number>;
 }
 const api=environment.apiBaseUrl.replace(/\/$/,'')+'/api';
 
@@ -87,6 +87,48 @@ export class BillingComponent implements OnInit {
      (c.code==='business' && plan.code==='enterprise');
    return higher && !this.over(plan) && this.fitsUpgrade(plan);
  }
+ readonly renewalSnapshot=signal<Current|null>(null);
+ readonly renewalNotice=signal<'scheduled'|'resumed'|'uncertain'|null>(null);
+ canChangeRenewal(c:Current){
+   return this.privatePage && this.available() && c.managed && c.hasCustomer && !!c.accountVersion &&
+     c.phase==='active' && c.status==='Active' && !!c.cycle && c.code!=='expired' && c.code!=='free' &&
+     typeof c.cancelAtEnd==='boolean' && !!c.periodEnd && Date.parse(c.periodEnd)>Date.now();
+ }
+ deadline(c:Current){
+   return c.periodEnd?new Intl.DateTimeFormat(this.lang.locale()==='fr'?'fr-FR':'en-GB',
+     {dateStyle:'long',timeStyle:'long',timeZone:'Europe/Paris'}).format(new Date(c.periodEnd)):'—';
+ }
+ openRenewal(dialog:HTMLDialogElement){
+   const c=this.current();
+   if(!c||this.busy()||!this.canChangeRenewal(c)||dialog.open)return;
+   this.renewalSnapshot.set(c);
+   dialog.showModal();
+ }
+ async confirmRenewal(dialog:HTMLDialogElement){
+   const c=this.renewalSnapshot();
+   if(!c||!dialog.open||this.busy())return;
+   this.message.set(null);this.lowerNotice.set(null);this.renewalNotice.set(null);
+   this.busy.set(true);
+   try{
+     if(c!==this.current()||!this.canChangeRenewal(c))throw Error();
+     const result=await firstValueFrom(this.http.post<Current>(api+'/v1/billing/renewal',{
+       organizationId:c.organizationId,plan:c.code,cycle:c.cycle,periodEnd:c.periodEnd,
+       accountVersion:c.accountVersion,cancelAtEnd:!c.cancelAtEnd,confirmed:true
+     }));
+     if(result.organizationId!==c.organizationId || result.code!==c.code || result.phase!=='active' ||
+        result.cycle!==c.cycle || result.periodEnd!==c.periodEnd || result.cancelAtEnd !== (!c.cancelAtEnd))throw Error();
+     this.current.set(result);
+     this.renewalNotice.set(result.cancelAtEnd?'scheduled':'resumed');
+   }catch{
+     this.renewalNotice.set('uncertain');
+     try{
+       const fresh=await firstValueFrom(this.http.post<Current>(api+'/v1/billing/sync',{}));
+       if(fresh.organizationId===c.organizationId)this.current.set(fresh);
+     }catch{ /* No blind retry of a Stripe change. */ }
+   }finally{
+     dialog.close();this.renewalSnapshot.set(null);this.busy.set(false);
+   }
+ }
  readonly lowerSelection=signal<Code|null>(null);
  readonly lowerNotice=signal<'lowerDone'|'lowerLimit'|'lowerCheck'|null>(null);
  readonly lowerOptions=computed(()=>{
@@ -114,7 +156,7 @@ export class BillingComponent implements OnInit {
  openLower(plan:Plan,dialog:HTMLDialogElement){
    if(this.busy()||!this.lowerOptions().some(x=>x.plan.code===plan.code&&!x.blockers.length))return;
    this.lowerNotice.set(null);
-   this.lowerSelection.set(plan.code);
+   this.renewalNotice.set(null);this.lowerSelection.set(plan.code);
    dialog.showModal();
  }
  async confirmLower(dialog:HTMLDialogElement){
@@ -186,6 +228,7 @@ export class BillingComponent implements OnInit {
    if(action==='upgrade' && (!plan || !this.canUpgrade(plan))) return;
    this.busy.set(true);this.message.set(null);
    try{
+     this.renewalNotice.set(null);
      const url=api+'/v1/billing/'+action;
      if(action==='sync'){
        this.lowerNotice.set(null);
