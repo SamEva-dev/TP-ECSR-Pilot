@@ -9,7 +9,7 @@
  @if(!loading() && plans().length && (!privatePage || current())){
   @if(!available()){<p class="info">{{(resource()||extraFeature||siteUpgrade()||upgradeReason())?t().siteDisabled:t().disabled}}</p>}
   @if(current(); as c){
-   @if(!needsPayment()){
+   @if(!needsPayment() && !processing()){
    @if(resource(); as metric){
     <p role="alert" class="info">{{t().limits[metric]}}
       @if(preferred(); as suggestion){ <strong>{{t().recommended}} · {{t().names[suggestion]}}</strong> }
@@ -27,22 +27,32 @@
    }
    }
    <section>
-    <h2>{{c.name}} · {{t().names[needsPayment() ? (c.contractPlan ?? c.code) : c.code]}}</h2>
+    <h2>{{c.name}} @if(!processing() || c.status==='Active'){ · {{t().names[needsPayment() ? (c.contractPlan ?? c.code) : c.code]}} }</h2>
     <p>{{status(c)}} @if(c.cycle){ · {{c.cycle==='year'?t().year:t().month}} }
     @if(c.trialEnd){ · {{t().ends}} {{date(c.trialEnd)}} }
     @if(c.periodEnd){ · {{c.cancelAtEnd?t().cancelAt:t().next}} {{date(c.periodEnd)}} }</p>
     @if(recoveryNote(); as note){
      <p class="info" [class.lower-done]="note==='restored'" role="status">{{t().payment[note]}}</p>
     }
-    @if(needsPayment()){
+    @if(processing()){
+     <div class="info" role="status">
+      <b>{{t().debit.processing}}</b>
+      <p>{{t().debit.wait}}</p>
+      <p>{{c.status==='Active'?t().debit.keep:t().debit.first}}</p>
+      <button type="button" [disabled]="busy()||!available()" (click)="run('sync')">{{t().payment.verify}}</button>
+     </div>
+    } @else if(needsPayment()){
      <div class="arrears">
+      @if(c.phase==='mandate_failed'){<p role="alert">{{t().debit.revoked}}</p>}
+      @if(c.phase==='debit_failed'){<p role="alert">{{t().debit.failed}}</p>}
       <h3>{{c.phase==='unpaid'?t().payment.unpaid:t().payment.due}}</h3>
       <p>{{t().payment.help}}</p>
       @if(recovery(); as details){
        @for(row of details.invoices;track $index){
         <div class="lower-row">
          <b>{{t().payment.invoice}} {{row.number}} · {{remaining(row.remaining)}}</b>
-         @if(row.url; as link){
+         @if(row.processing){<span>{{t().debit.processing}}</span>}
+         @else if(row.url; as link){
           <a class="primary" [href]="link" target="_blank" rel="noopener noreferrer" (click)="invoiceClick($event)">{{t().payment.pay}} ↗</a>
          } @else {<span>{{t().payment.portal}}</span>}
         </div>
@@ -133,7 +143,8 @@
        {{t().upgradeTo}} {{t().names[next.code]}} · {{cycle()==='month'?next.monthly:next.annual}} € {{cycle()==='month'?t().unitMonth:t().unitYear}} ↗
       </button>
      </div>
-    } @else if(c.managed && c.phase!=='active'){<p class="info">{{t().messages.review}}</p>}
+    } @else if(c.phase==='mandate_inactive'){<p role="alert" class="info">{{t().debit.revoked}}</p>}
+    @else if(c.managed && c.phase!=='active'){<p class="info">{{t().messages.review}}</p>}
     @if(renewalNotice(); as notice){
      <p role="status" class="info" [class.lower-done]="notice!=='uncertain'">{{t().renewal[notice]}}</p>
     }
@@ -167,7 +178,8 @@
     }
    </section>
   } @else {<p>{{t().subtitle}}</p>}
-  @if(!needsPayment()){
+  @if(!needsPayment() && !processing()){
+  @if(sepa() && !current()?.managed){<p class="debit-note">{{t().debit.checkout}}</p>}
   <div class="tools">
    <button [attr.aria-pressed]="cycle()==='month'" (click)="cycle.set('month')">{{t().month}}</button>
    <button [attr.aria-pressed]="cycle()==='year'" (click)="cycle.set('year')">{{t().year}} · {{t().saving}}</button>

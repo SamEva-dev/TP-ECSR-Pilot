@@ -148,7 +148,7 @@
       "help": "Votre centre reste accessible en lecture seule. Consultez vos factures et réglez le solde sur Stripe pour retrouver vos droits.",
       "invoice": "Solde de la facture",
       "pay": "Régler sur Stripe",
-      "card": "Gérer ma carte et mes factures",
+      "card": "Gérer mes moyens de paiement et factures",
       "verify": "Vérifier mon paiement",
       "portal": "Consultez toutes vos factures dans le portail Stripe.",
       "empty": "Aucune facture ouverte à régler ici. Vérifiez le portail Stripe ou contactez le support si le blocage persiste.",
@@ -156,6 +156,15 @@
       "failed": "Vérification impossible. Réessayez ou consultez le portail Stripe avant de payer à nouveau.",
       "restored": "Votre abonnement est actif. Vous pouvez à nouveau modifier les données du centre.",
       "changed": "L’état de votre abonnement a changé. Vérifiez les informations ci-dessous."
+    },
+    "debit": {
+      "checkout": "Pour les offres payantes, choisissez la carte ou le prélèvement SEPA sur Stripe. Avec le SEPA, saisissez votre IBAN et acceptez le mandat de prélèvement récurrent.",
+      "processing": "Paiement en cours de traitement",
+      "wait": "La confirmation bancaire peut prendre plusieurs jours ouvrés. Ne lancez pas un second paiement.",
+      "keep": "Vos droits actuels restent disponibles pendant la vérification.",
+      "first": "Les droits de la nouvelle offre seront disponibles après confirmation du règlement.",
+      "failed": "Le prélèvement a échoué. Vérifiez votre moyen de paiement sur Stripe.",
+      "revoked": "Le mandat SEPA doit être vérifié. En cas de révocation, autorisez un nouveau mandat ou utilisez une carte sur Stripe."
     }
   },
   "en": {
@@ -307,7 +316,7 @@
       "help": "Your centre is in read-only mode. Review your invoices and settle the outstanding balance on Stripe to restore access.",
       "invoice": "Balance on invoice",
       "pay": "Pay on Stripe",
-      "card": "Manage card and invoices",
+      "card": "Manage payment methods and invoices",
       "verify": "Check payment status",
       "portal": "View all invoices in the Stripe portal.",
       "empty": "No open invoice is available here. Check the Stripe portal or contact support if access remains restricted.",
@@ -315,6 +324,15 @@
       "failed": "Unable to check the status. Try again or check the Stripe portal before paying again.",
       "restored": "Your subscription is active. You can edit centre data again.",
       "changed": "Your subscription status has changed. Check the details below."
+    },
+    "debit": {
+      "checkout": "For paid plans, select card or SEPA Direct Debit on Stripe. For SEPA, enter your IBAN and accept the recurring debit mandate.",
+      "processing": "Payment processing",
+      "wait": "Bank confirmation may take several business days. Do not start a second payment.",
+      "keep": "Your current access remains available during verification.",
+      "first": "Your new plan will be available once payment is confirmed.",
+      "failed": "Direct debit failed. Check your payment method on Stripe.",
+      "revoked": "Check your SEPA mandate. If revoked, authorise a new mandate or use a card on Stripe."
     }
   }
 }

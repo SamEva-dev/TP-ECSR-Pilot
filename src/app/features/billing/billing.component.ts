@@ -16,7 +16,7 @@ type Cycle = 'month'|'year';
 const metrics = ['learners','sites','cohorts','trainers','programs','storage'] as const;
 type Metric = typeof metrics[number];
 type Plan = {code:Code; monthly:number; annual:number} & Record<Metric, number|null>;
-interface OpenInvoice {number:string|null;remaining:number;url:string|null}
+interface OpenInvoice {processing?:boolean;number:string|null;remaining:number;url:string|null}
 interface Recovery {current:Current; invoices:OpenInvoice[]; more:boolean}
 interface Current {
   contractPlan?:Exclude<Code,'free'>|null;
@@ -42,12 +42,14 @@ export class BillingComponent implements OnInit {
  readonly available=signal(false);
  readonly plans=signal<Plan[]>([]);
  readonly current=signal<Current|null>(null);
+ readonly sepa=signal(false);
+ readonly processing=computed(()=>this.current()?.phase==='debit_pending');
  readonly recovery=signal<Recovery|null>(null);
  readonly recoveryNote=signal<'failed'|'restored'|'changed'|null>(null);
  private invoiceOpened=false;
  readonly needsPayment=computed(()=>{
    const c=this.current();
-   return this.privatePage && !!c?.managed && (c.phase==='past_due'||c.phase==='unpaid');
+   return this.privatePage && !!c?.managed && (c.phase==='past_due'||c.phase==='unpaid'||c.phase==='debit_failed'||c.phase==='mandate_failed');
  });
  remaining(cents:number){
    return new Intl.NumberFormat(this.lang.locale()==='fr'?'fr-FR':'en-IE',{style:'currency',currency:'EUR'}).format(cents/100);
@@ -73,6 +75,7 @@ export class BillingComponent implements OnInit {
      if(this.needsPayment()){
        for(const row of r.invoices){
          if(!Number.isSafeInteger(row.remaining)||row.remaining<=0)throw Error();
+         if(row.processing)row.url=null;
          if(row.url){
            const u=new URL(row.url);
            if(u.origin!=='https://invoice.stripe.com'||u.username||u.password)row.url=null;
@@ -249,13 +252,14 @@ export class BillingComponent implements OnInit {
  readonly returned=this.route.snapshot.queryParamMap.get('stripe');
  async ngOnInit(){
    try{
-     const result=await firstValueFrom(this.http.get<{enabled:boolean;plans:Plan[]}>(api+'/public/billing/plans'));
+     const result=await firstValueFrom(this.http.get<{enabled:boolean;sepa?:boolean;plans:Plan[]}>(api+'/public/billing/plans'));
      this.plans.set(result.plans);
      this.available.set(result.enabled);
+     this.sepa.set(result.enabled&&result.sepa===true);
      if(this.privatePage){
        this.current.set(await firstValueFrom(this.http.get<Current>(api+'/v1/billing/current')));
        if(result.enabled && this.needsPayment())await this.checkPayment();
-       else if(result.enabled && (this.returned==='success'||this.returned==='portal'||this.returned==='annual')) await this.run('sync');
+       else if(result.enabled && (this.processing()||this.returned==='success'||this.returned==='portal'||this.returned==='annual')) await this.run('sync');
        if(!this.route.snapshot.queryParamMap.has('cycle')) this.cycle.set(this.current()?.cycle??'month');
        if(this.returned==='cancel') this.message.set('cancel');
      }
@@ -283,7 +287,8 @@ export class BillingComponent implements OnInit {
        const result=await firstValueFrom(this.http.post<Current>(url,{}));
        this.current.set(result);
        if(result.cycle) this.cycle.set(result.cycle);
-       if(this.returned==='annual'){
+       if(this.processing()||this.needsPayment())this.message.set(null);
+       else if(this.returned==='annual'){
          this.message.set(result.managed && result.phase==='active' && result.cycle==='year'?'annualDone':'annualCheck');
        }else this.message.set(this.returned==='success'&&result.phase!=='active'?'pending':'updated');
      }else{
@@ -309,6 +314,7 @@ export class BillingComponent implements OnInit {
  exceeds(plan:Plan,key:Metric){return (this.current()?.usage[key]??0)>(plan[key]??Infinity);}
  over(plan:Plan){return metrics.some(k=>this.exceeds(plan,k));}
  status(c:Current){
+   if(c.phase==='debit_pending')return this.t().debit.processing;
    const key=c.phase==='incomplete'?'incomplete':c.status;
    return this.t().statuses[key as keyof typeof copy.fr.statuses]??this.t().statuses.Suspended;
  }
