@@ -141,6 +141,21 @@
       "scheduled": "Résiliation programmée à la fin de la période en cours.",
       "resumed": "Le renouvellement automatique est réactivé.",
       "uncertain": "Modification non confirmée. Cliquez sur « Actualiser » pour vérifier votre abonnement avant de réessayer."
+    },
+    "payment": {
+      "due": "Paiement en retard",
+      "unpaid": "Abonnement suspendu pour impayé",
+      "help": "Votre centre reste accessible en lecture seule. Consultez vos factures et réglez le solde sur Stripe pour retrouver vos droits.",
+      "invoice": "Solde de la facture",
+      "pay": "Régler sur Stripe",
+      "card": "Gérer ma carte et mes factures",
+      "verify": "Vérifier mon paiement",
+      "portal": "Consultez toutes vos factures dans le portail Stripe.",
+      "empty": "Aucune facture ouverte à régler ici. Vérifiez le portail Stripe ou contactez le support si le blocage persiste.",
+      "hint": "Après avoir modifié votre moyen de paiement, vérifiez que la facture est réglée. Le lien de paiement ouvre un nouvel onglet.",
+      "failed": "Vérification impossible. Réessayez ou consultez le portail Stripe avant de payer à nouveau.",
+      "restored": "Votre abonnement est actif. Vous pouvez à nouveau modifier les données du centre.",
+      "changed": "L’état de votre abonnement a changé. Vérifiez les informations ci-dessous."
     }
   },
   "en": {
@@ -285,6 +300,21 @@
       "scheduled": "Cancellation scheduled for the end of the current billing period.",
       "resumed": "Automatic renewal has been restored.",
       "uncertain": "Change unconfirmed. Select Refresh to check your subscription before trying again."
+    },
+    "payment": {
+      "due": "Payment overdue",
+      "unpaid": "Subscription suspended for non-payment",
+      "help": "Your centre is in read-only mode. Review your invoices and settle the outstanding balance on Stripe to restore access.",
+      "invoice": "Balance on invoice",
+      "pay": "Pay on Stripe",
+      "card": "Manage card and invoices",
+      "verify": "Check payment status",
+      "portal": "View all invoices in the Stripe portal.",
+      "empty": "No open invoice is available here. Check the Stripe portal or contact support if access remains restricted.",
+      "hint": "After updating your payment method, check that the invoice has been paid. Payment opens in a new tab.",
+      "failed": "Unable to check the status. Try again or check the Stripe portal before paying again.",
+      "restored": "Your subscription is active. You can edit centre data again.",
+      "changed": "Your subscription status has changed. Check the details below."
     }
   }
 }

@@ -9,6 +9,7 @@
  @if(!loading() && plans().length && (!privatePage || current())){
   @if(!available()){<p class="info">{{(resource()||extraFeature||siteUpgrade()||upgradeReason())?t().siteDisabled:t().disabled}}</p>}
   @if(current(); as c){
+   @if(!needsPayment()){
    @if(resource(); as metric){
     <p role="alert" class="info">{{t().limits[metric]}}
       @if(preferred(); as suggestion){ <strong>{{t().recommended}} · {{t().names[suggestion]}}</strong> }
@@ -24,11 +25,37 @@
      @else { {{t().siteMax}} }
     </p>
    }
+   }
    <section>
-    <h2>{{c.name}} · {{t().names[c.code]}}</h2>
+    <h2>{{c.name}} · {{t().names[needsPayment() ? (c.contractPlan ?? c.code) : c.code]}}</h2>
     <p>{{status(c)}} @if(c.cycle){ · {{c.cycle==='year'?t().year:t().month}} }
     @if(c.trialEnd){ · {{t().ends}} {{date(c.trialEnd)}} }
     @if(c.periodEnd){ · {{c.cancelAtEnd?t().cancelAt:t().next}} {{date(c.periodEnd)}} }</p>
+    @if(recoveryNote(); as note){
+     <p class="info" [class.lower-done]="note==='restored'" role="status">{{t().payment[note]}}</p>
+    }
+    @if(needsPayment()){
+     <div class="arrears">
+      <h3>{{c.phase==='unpaid'?t().payment.unpaid:t().payment.due}}</h3>
+      <p>{{t().payment.help}}</p>
+      @if(recovery(); as details){
+       @for(row of details.invoices;track $index){
+        <div class="lower-row">
+         <b>{{t().payment.invoice}} {{row.number}} · {{remaining(row.remaining)}}</b>
+         @if(row.url; as link){
+          <a class="primary" [href]="link" target="_blank" rel="noopener noreferrer" (click)="invoiceClick($event)">{{t().payment.pay}} ↗</a>
+         } @else {<span>{{t().payment.portal}}</span>}
+        </div>
+       } @empty {<p>{{t().payment.empty}}</p>}
+       @if(details.more){<p>{{t().payment.portal}}</p>}
+      }
+      <p>{{t().payment.hint}}</p>
+      <div class="tools">
+       <button class="primary" [disabled]="busy()||!available()" (click)="run('portal')">{{t().payment.card}} ↗</button>
+       <button [disabled]="busy()||!available()" (click)="checkPayment()">{{busy()?t().wait:t().payment.verify}}</button>
+      </div>
+     </div>
+    } @else {
     @if(c.code==='expired'){<p class="info">{{t().readonly}}</p>}
     @if(selected(); as active){
      <h3>{{t().usage}}</h3>
@@ -137,8 +164,10 @@
       </div>
      }
     </dialog>
+    }
    </section>
   } @else {<p>{{t().subtitle}}</p>}
+  @if(!needsPayment()){
   <div class="tools">
    <button [attr.aria-pressed]="cycle()==='month'" (click)="cycle.set('month')">{{t().month}}</button>
    <button [attr.aria-pressed]="cycle()==='year'" (click)="cycle.set('year')">{{t().year}} · {{t().saving}}</button>
@@ -183,5 +212,6 @@
    }
   </div>
   <p>{{t().extra}}</p><p>{{t().tax}}</p>
+  }
  }
 </div>

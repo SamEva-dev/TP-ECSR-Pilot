@@ -16,7 +16,10 @@ type Cycle = 'month'|'year';
 const metrics = ['learners','sites','cohorts','trainers','programs','storage'] as const;
 type Metric = typeof metrics[number];
 type Plan = {code:Code; monthly:number; annual:number} & Record<Metric, number|null>;
+interface OpenInvoice {number:string|null;remaining:number;url:string|null}
+interface Recovery {current:Current; invoices:OpenInvoice[]; more:boolean}
 interface Current {
+  contractPlan?:Exclude<Code,'free'>|null;
   organizationId:string; name:string; status:string; code:Code|'expired'; enterpriseLimit:number|null; trialEnd:string|null; phase:string|null;
   periodEnd:string|null; cancelAtEnd:boolean; cycle:Cycle|null; managed:boolean;
   accountVersion:string|null; revision:string; reservedLearners:number; hasCustomer:boolean; usage:Record<Metric,number>;
@@ -24,7 +27,7 @@ interface Current {
 const api=environment.apiBaseUrl.replace(/\/$/,'')+'/api';
 
 @Component({
- selector:'app-billing',imports:[RouterLink],templateUrl:'./billing.component.html',styleUrl:'./billing.component.scss'
+ selector:'app-billing',host:{'(window:focus)':'returnFromInvoice()'},imports:[RouterLink],templateUrl:'./billing.component.html',styleUrl:'./billing.component.scss'
 })
 export class BillingComponent implements OnInit {
  private readonly route=inject(ActivatedRoute);
@@ -39,6 +42,48 @@ export class BillingComponent implements OnInit {
  readonly available=signal(false);
  readonly plans=signal<Plan[]>([]);
  readonly current=signal<Current|null>(null);
+ readonly recovery=signal<Recovery|null>(null);
+ readonly recoveryNote=signal<'failed'|'restored'|'changed'|null>(null);
+ private invoiceOpened=false;
+ readonly needsPayment=computed(()=>{
+   const c=this.current();
+   return this.privatePage && !!c?.managed && (c.phase==='past_due'||c.phase==='unpaid');
+ });
+ remaining(cents:number){
+   return new Intl.NumberFormat(this.lang.locale()==='fr'?'fr-FR':'en-IE',{style:'currency',currency:'EUR'}).format(cents/100);
+ }
+ invoiceClick(event:MouseEvent){
+   if(this.busy()||!this.needsPayment()){event.preventDefault();return;}
+   this.invoiceOpened=true;
+ }
+ returnFromInvoice(){
+   if(this.invoiceOpened&&!this.busy()&&this.needsPayment())void this.checkPayment();
+ }
+ async checkPayment(){
+   const c=this.current();
+   if(!c||!this.needsPayment()||!this.available()||this.busy())return;
+   this.invoiceOpened=false;
+   this.busy.set(true);this.recovery.set(null);this.message.set(null);this.recoveryNote.set(null);
+   this.renewalNotice.set(null);this.lowerNotice.set(null);
+   try{
+     const r=await firstValueFrom(this.http.post<Recovery>(api+'/v1/billing/recovery',{organizationId:c.organizationId}));
+     if(r.current.organizationId!==c.organizationId||this.current()!==c)throw Error();
+     this.current.set(r.current);
+     if(r.current.cycle)this.cycle.set(r.current.cycle);
+     if(this.needsPayment()){
+       for(const row of r.invoices){
+         if(!Number.isSafeInteger(row.remaining)||row.remaining<=0)throw Error();
+         if(row.url){
+           const u=new URL(row.url);
+           if(u.origin!=='https://invoice.stripe.com'||u.username||u.password)row.url=null;
+         }
+       }
+       this.recovery.set(r);
+     }else this.recoveryNote.set(r.current.phase==='active'&&r.current.status==='Active'&&
+        r.current.managed&&r.current.code!=='expired'?'restored':'changed');
+   }catch{this.recoveryNote.set('failed');}
+   finally{this.busy.set(false);}
+ }
  readonly selected=computed(()=>{
     const c=this.current();
     const p=this.plans().find(item=>item.code===c?.code);
@@ -209,7 +254,8 @@ export class BillingComponent implements OnInit {
      this.available.set(result.enabled);
      if(this.privatePage){
        this.current.set(await firstValueFrom(this.http.get<Current>(api+'/v1/billing/current')));
-       if(result.enabled && (this.returned==='success'||this.returned==='portal'||this.returned==='annual')) await this.run('sync');
+       if(result.enabled && this.needsPayment())await this.checkPayment();
+       else if(result.enabled && (this.returned==='success'||this.returned==='portal'||this.returned==='annual')) await this.run('sync');
        if(!this.route.snapshot.queryParamMap.has('cycle')) this.cycle.set(this.current()?.cycle??'month');
        if(this.returned==='cancel') this.message.set('cancel');
      }
@@ -223,6 +269,8 @@ export class BillingComponent implements OnInit {
  }
  async run(action:'annual'|'upgrade'|'portal'|'checkout'|'sync',plan?:Plan){
    if(this.busy()||!this.privatePage||!this.current()||!this.available())return;
+   if(action==='sync' && this.needsPayment())return this.checkPayment();
+   this.recoveryNote.set(null);
    if(action==='checkout' && (this.current()?.managed || !plan || !this.fitsUpgrade(plan))) return;
    if(action==='annual' && (!plan || this.annualOffer()?.plan.code!==plan.code)) return;
    if(action==='upgrade' && (!plan || !this.canUpgrade(plan))) return;
@@ -250,6 +298,7 @@ export class BillingComponent implements OnInit {
      }else this.failure(error);
    }
    finally{this.busy.set(false);}
+   if(action==='sync' && this.needsPayment())await this.checkPayment();
  }
  value(key:Metric,n:number|null){
    if(n===null)return this.t().unlimited;
