@@ -37,6 +37,20 @@
      }</div>
      @if(over(active)){<p class="over">{{t().warning}}</p>}
     }
+    @if(annualOffer(); as offer){
+     <div class="annual-panel">
+      <div>
+       <strong>{{t().names[offer.plan.code]}} · {{money(offer.plan.annual)}} {{t().unitYear}}</strong>
+       @if(offer.saved>0){
+        <div class="annual-saving">{{t().saveAnnual}} {{money(offer.saved)}} {{t().perYear}}</div>
+       }
+       <div>{{t().annualNote}}</div>
+      </div>
+      <button type="button" class="primary" [disabled]="busy()" (click)="run('annual',offer.plan)">
+       {{t().annualAction}} ↗
+      </button>
+     </div>
+    }
     @if(suggested(); as next){
      <div class="upgrade-panel">
       <div>
@@ -44,14 +58,14 @@
        <div>{{next.sites}} {{t().labels.sites}} · {{next.learners}} {{t().labels.learners}}</div>
        <div>{{t().confirmNote}}</div>
       </div>
-      <button type="button" class="primary" [disabled]="busy()||!available()" (click)="run('upgrade',next)">
+      <button type="button" [class.primary]="!annualOffer() || siteUpgrade() || !!resource()" [disabled]="busy()||!available()" (click)="run('upgrade',next)">
        {{t().upgradeTo}} {{t().names[next.code]}} · {{cycle()==='month'?next.monthly:next.annual}} € {{cycle()==='month'?t().unitMonth:t().unitYear}} ↗
       </button>
      </div>
     } @else if(c.managed && (c.cancelAtEnd || c.phase!=='active')){<p class="info">{{t().messages.review}}</p>}
     @if(c.managed){<p>{{t().portalNote}}</p>}
     <div class="tools">
-     @if(c.hasCustomer){<button [class.primary]="!suggested()" [disabled]="busy()||!available()" (click)="run('portal')">{{t().manage}} ↗</button>}
+     @if(c.hasCustomer){<button [class.primary]="!suggested() && !annualOffer()" [disabled]="busy()||!available()" (click)="run('portal')">{{t().manage}} ↗</button>}
      <button [disabled]="busy()||!available()" (click)="run('sync')">{{t().refresh}}</button>
     </div>
    </section>
@@ -81,7 +95,12 @@
       }
      } @else if(plan.code==='free'){<p>{{t().freeNote}}</p>}
      @else if(current()?.managed){
-      @if(current()?.code===plan.code){<b>{{t().active}} · {{current()?.cycle==='year'?t().year:t().month}}</b>}
+      @if(current()?.code===plan.code){
+       <b>{{t().active}} · {{current()?.cycle==='year'?t().year:t().month}}</b>
+       @if(cycle()==='year' && annualOffer()){
+        <button type="button" class="primary annual-card" [disabled]="busy()" (click)="run('annual',plan)">{{t().annualAction}} ↗</button>
+       }
+      }
       @else if(canUpgrade(plan)){
        <button type="button" class="primary" [disabled]="busy()||!available()" (click)="run('upgrade',plan)">
         {{t().upgradeTo}} {{t().names[plan.code]}} ↗

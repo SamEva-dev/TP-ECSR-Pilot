@@ -29,7 +29,7 @@
     "warning": "Capacité dépassée. Les données restent disponibles. Réduisez votre utilisation ou choisissez une offre supérieure pour ajouter de nouvelles ressources.",
     "tax": "Montants en euros hors taxes. Stripe affiche les taxes applicables et le total avant validation. Un abonnement payant démarre dès le paiement et remplace l’essai. La résiliation prend effet en fin de période.",
     "freeNote": "Un mois sans renouvellement automatique.",
-    "portalNote": "Pour changer de périodicité, gérer vos paiements ou résilier, ouvrez le portail Stripe.",
+    "portalNote": "Pour gérer vos factures, vos moyens de paiement ou votre résiliation, ouvrez le portail Stripe.",
     "names": {
       "free": "Essai 1 mois",
       "standard": "Standard",
@@ -68,8 +68,11 @@
       "existing": "Un abonnement existe déjà. Actualisez puis ouvrez le portail Stripe.",
       "updated": "État de l’abonnement actualisé.",
       "migration": "Ce centre dispose déjà d’une référence de facturation. Une vérification est nécessaire.",
-      "review": "Actualisez votre abonnement et vérifiez son état dans le portail Stripe avant de changer d’offre.",
-      "upgradeFailed": "Impossible d’ouvrir la confirmation. Utilisez « Gérer mon abonnement et mes factures » pour changer d’offre dans Stripe."
+      "review": "Actualisez votre abonnement puis vérifiez son état dans le portail Stripe.",
+      "upgradeFailed": "Impossible d’ouvrir la confirmation. Utilisez « Gérer mon abonnement et mes factures » pour changer d’offre dans Stripe.",
+      "annualDone": "Votre facturation annuelle est active.",
+      "annualCheck": "Le passage à l’année n’est pas encore confirmé. Actualisez votre abonnement avant de réessayer.",
+      "annualFailed": "Impossible d’ouvrir le récapitulatif annuel. Actualisez votre abonnement ou ouvrez le portail Stripe."
     },
     "pricing": "Tarifs",
     "quota": "Capacité de l’offre atteinte",
@@ -101,7 +104,11 @@
       "storage": "Le fichier dépasse votre espace disponible. Libérez de l’espace ou choisissez une offre supérieure."
     },
     "upgradeTo": "Passer à",
-    "confirmNote": "Stripe affiche le montant à régler, prorata inclus, avant votre confirmation."
+    "confirmNote": "Stripe affiche le montant à régler, prorata inclus, avant votre confirmation.",
+    "annualAction": "Passer à la facturation annuelle",
+    "saveAnnual": "Économisez",
+    "perYear": "HT par an par rapport à 12 mensualités.",
+    "annualNote": "Vous gardez votre offre et vos quotas. Stripe détaille le montant à régler avant confirmation."
   },
   "en": {
     "back": "Back",
@@ -133,7 +140,7 @@
     "warning": "Capacity exceeded. Your records remain available. Reduce usage or upgrade to add resources.",
     "tax": "Prices in euros excluding tax. Stripe shows applicable taxes and your total before confirmation. Payment starts your subscription and replaces the trial. Cancellation takes effect at the end of the period.",
     "freeNote": "One month without automatic renewal.",
-    "portalNote": "Open the Stripe portal to change billing frequency, manage payments or cancel.",
+    "portalNote": "Open the Stripe portal to manage invoices, payment methods or cancellation.",
     "names": {
       "free": "1-month trial",
       "standard": "Standard",
@@ -172,8 +179,11 @@
       "existing": "You already have a subscription. Refresh and open the Stripe portal.",
       "updated": "Subscription status updated.",
       "migration": "This centre already has a billing reference. A review is required.",
-      "review": "Refresh your subscription and check its status in the Stripe portal before upgrading.",
-      "upgradeFailed": "Confirmation could not open. Use “Manage subscription and invoices” to change plans in Stripe."
+      "review": "Refresh your subscription and check its status in the Stripe portal.",
+      "upgradeFailed": "Confirmation could not open. Use “Manage subscription and invoices” to change plans in Stripe.",
+      "annualDone": "Your annual billing is active.",
+      "annualCheck": "Annual billing is not confirmed yet. Refresh your subscription before trying again.",
+      "annualFailed": "Could not open the annual summary. Refresh your subscription or open the Stripe portal."
     },
     "pricing": "Pricing",
     "quota": "Plan limit reached",
@@ -205,6 +215,10 @@
       "storage": "The file exceeds available storage. Free up space or upgrade."
     },
     "upgradeTo": "Upgrade to",
-    "confirmNote": "Stripe shows the amount due, including prorations, before you confirm."
+    "confirmNote": "Stripe shows the amount due, including prorations, before you confirm.",
+    "annualAction": "Switch to annual billing",
+    "saveAnnual": "Save",
+    "perYear": "per year before tax compared with 12 monthly payments.",
+    "annualNote": "Keep your plan and limits. Stripe shows the amount due before you confirm."
   }
 }

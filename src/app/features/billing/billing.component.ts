@@ -87,6 +87,17 @@ export class BillingComponent implements OnInit {
      (c.code==='business' && plan.code==='enterprise');
    return higher && !this.over(plan) && this.fitsUpgrade(plan);
  }
+ readonly annualOffer=computed(()=>{
+   const c=this.current(), p=this.selected();
+   if(!this.privatePage || !this.available() || !c?.managed || !c.hasCustomer ||
+      c.cycle!=='month' || c.phase!=='active' || c.status!=='Active' || c.cancelAtEnd ||
+      !p || p.code==='free' || p.monthly<=0 || p.annual<=0) return null;
+   return {plan:p,saved:Math.max(0,12*p.monthly-p.annual)};
+ });
+ money(amount:number){
+   return new Intl.NumberFormat(this.lang.locale()==='fr'?'fr-FR':'en-IE',
+     {style:'currency',currency:'EUR',maximumFractionDigits:0,minimumFractionDigits:0}).format(amount);
+ }
  readonly suggested=computed(()=>{
    const eligible=this.plans().filter(p=>this.canUpgrade(p));
    return eligible.find(p=>p.code===this.requested) ?? eligible[0];
@@ -103,7 +114,7 @@ export class BillingComponent implements OnInit {
      this.available.set(result.enabled);
      if(this.privatePage){
        this.current.set(await firstValueFrom(this.http.get<Current>(api+'/v1/billing/current')));
-       if(result.enabled && (this.returned==='success'||this.returned==='portal')) await this.run('sync');
+       if(result.enabled && (this.returned==='success'||this.returned==='portal'||this.returned==='annual')) await this.run('sync');
        if(!this.route.snapshot.queryParamMap.has('cycle')) this.cycle.set(this.current()?.cycle??'month');
        if(this.returned==='cancel') this.message.set('cancel');
      }
@@ -115,9 +126,10 @@ export class BillingComponent implements OnInit {
    this.message.set(err.status===403?'owner':err.code==='USE_PORTAL'?'existing':
      err.code==='CHECKOUT_PENDING'?'pending':err.code==='MIGRATION_REQUIRED'?'migration':'error');
  }
- async run(action:'upgrade'|'portal'|'checkout'|'sync',plan?:Plan){
+ async run(action:'annual'|'upgrade'|'portal'|'checkout'|'sync',plan?:Plan){
    if(this.busy()||!this.privatePage||!this.current()||!this.available())return;
    if(action==='checkout' && (this.current()?.managed || !plan || !this.fitsUpgrade(plan))) return;
+   if(action==='annual' && (!plan || this.annualOffer()?.plan.code!==plan.code)) return;
    if(action==='upgrade' && (!plan || !this.canUpgrade(plan))) return;
    this.busy.set(true);this.message.set(null);
    try{
@@ -125,16 +137,19 @@ export class BillingComponent implements OnInit {
      if(action==='sync'){
        const result=await firstValueFrom(this.http.post<Current>(url,{}));
        this.current.set(result);
-       this.message.set(this.returned==='success'&&result.phase!=='active'?'pending':'updated');
+       if(result.cycle) this.cycle.set(result.cycle);
+       if(this.returned==='annual'){
+         this.message.set(result.managed && result.phase==='active' && result.cycle==='year'?'annualDone':'annualCheck');
+       }else this.message.set(this.returned==='success'&&result.phase!=='active'?'pending':'updated');
      }else{
-       const result=await firstValueFrom(this.http.post<{url:string}>(url,{organizationId:this.current()?.organizationId,plan:plan?.code,cycle:this.cycle()}));
+       const result=await firstValueFrom(this.http.post<{url:string}>(url,{organizationId:this.current()?.organizationId,plan:plan?.code,cycle:action==='annual'?'year':this.cycle()}));
        const target=new URL(result.url);
        if(target.origin!==(action==='checkout'?'https://checkout.stripe.com':'https://billing.stripe.com'))throw Error();
        window.location.assign(target.href);
      }
    }catch(error){
-     if(action==='upgrade' && (error as {status?:number})?.status!==403){
-       this.message.set(apiErrorCode(error)==='BILLING_REFRESH_REQUIRED'?'review':'upgradeFailed');
+     if((action==='annual'||action==='upgrade') && (error as {status?:number})?.status!==403){
+       this.message.set(apiErrorCode(error)==='BILLING_REFRESH_REQUIRED'?'review':action==='annual'?'annualFailed':'upgradeFailed');
      }else this.failure(error);
    }
    finally{this.busy.set(false);}

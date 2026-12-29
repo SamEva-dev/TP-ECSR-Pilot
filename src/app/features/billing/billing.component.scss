@@ -39,3 +39,10 @@ dd{white-space:nowrap}
 .upgrade-panel button{white-space:normal;max-width:100%}
 .billing-root button:focus-visible{outline:3px solid #3972da;outline-offset:3px}
 @media(max-width:610px){.upgrade-panel button{width:100%}.upgrade-panel{padding:16px}}
+
+.annual-panel{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;padding:18px 22px;margin:20px auto;background:#eefaf6;border:1px solid #a7dfca;border-radius:14px;text-align:left;color:#22463e;font-size:14px;line-height:1.55}
+.annual-panel strong{font-size:19px;color:#113e35;margin:0}
+.annual-saving{font-weight:700;color:#056049;margin:4px 0}
+.annual-panel .primary,.annual-card.primary{background:#07684f;border-color:#07684f}
+.annual-card{margin-top:12px}
+@media(max-width:610px){.annual-panel{padding:16px}.annual-panel button{width:100%;white-space:normal}}
