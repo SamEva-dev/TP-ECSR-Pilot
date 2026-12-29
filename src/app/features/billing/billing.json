@@ -69,10 +69,13 @@
       "updated": "État de l’abonnement actualisé.",
       "migration": "Ce centre dispose déjà d’une référence de facturation. Une vérification est nécessaire.",
       "review": "Actualisez votre abonnement puis vérifiez son état dans le portail Stripe.",
-      "upgradeFailed": "Impossible d’ouvrir la confirmation. Utilisez « Gérer mon abonnement et mes factures » pour changer d’offre dans Stripe.",
+      "upgradeFailed": "Impossible d’ouvrir la confirmation Stripe. Actualisez votre abonnement puis réessayez.",
       "annualDone": "Votre facturation annuelle est active.",
       "annualCheck": "Le passage à l’année n’est pas encore confirmé. Actualisez votre abonnement avant de réessayer.",
-      "annualFailed": "Impossible d’ouvrir le récapitulatif annuel. Actualisez votre abonnement ou ouvrez le portail Stripe."
+      "annualFailed": "Impossible d’ouvrir le récapitulatif annuel. Actualisez votre abonnement ou ouvrez le portail Stripe.",
+      "lowerDone": "Votre nouvelle offre est active. Vos données sont conservées.",
+      "lowerLimit": "Votre utilisation dépasse les nouveaux plafonds. Le changement est bloqué. Vérifiez les invitations et les ressources actives.",
+      "lowerCheck": "Changement non confirmé. Actualisez votre abonnement et vérifiez vos factures avant de réessayer."
     },
     "pricing": "Tarifs",
     "quota": "Capacité de l’offre atteinte",
@@ -108,7 +111,23 @@
     "annualAction": "Passer à la facturation annuelle",
     "saveAnnual": "Économisez",
     "perYear": "HT par an par rapport à 12 mensualités.",
-    "annualNote": "Vous gardez votre offre et vos quotas. Stripe détaille le montant à régler avant confirmation."
+    "annualNote": "Vous gardez votre offre et vos quotas. Stripe détaille le montant à régler avant confirmation.",
+    "lower": {
+      "title": "Réduire le coût de mon abonnement",
+      "details": "Comparez vos besoins actuels aux plafonds des offres moins chères. Vous gardez votre périodicité et choisissez quand changer.",
+      "reserved": "Places réservées par invitation incluses dans le calcul",
+      "save": "Économie de",
+      "best": "Offre la moins chère compatible avec votre utilisation actuelle.",
+      "excess": "Dépassement de",
+      "bytes": "octets",
+      "choose": "Examiner l’offre",
+      "blocked": "Limite dépassée",
+      "confirm": "Passer à",
+      "terms": "Le changement prend effet immédiatement. Les nouveaux plafonds s’appliquent sans suppression de données. Stripe calcule le prorata de la période restante et le reporte sur votre prochaine facture. Aucun remboursement immédiat.",
+      "keep": "Garder mon offre",
+      "apply": "Confirmer le changement",
+      "lost": "Avec Standard, vous perdez l’accès aux rapports avancés et à la modification de la personnalisation du centre."
+    }
   },
   "en": {
     "back": "Back",
@@ -180,10 +199,13 @@
       "updated": "Subscription status updated.",
       "migration": "This centre already has a billing reference. A review is required.",
       "review": "Refresh your subscription and check its status in the Stripe portal.",
-      "upgradeFailed": "Confirmation could not open. Use “Manage subscription and invoices” to change plans in Stripe.",
+      "upgradeFailed": "Unable to open Stripe confirmation. Refresh your subscription and try again.",
       "annualDone": "Your annual billing is active.",
       "annualCheck": "Annual billing is not confirmed yet. Refresh your subscription before trying again.",
-      "annualFailed": "Could not open the annual summary. Refresh your subscription or open the Stripe portal."
+      "annualFailed": "Could not open the annual summary. Refresh your subscription or open the Stripe portal.",
+      "lowerDone": "Your new plan is active. All data has been retained.",
+      "lowerLimit": "Your usage exceeds the new limits. Change blocked. Check pending invitations and active resources.",
+      "lowerCheck": "Change not confirmed. Refresh your subscription and check invoices before retrying."
     },
     "pricing": "Pricing",
     "quota": "Plan limit reached",
@@ -219,6 +241,22 @@
     "annualAction": "Switch to annual billing",
     "saveAnnual": "Save",
     "perYear": "per year before tax compared with 12 monthly payments.",
-    "annualNote": "Keep your plan and limits. Stripe shows the amount due before you confirm."
+    "annualNote": "Keep your plan and limits. Stripe shows the amount due before you confirm.",
+    "lower": {
+      "title": "Reduce my subscription cost",
+      "details": "Compare current usage against lower plans. Keep your billing cycle and choose when to switch.",
+      "reserved": "Learner seats reserved by invitation included in the calculation",
+      "save": "Save",
+      "best": "Lowest-priced plan that fits your current usage.",
+      "excess": "Over by",
+      "bytes": "bytes",
+      "choose": "Review",
+      "blocked": "Limit exceeded",
+      "confirm": "Switch to",
+      "terms": "The change takes effect immediately. New limits apply without deleting any data. Stripe calculates the adjustment for the remaining period and applies it to your next invoice. No immediate refund.",
+      "keep": "Keep my plan",
+      "apply": "Confirm change",
+      "lost": "Standard removes access to advanced reports and editing centre branding."
+    }
   }
 }

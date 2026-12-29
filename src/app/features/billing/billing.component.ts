@@ -19,7 +19,7 @@ type Plan = {code:Code; monthly:number; annual:number} & Record<Metric, number|n
 interface Current {
   organizationId:string; name:string; status:string; code:Code|'expired'; enterpriseLimit:number|null; trialEnd:string|null; phase:string|null;
   periodEnd:string|null; cancelAtEnd:boolean; cycle:Cycle|null; managed:boolean;
-  hasCustomer:boolean; usage:Record<Metric,number>;
+  revision:string; reservedLearners:number; hasCustomer:boolean; usage:Record<Metric,number>;
 }
 const api=environment.apiBaseUrl.replace(/\/$/,'')+'/api';
 
@@ -87,6 +87,59 @@ export class BillingComponent implements OnInit {
      (c.code==='business' && plan.code==='enterprise');
    return higher && !this.over(plan) && this.fitsUpgrade(plan);
  }
+ readonly lowerSelection=signal<Code|null>(null);
+ readonly lowerNotice=signal<'lowerDone'|'lowerLimit'|'lowerCheck'|null>(null);
+ readonly lowerOptions=computed(()=>{
+   const c=this.current(), active=this.selected();
+   if(!this.privatePage || !this.available() || !c?.revision || !c.managed || !c.hasCustomer ||
+      !active || !c.cycle || c.phase!=='active' || c.status!=='Active' || c.cancelAtEnd ||
+      !Number.isSafeInteger(c.reservedLearners) || c.reservedLearners<0) return [];
+   const annual=c.cycle==='year';
+   const amount=(p:Plan)=>annual?p.annual:p.monthly;
+   return this.plans().filter(p=> (c.code==='business' && p.code==='standard') ||
+      (c.code==='enterprise' && (p.code==='business'||p.code==='standard')))
+     .filter(p=>amount(p)>0 && amount(p)<amount(active))
+     .map(plan=>{
+       const checks=metrics.map(key=>{
+          const used=c.usage[key]+(key==='learners'?c.reservedLearners:0);
+          const cap=plan[key];
+          return {key,used,cap,blocked:!Number.isSafeInteger(used)||used<0||(cap!==null&&used>cap)};
+       });
+       return {plan,amount:amount(plan),saved:amount(active)-amount(plan),checks,
+         blockers:checks.filter(x=>x.blocked)};
+     }).sort((a,b)=>a.amount-b.amount);
+ });
+ readonly cheapest=computed(()=>this.lowerOptions().find(x=>!x.blockers.length));
+ readonly lowerTarget=computed(()=>this.lowerOptions().find(x=>x.plan.code===this.lowerSelection()));
+ openLower(plan:Plan,dialog:HTMLDialogElement){
+   if(this.busy()||!this.lowerOptions().some(x=>x.plan.code===plan.code&&!x.blockers.length))return;
+   this.lowerNotice.set(null);
+   this.lowerSelection.set(plan.code);
+   dialog.showModal();
+ }
+ async confirmLower(dialog:HTMLDialogElement){
+   const target=this.lowerTarget(), c=this.current();
+   if(this.busy()||!dialog.open||!target||target.blockers.length||!c)return;
+   this.busy.set(true);this.message.set(null);this.lowerNotice.set(null);
+   try{
+     const updated=await firstValueFrom(this.http.post<Current>(api+'/v1/billing/downgrade',{
+       organizationId:c.organizationId,from:c.code,plan:target.plan.code,cycle:c.cycle,
+       amount:target.amount,revision:c.revision,confirmed:true
+     }));
+     if(updated.organizationId!==c.organizationId || updated.code!==target.plan.code ||
+        updated.phase!=='active'||updated.cycle!==c.cycle)throw Error();
+     this.current.set(updated);this.cycle.set(updated.cycle??'month');
+     this.lowerNotice.set('lowerDone');
+   }catch(error){
+     this.lowerNotice.set(apiErrorCode(error)==='DOWNGRADE_QUOTA'?'lowerLimit':'lowerCheck');
+     try{
+       const fresh=await firstValueFrom(this.http.get<Current>(api+'/v1/billing/current'));
+       if(fresh.organizationId===c.organizationId)this.current.set(fresh);
+     }catch{ /* The owner can retry with Refresh. */ }
+   }finally{
+     this.busy.set(false);dialog.close();this.lowerSelection.set(null);
+   }
+ }
  readonly annualOffer=computed(()=>{
    const c=this.current(), p=this.selected();
    if(!this.privatePage || !this.available() || !c?.managed || !c.hasCustomer ||
@@ -135,6 +188,7 @@ export class BillingComponent implements OnInit {
    try{
      const url=api+'/v1/billing/'+action;
      if(action==='sync'){
+       this.lowerNotice.set(null);
        const result=await firstValueFrom(this.http.post<Current>(url,{}));
        this.current.set(result);
        if(result.cycle) this.cycle.set(result.cycle);

@@ -46,3 +46,19 @@ dd{white-space:nowrap}
 .annual-panel .primary,.annual-card.primary{background:#07684f;border-color:#07684f}
 .annual-card{margin-top:12px}
 @media(max-width:610px){.annual-panel{padding:16px}.annual-panel button{width:100%;white-space:normal}}
+
+.lower-panel,dialog{padding:20px;text-align:left;border:1px solid #c8d6ed;border-radius:16px;background:#f8faff;color:#12294e}
+.lower-panel h3{font-size:19px}
+.lower-panel p{margin:6px 0;font-size:14px}
+.lower-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-top:1px solid #d5e0f0;margin-top:14px;padding-top:12px;font-size:14px;line-height:1.55}
+.lower-row strong{font-size:16px;margin:0 0 5px}
+.lower-row button:disabled{cursor:not-allowed;color:#425675;opacity:.78}
+.lower-saving,.lower-done{color:#056049;font-weight:700}
+.lower-done{background:#e5f7ef}
+.lower-block{color:#904407}
+dialog{margin:auto;width:min(510px,94vw);max-height:90dvh;overflow:auto;background:white}
+dialog::backdrop{background:#11284b80}
+dialog dl{margin:14px 0}
+dialog p{font-size:14px}
+dialog .tools{margin:15px 0 0}
+@media(max-width:610px){.lower-row button,dialog button{width:100%}}

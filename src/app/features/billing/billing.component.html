@@ -37,6 +37,50 @@
      }</div>
      @if(over(active)){<p class="over">{{t().warning}}</p>}
     }
+    @if(lowerNotice(); as result){
+     <p role="status" class="info" [class.lower-done]="result==='lowerDone'">{{t().messages[result]}}</p>
+    }
+    @if(lowerOptions().length){
+     <div class="lower-panel">
+      <h3>{{t().lower.title}}</h3>
+      <p>{{t().lower.details}}</p>
+      @if(c.reservedLearners){<p>{{t().lower.reserved}} · {{c.reservedLearners}}</p>}
+      @for(option of lowerOptions();track option.plan.code){
+       <div class="lower-row">
+        <div>
+         <strong>{{t().names[option.plan.code]}} · {{money(option.amount)}} {{c.cycle==='year'?t().unitYear:t().unitMonth}}</strong>
+         @if(option.blockers.length){
+          @for(block of option.blockers;track block.key){
+           <div class="lower-block">{{t().labels[block.key]}} · {{value(block.key,block.used)}} / {{value(block.key,block.cap)}} · {{t().lower.excess}} {{block.key==='storage' ? (block.used-(block.cap??0))+' '+t().lower.bytes : block.used-(block.cap??0)}}</div>
+          }
+         } @else {
+          <div class="lower-saving">{{t().lower.save}} {{money(option.saved)}} {{c.cycle==='year'?t().unitYear:t().unitMonth}}</div>
+          @if(cheapest()?.plan.code===option.plan.code){<div>{{t().lower.best}}</div>}
+         }
+        </div>
+        <button type="button" [disabled]="busy()||!!option.blockers.length" (click)="openLower(option.plan,lowerDialog)">
+         {{option.blockers.length?t().lower.blocked:t().lower.choose+' '+t().names[option.plan.code]}}
+        </button>
+       </div>
+      }
+     </div>
+    }
+    <dialog #lowerDialog aria-labelledby="lower-title" (cancel)="busy() ? $event.preventDefault() : null" (close)="lowerSelection.set(null)">
+     @if(lowerTarget(); as target){
+      <h2 id="lower-title">{{t().lower.confirm}} {{t().names[target.plan.code]}}</h2>
+      <p>{{c.name}} · {{t().names[c.code]}} → {{t().names[target.plan.code]}}</p>
+      <strong>{{money(target.amount)}} {{c.cycle==='year'?t().unitYear:t().unitMonth}}</strong>
+      <dl>@for(check of target.checks;track check.key){
+       <div><dt>{{t().labels[check.key]}}</dt><dd>{{value(check.key,check.used)}} / {{value(check.key,check.cap)}}</dd></div>
+      }</dl>
+      @if(target.plan.code==='standard'){<p class="over">{{t().lower.lost}}</p>}
+      <p>{{t().lower.terms}}</p>
+      <div class="tools">
+       <button type="button" autofocus [disabled]="busy()" (click)="lowerDialog.close()">{{t().lower.keep}}</button>
+       <button type="button" class="primary" [disabled]="busy()||!!target.blockers.length" (click)="confirmLower(lowerDialog)">{{busy()?t().wait:t().lower.apply}}</button>
+      </div>
+     }
+    </dialog>
     @if(annualOffer(); as offer){
      <div class="annual-panel">
       <div>
