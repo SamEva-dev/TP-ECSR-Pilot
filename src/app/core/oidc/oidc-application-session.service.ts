@@ -420,6 +420,12 @@ export class OidcApplicationSessionService {
     this.invalidateSharedOnUnauthorized(user, response);
     const value = await response.json().catch(() => null);
     this.assertCurrentShared(user);
+    if (response.status === 429) {
+      const seconds = Number(value?.retryAfterSeconds ?? response.headers.get('Retry-After'));
+      throw Object.assign(new Error('ORGANIZATION_ENROLLMENT_RATE_LIMITED'), {
+        retryAfterSeconds: Number.isSafeInteger(seconds) && seconds > 0 && seconds <= 86400 ? seconds : 60
+      });
+    }
     if (!response.ok) throw new Error(value?.code ?? `OIDC_REGISTRATION_HTTP_${response.status}`);
     if (!value || (body ? typeof value.operationId !== 'string' : typeof value.enabled !== 'boolean'))
       throw new Error('OIDC_REGISTRATION_INVALID');

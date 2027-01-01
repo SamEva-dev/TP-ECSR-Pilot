@@ -1,0 +1,8 @@
+{
+  "fr": {
+    "wait": "Trop de demandes de création. Réessayez dans"
+  },
+  "en": {
+    "wait": "Too many creation requests. Try again in"
+  }
+}
