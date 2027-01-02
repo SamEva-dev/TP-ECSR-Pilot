@@ -334,18 +334,18 @@ export class AppShellComponent {
   private async logoutLocal(): Promise<void> {
     if (this.hybridTokens.isOidc()) {
       try { await this.oidcSession.clearLocal(); }
-      catch { this.notifications.error("auth.errors.logoutFailed", "/connexion"); }
-      finally { this.sessionService.disconnect(); await this.router.navigateByUrl("/connexion"); }
+      catch { this.notifications.error("auth.errors.logoutFailed", "/"); }
+      finally { this.sessionService.disconnect(); window.location.replace("/"); }
       return;
     }
     try {
       await firstValueFrom(this.authGate.revokeSession());
     } catch {
-      this.notifications.error("auth.errors.logoutFailed", "/connexion");
+      this.notifications.error("auth.errors.logoutFailed", "/");
     } finally {
       this.authGate.logout();
       this.sessionService.disconnect();
-      await this.router.navigateByUrl("/connexion");
+      window.location.replace("/");
     }
   }
 }

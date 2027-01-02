@@ -23,7 +23,7 @@ import { OidcApplicationSessionService } from './oidc-application-session.servic
           </button>
         </div>
         <div class="choices" *ngIf="remoteUnconfirmed()">
-          <button type="button" class="primary" [disabled]="busy()" (click)="returnToLogin()">{{ 'oidcShared.LOGOUT_BACK' | t }}</button>
+          <button type="button" class="primary" [disabled]="busy()" (click)="returnHome()">{{ 'nav.home' | t }}</button>
           <button type="button" class="secondary" [disabled]="busy()" (click)="global()">{{ 'oidcShared.closeCentralSession' | t }}</button>
         </div>
         <p *ngIf="busy()" role="status">{{ 'oidcShared.LOGOUT_WORKING' | t }}</p>
@@ -59,7 +59,7 @@ export class OidcSignoutComponent implements OnInit {
 
   async local(): Promise<void> {
     if (this.busy() || this.remoteUnconfirmed()) return;
-    await this.run(async () => { await this.session.clearLocal(); this.returnToLogin(); }, 'oidcShared.LOCAL_LOGOUT_FAILED');
+    await this.run(async () => { await this.session.clearLocal(); this.returnHome(); }, 'oidcShared.LOCAL_LOGOUT_FAILED');
   }
 
   async global(): Promise<void> {
@@ -68,7 +68,7 @@ export class OidcSignoutComponent implements OnInit {
   }
 
   private async finish(): Promise<void> {
-    await this.run(async () => { await this.session.completeGlobalSignOut(); this.returnToLogin(); }, 'oidcShared.LOGOUT_CALLBACK_ERROR');
+    await this.run(async () => { await this.session.completeGlobalSignOut(); this.returnHome(); }, 'oidcShared.LOGOUT_CALLBACK_ERROR');
   }
 
   private async run(action: () => Promise<void>, failureKey: string): Promise<void> {
@@ -84,5 +84,5 @@ export class OidcSignoutComponent implements OnInit {
     } finally { this.busy.set(false); }
   }
 
-  returnToLogin(): void { window.location.replace('/connexion'); }
+  returnHome(): void { window.location.replace('/'); }
 }
